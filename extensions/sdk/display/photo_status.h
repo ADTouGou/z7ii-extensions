@@ -7,7 +7,7 @@
 enum {
     Z72_PHOTO_STATUS_COUNT=3, Z72_PHOTO_STATUS_SIZE=36, Z72_PHOTO_STATUS_STEP=40,
     Z72_PHOTO_STATUS_WIDTH=Z72_PHOTO_STATUS_SIZE+(Z72_PHOTO_STATUS_COUNT-1)*Z72_PHOTO_STATUS_STEP,
-    Z72_PHOTO_STATUS_LCD_X=600, Z72_PHOTO_STATUS_LCD_Y=182,
+    Z72_PHOTO_STATUS_LCD_X=600, Z72_PHOTO_STATUS_LCD_Y=90, /* Above i: the native elements under i (y 188-228) are repainted when AF starts and cut the icons off. */
     Z72_PHOTO_STATUS_LCD_FALLBACK_X=480
 };
 
@@ -21,4 +21,6 @@ static inline int z72_photo_status_lcd_box(struct z72_lcd_box box)
 }
 
 void z72_photo_status_update(z72_u32 output_before);
+/* Repaint the status icons on the next GUI passes (DISP preset change). */
+void z72_photo_status_invalidate(void);
 #endif
