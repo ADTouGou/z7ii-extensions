@@ -115,6 +115,8 @@ FEATURES = {
     "z72_usb_af": ("usb_af/areas.c", "usb_af/ptp.c"),
     "z72_battery_percent": ("battery_percent/menu.c", "battery_percent/display.c"),
     "z72_photo_orientation": ("photo_orientation/photo_file.c", "photo_orientation/peer_write.c"),
+    # Fires through the trap focus release engine; watches subject AF recognition jobs.
+    "z72_auto_capture": ("auto_capture/capture.c", "auto_capture/settings.c", "auto_capture/menu.c"),
 }
 AUXILIARY = {
     "z72_wifi_settings": ("wifi_settings/auxiliary.c", None, ()),

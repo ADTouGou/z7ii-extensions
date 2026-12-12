@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: MIT */
 #include "trap.h"
+#include "../auto_capture/auto_capture.h"
 #include "photo_menu.h"
 #include "shutter_input.h"
 #include "status_icons.h"
@@ -68,7 +69,10 @@ static int trap_capture_owned(void) { return LOAD(trap_maintenance)!=0; }
 
 static z72_u32 trap_detection_enabled(z72_u32 options)
 {
-    if (!(options&TRAP_ENABLED) || !LOAD(trap_ready) || z72_photo_capture_owned(&z72_trap_focus)) return 0;
+    /* Auto capture owns the shutter only while focusing or shooting; while it
+     * watches, trap focus still stays out of its way. */
+    if (!(options&TRAP_ENABLED) || !LOAD(trap_ready) || z72_photo_capture_owned(&z72_trap_focus) ||
+        auto_armed()) return 0;
     switch ((options>>TRAP_START_SHIFT)&TRAP_START_MASK) {
     case TRAP_SHUTTER: return trap_shutter_half();
     case TRAP_AF_ON: return trap_af_on();
