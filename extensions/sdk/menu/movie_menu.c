@@ -90,6 +90,7 @@ int z72_movie_menu_prepare(void)
                 event[3]=0x430u;
             }
         }
+        if (added[i].help) z72_menu_help_routes(movie.events[i],ROOT_EVENTS);
         movie.maps[row]=(u32)movie.events[i];
     }
     movie.current=z72_features_menu_bind(Z72_MOVIE_GROUP,movie.rows,INSERT_ROW,
