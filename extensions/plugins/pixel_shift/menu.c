@@ -61,7 +61,7 @@ static void refresh_page(u32 page)
 {
     if (page==ROOT) {
         static const char *const counts[]={"4","8","16","32"};
-        static const unsigned short count_images[]={0x121,0x138,0,0};
+        static const unsigned short count_images[]={0x121,0x138,0xfc,0};
         static const char *const times[]={"0 s","1 s","2 s","3 s","5 s","10 s","OFF"};
         static const unsigned short time_images[]={
             0,Z72_VALUE_1S,Z72_VALUE_2S,Z72_VALUE_3S,Z72_VALUE_5S,Z72_VALUE_10S,Z72_VALUE_OFF
