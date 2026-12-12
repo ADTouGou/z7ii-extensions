@@ -14,7 +14,8 @@ static struct z72_menu_page bind_rows(enum z72_menu_group group,const struct z72
     for (u32 i=0;i<count;++i) {
         u32 row=start+i;
         z72_menu_prepare_row(&playback_menu,row,ordinal+i,added[i].callback,added[i].value);
-        if (added[i].help) z72_menu_help_routes(playback_menu.events[ordinal+i],Z72_MENU_EVENTS);
+        if (added[i].help) z72_menu_help_routes(playback_menu.events[ordinal+i],Z72_MENU_EVENTS,
+                                                Z72_MENU_EVENTS+Z72_HELP_EXTRA_EVENTS);
         u32 *item=playback_menu.rows[row];
         item[1]=item[2]=0xffff;
         item[3]=0;
