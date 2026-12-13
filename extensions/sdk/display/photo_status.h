@@ -20,5 +20,5 @@ static inline int z72_photo_status_lcd_box(struct z72_lcd_box box)
         offset<Z72_PHOTO_STATUS_COUNT*Z72_PHOTO_STATUS_STEP && offset%Z72_PHOTO_STATUS_STEP==0;
 }
 
-void z72_photo_status_update(z72_u32 output_before);
+void z72_live_status_update(z72_u32 output_before);
 #endif
