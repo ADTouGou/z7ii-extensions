@@ -40,3 +40,20 @@ Fn1, Fn2, AF-ON, the sub-selector center, and the movie-record button can be ass
 Assignments are saved on the card that loaded the module, under `EXTENSIONS/`. Stock Fn assignments use `FNKEYS.CFG`, and the playback and release mode shortcuts use `F2KEYS.CFG`. Existing assignments carry over. The [on-camera photos](#实机照片) show the release mode button assigned to playback and the two groups in its assignment page.
 
 Starting with v0.33.1, you can keep your photo f2 assignments and turn on [Extended shutter speeds (mode M)](movie-slow-shutter.md#v0331) after entering live view.
+
+## 版本更新 / Version history
+
+### v0.34.0
+
+- 在照片 f2 的「按下」选项中增加[屏幕截图](screen-capture.md#v0340)。
+- Added [Screen capture](screen-capture.md#v0340) to the Press options in photo f2 Custom controls.
+
+### v0.33.1
+
+- 修复照片 f2 按键分配与取景中开启视频慢门的冲突。 [视频慢门](movie-slow-shutter.md#v0331)
+- Fixed a conflict between photo f2 assignments and enabling extended shutter speeds during live view. [Extended shutter speeds](movie-slow-shutter.md#v0331)
+
+### v0.33.0
+
+- 新增播放键、释放模式键和删除键的分配。原厂选项按「按下」和「按住转拨盘」分组，保存后返回总览。
+- Added assignments for the playback, release mode, and delete buttons. Stock options are grouped under Press and Hold + turn command dials, and saving returns to the overview.

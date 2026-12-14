@@ -123,9 +123,11 @@ z72_u32 z72_main(const struct z72_api *api)
         !z72_photo_menu_prepare(z72_setup_menu_open,&initial) || !z72_playback_i_prepare() ||
         !z72_photo_af_prepare() || !z72_i_menu_prepare() || !z72_f2_prepare(&initial) || !z72_feature_labels_install()) return 1;
     if (count>leading)
-        initial=z72_features_menu_bind(Z72_SETUP_BOTTOM_GROUP,menu.rows,Z72_MENU_ROWS+leading,Z72_FIRST_FEATURE_LABEL,z72_setup_menu_open);
+        initial=z72_features_menu_bind(Z72_SETUP_BOTTOM_GROUP,menu.rows,menu.maps,Z72_MENU_EVENTS,
+                                      Z72_MENU_ROWS+leading,Z72_FIRST_FEATURE_LABEL,z72_setup_menu_open);
     if (leading)
-        initial=z72_features_menu_bind(Z72_SETUP_GROUP,menu.rows,0,Z72_FIRST_FEATURE_LABEL,z72_setup_menu_open);
+        initial=z72_features_menu_bind(Z72_SETUP_GROUP,menu.rows,menu.maps,Z72_MENU_EVENTS,
+                                      0,Z72_FIRST_FEATURE_LABEL,z72_setup_menu_open);
     if (initial.header) z72_setup_menu_publish_choice(initial.header,initial.callbacks);
     if (count) z72_menu_publish_rows(&menu,count);
     z72_playback_menu_publish();

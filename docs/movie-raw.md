@@ -37,6 +37,8 @@ Starting with v0.35.0, the RAW video switch and its submenu options can follow U
 
 Starting with v0.35.0, enabling RAW video recording shows a white `RAW` icon in movie live view. The icon turns red automatically after the first RAW frame is written, returns to white when recording stops, and disappears when RAW video recording is turned off. It works for ZRV-only and simultaneous standard video recording.
 
+[v0.36.0 图标修复 / v0.36.0 icon fix](#v0360)
+
 Nikon Z 7II 实机照片 / On-camera photos from a Nikon Z 7II · FX 1080p 25p
 
 | 待机 / Standby | 录制中 / Recording |
@@ -91,9 +93,19 @@ Each landscape pair uses the same frame number from the MOV-synced CinemaDNG seq
 
 ## 版本更新 / Version history
 
+### v0.36.0
+
+- 修复视频取景中切换 P、A、M 曝光模式后重新对焦时，RAW 图标偶尔显示不完整的问题。
+- Fixed an issue where refocusing after switching between P, A, and M exposure modes could partially erase the RAW icon in movie live view.
+
 ### v0.35.0
 
-- [取景图标与实机照片 / Live view icon and on-camera photos](#取景图标--live-view-icon)
+- 新增 RAW 内录取景图标。启用时显示白色，首帧写入后变红，停录后恢复白色。 [实机照片](#取景图标--live-view-icon)
+- Added the RAW recording icon in movie live view. It is white when enabled, turns red when the first frame is written, and returns to white when recording stops. [On-camera photos](#取景图标--live-view-icon)
+- 修复照片回放中从闪光拍摄数据页切到优化校准数据页时卡死的问题。
+- Fixed a freeze when switching from Flash Data to Picture Control Data during photo playback.
+- RAW 内录开关和子菜单选项支持随 U1、U2、U3 保存和恢复。 [U 档扩展设置](user-settings.md#v0350)
+- The RAW recording switch and submenu options can follow U1, U2, and U3. [U-mode extension settings](user-settings.md#v0350)
 
 ### v0.26.1
 

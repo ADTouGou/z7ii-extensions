@@ -16,7 +16,8 @@ typedef uint16_t u16;
 #define INC(a) __atomic_add_fetch(&(a),1u,__ATOMIC_RELAXED)
 
 enum {
-    NATIVE_STAGE=0x10271bd5u, SLOT_200=0xb186b694u, SLOT_203=0xb186c4e8u,
+    /* C 1.70: descriptor +8 -> matrix[0] -> task +0x14 -> stages[2].execute (+0x20). */
+    NATIVE_STAGE=0x10271bd5u, SLOT_200=0xb186b1acu, SLOT_203=0xb186bdacu,
     FRAME_OWNER=0xb25ef020u, FLAG_EYES=0x40u,
     RECORD_WORDS=28u, EYE_WORD=18u, EYE_STRIDE=5u,
     CAPTURE_MS=65u, MAX_AGE_MS=180u, PATCH_SIDE=5u, PATCH_BYTES=PATCH_SIDE*PATCH_SIDE,
@@ -42,7 +43,7 @@ static struct people_sample snapshot;
 static struct people_result recent;
 static struct z72_subject_af_task task;
 static u32 snapshot_state,result_lock,last_tick,last_epoch;
-static u32 head_runs,peer_hits,head_boxes,eye_boxes;
+static u32 single_frames,head_runs,peer_hits,head_boxes,eye_boxes;
 
 static u32 property(u32 id) { return CALL(0x1063c7d5u,u32,u32)(id); }
 
@@ -100,18 +101,94 @@ static int same_patch(const unsigned char *image,const struct people_result *res
     return error<=12*PATCH_BYTES;
 }
 
-static int head_detect(struct face_hit *head,const struct people_sample *sample)
+struct portrait_duration { u32 runs,total,max; };
+static struct portrait_duration detection,localization;
+static u32 dual_frames,face_supplements,local_frames;
+static u32 joint_rows_total,joint_assisted;
+
+static void measure(struct portrait_duration *duration,u32 start)
+{
+    u32 elapsed=z72_subject_af_tick()-start;
+    INC(duration->runs);
+    STORE(duration->total,LOAD(duration->total)+elapsed);
+    if (elapsed>LOAD(duration->max)) STORE(duration->max,elapsed);
+}
+
+static unsigned find_person(struct people_sample *job)
 {
     struct z72_subject_af_hit hit;
     INC(head_runs);
-    int found=z72_subject_af_peer_infer(Z72_SUBJECT_AF_PEOPLE,pixels,&sample->roi,sample->epoch,current,&hit);
-    if (found<0) return current(sample->epoch) && portrait_head(pixels,&sample->roi,head);
+    int found=z72_subject_af_peer_infer(Z72_SUBJECT_AF_PEOPLE,pixels,&job->roi,job->epoch,current,&hit);
+    if (found<0) {
+        INC(local_frames);
+        return current(job->epoch) ? joint_detect(pixels,&job->roi,&job->box) : 0;
+    }
+    unsigned source=PORTRAIT_HEAD;
+#ifdef Z72_BIRD_S4
+    const struct z72_subject_af_work *work=z72_subject_af_people_work();
+    if (work->tag==PORTRAIT_TAG && work->assisted<=work->rows) {
+        STORE(joint_rows_total,LOAD(joint_rows_total)+work->rows);
+        STORE(joint_assisted,LOAD(joint_assisted)+work->assisted);
+        if (work->core_mask==3 && work->assisted && work->assisted<work->rows) INC(dual_frames);
+    }
+    if (work->tag==PORTRAIT_TAG) source=work->target;
+#endif
     if (!found) return 0;
-    struct z72_subject_af_box box;
-    if (!z72_subject_af_make_box(&hit,FACE_IMAGE_WIDTH,FACE_IMAGE_HEIGHT,&box)) return 0;
-    *head=(struct face_hit){box.x,box.y,box.width,box.height,0};
+    struct z72_subject_af_box r;
+    if (!z72_subject_af_make_box(&hit,FACE_IMAGE_WIDTH,FACE_IMAGE_HEIGHT,&r)) return 0;
+    job->box=(struct face_hit){r.x,r.y,r.width,r.height,0};
     INC(peer_hits);
-    return 1;
+    return source;
+}
+
+static void portrait_refresh(struct people_result *next)
+{
+    struct people_sample *job=&next->sample;
+    unsigned source=0;
+    if (!job->is_face) {
+        u32 start=z72_subject_af_tick();
+        source=find_person(job);
+        measure(&detection,start);
+        if (!source || !current(job->epoch) || z72_subject_af_tick()-job->tick>MAX_AGE_MS) return;
+    }
+    struct face_hit *box=&job->box;
+    if (!box_valid(box) || !z72_subject_af_contains(&job->roi,box->x,box->y) ||
+        !patch(pixels,box,next->patch)) return;
+    u32 start=z72_subject_af_tick();
+    if (source==PORTRAIT_HEAD) {
+        next->mask=portrait_head_eyes(pixels,box,&next->eyes);
+        next->valid=1;
+    } else {
+        portrait_eyes(pixels,box->x,box->y,box->width,&next->eyes);
+        next->mask=portrait_add(&next->eyes,box->width,job->known_x,job->known_y);
+        if (source==PORTRAIT_FACE_CHECK && next->eyes.p[0].score<128 && next->eyes.p[1].score<128)
+            next->mask=0;
+        if (job->known_x<0 && (next->mask || source!=PORTRAIT_FACE_CHECK))
+            next->mask=portrait_confirm(pixels,box->x,box->y,box->width,&next->eyes,next->mask);
+        if (job->is_face) next->valid=next->mask!=0;
+        else {
+            next->valid=source==PORTRAIT_FACE || (source==PORTRAIT_FACE_CHECK && next->mask==3);
+            if (next->valid) INC(face_supplements);
+        }
+    }
+    measure(&localization,start);
+}
+
+static void refresh_stats(struct z72_diagnostic_log *log)
+{
+    z72_diagnostics_text(log,"model","portrait_focus_1");
+    z72_diagnostics_u32(log,"slave_rows",LOAD(joint_rows_total));
+    z72_diagnostics_u32(log,"slave_assist_rows",LOAD(joint_assisted));
+    z72_diagnostics_u32(log,"slave_dual_runs",LOAD(dual_frames));
+    z72_diagnostics_u32(log,"local_runs",LOAD(local_frames));
+    z72_diagnostics_u32(log,"face_candidates",LOAD(face_supplements));
+    u32 n=LOAD(detection.runs);
+    z72_diagnostics_u32(log,"detect_avg_ms",n ? z72_subject_af_div(LOAD(detection.total),n) : 0);
+    z72_diagnostics_u32(log,"detect_max_ms",LOAD(detection.max));
+    n=LOAD(localization.runs);
+    z72_diagnostics_u32(log,"eye_runs",n);
+    z72_diagnostics_u32(log,"eye_avg_ms",n ? z72_subject_af_div(LOAD(localization.total),n) : 0);
+    z72_diagnostics_u32(log,"eye_max_ms",LOAD(localization.max));
 }
 
 static void people_worker(void *unused)
@@ -125,19 +202,7 @@ static void people_worker(void *unused)
             next.sample=snapshot;
             struct people_sample *job=&next.sample;
             if (current(job->epoch) && z72_subject_af_tick()-job->tick<=MAX_AGE_MS) {
-                struct face_hit *box=&job->box;
-                if ((job->is_face || head_detect(box,job)) && box_valid(box) &&
-                    z72_subject_af_contains(&job->roi,box->x,box->y) &&
-                    patch(pixels,box,next.patch)) {
-                    if (job->is_face) {
-                        portrait_eyes(pixels,box->x,box->y,box->width,&next.eyes);
-                        next.mask=portrait_add(&next.eyes,box->width,job->known_x,job->known_y);
-                        next.valid=next.mask!=0;
-                    } else {
-                        next.mask=portrait_head_eyes(pixels,box,&next.eyes);
-                        next.valid=1;
-                    }
-                }
+                portrait_refresh(&next);
                 if (current(job->epoch) && !__atomic_exchange_n(&result_lock,1,__ATOMIC_ACQUIRE)) {
                     CALL(0x10360f44u,void,void *,const void *,u32)(&recent,&next,sizeof(recent));
                     STORE(result_lock,0);
@@ -211,7 +276,8 @@ static void apply(u32 job,const unsigned char *image,const struct people_sample 
         int tolerance=(int)b->width/8;
         if (eye_stage && abs_int((int)a->x-(int)b->x)<=tolerance &&
             abs_int((int)a->y-(int)b->y)<=tolerance && abs_int((int)a->width-(int)b->width)<=tolerance)
-            mask=portrait_add(&result->eyes,b->width,sample->known_x,sample->known_y);
+            mask=sample->known_x<0 ? (from->known_x<0 ? result->mask : 0) :
+                portrait_add(&result->eyes,b->width,sample->known_x,sample->known_y);
         width=b->width;
     } else {
         for (unsigned i=0;i<RECORD_WORDS;++i) entry[i]=0;
@@ -221,7 +287,10 @@ static void apply(u32 job,const unsigned char *image,const struct people_sample 
         INC(head_boxes);
         if (eye_stage) mask=result->mask;
     }
-    if (write_eyes(entry,&result->eyes,mask,width,&sample->roi)) INC(eye_boxes);
+    if (write_eyes(entry,&result->eyes,mask,width,&sample->roi)) {
+        INC(eye_boxes);
+        if (mask!=3 && sample->known_x<0) INC(single_frames);
+    }
     if (!sample->is_face) WORD(job+0x1c4u)=1;
     STORE(result_lock,0);
 }
@@ -279,11 +348,13 @@ void people_af_install(void)
 
 static void collect(struct z72_diagnostic_log *log)
 {
+    refresh_stats(log);
     z72_diagnostics_u32(log,"enabled",!!people_af_enabled_epoch());
     z72_diagnostics_u32(log,"worker",LOAD(task.started));
     z72_diagnostics_u32(log,"head_runs",LOAD(head_runs));
     z72_diagnostics_u32(log,"peer_hits",LOAD(peer_hits));
     z72_diagnostics_u32(log,"head_frames",LOAD(head_boxes));
+    z72_diagnostics_u32(log,"single_frames",LOAD(single_frames));
     z72_diagnostics_u32(log,"eye_frames",LOAD(eye_boxes));
 }
 

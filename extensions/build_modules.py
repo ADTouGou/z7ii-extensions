@@ -35,6 +35,8 @@ CORE = (
     "menu/setup_switch.c",
     "playback/playback.c",
     "menu/feature_labels.c",
+    "menu/value_pictures.c",
+    "menu/value_picture_codec.c",
     "menu/menu_input.c",
     "menu/raw_input.c",
     "menu/menu_font.c",
@@ -151,7 +153,7 @@ def build_wireless(directory):
                       for _, _, names in units for name in names)
     (directory / "wireless_offsets.h").write_text(exports, encoding="ascii")
 
-def build(*, defines=()):
+def build(*, defines=("Z72_BIRD_S4",)):
     sources = [SDK / name for name in CORE]
     sources.extend(EXTENSIONS / "plugins" / name for files in FEATURES.values() for name in files)
     with tempfile.TemporaryDirectory(prefix="z72-feature-registry-") as temp:
@@ -203,7 +205,7 @@ def main():
         print(f"{args.slave_output} ({len(slave)} bytes, BSS {slave_report['bss_bytes']} bytes)")
 
 
-def build_slave():
+def build_slave(*, defines=("Z72_BIRD_S4",)):
     plugins = EXTENSIONS / "plugins"
     with tempfile.TemporaryDirectory(prefix="z72-slave-models-") as temp:
         registry = Path(temp) / "slave_models.c"
@@ -214,7 +216,7 @@ def build_slave():
                             entries + "};\n", encoding="ascii")
         return module.build(SDK / "core/subject_af_slave.c", *(plugins / path for _, path, _ in SLAVE_MODELS),
                             registry, slave=True, sdk_dir=SDK, include_dirs=(SDK / "core",),
-                            defines=("Z72_SUBJECT_AF_SLAVE",))
+                            defines=("Z72_SUBJECT_AF_SLAVE", *defines))
 
 
 if __name__ == "__main__":

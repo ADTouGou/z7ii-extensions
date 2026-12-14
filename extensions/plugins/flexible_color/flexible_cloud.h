@@ -112,7 +112,10 @@ static inline void z72_cloud_build_curve(const struct z72_np3_flexible *profile,
             const unsigned left = i >> 3;
             const int rise = (luma[left + 1] - luma[left]) * (int)(i & 7u) * 32;
             const int input = luma[left] + (left == 15 ? (rise + 127) / 255 : (rise + 128) / 256);
-            const int wanted = z72_cloud_round((z72_cloud_curve(profile, input) - black) * 4095, span);
+            /* Small spline excursions can cross either endpoint. Keep the
+             * inverse lookup within the sampled luma range. */
+            const int sample = z72_kj_clip(z72_cloud_curve(profile, input), black, white);
+            const int wanted = z72_cloud_round((sample - black) * 4095, span);
             unsigned right = 1;
             while (luma[right] < wanted)
                 ++right;
@@ -169,9 +172,19 @@ static inline int z72_cloud_profile_supported(const struct z72_np3_flexible *pro
          * The interpolator assumes a full-range input domain. */
         if (header[2] != 0 || header[3] != 255 || header[4] >= header[5])
             return 0;
-        for (unsigned i = 0; i < 257; ++i)
-            if (profile->curve[i] > 32767 || (i && profile->curve[i] < profile->curve[i - 1]))
+        if (profile->curve[0] > profile->curve[Z72_NP3_CURVE_KNOTS - 1])
+            return 0;
+        /* Allow up to half an 8-bit code of spline ripple in the 15-bit
+         * samples. Bound the total drop from the peak, not each step.
+         * The generated RGB tables remain monotone. */
+        unsigned peak = 0;
+        for (unsigned i = 0; i < Z72_NP3_CURVE_KNOTS; ++i) {
+            unsigned sample = profile->curve[i];
+            if (sample > 32767 || sample + 64u < peak)
                 return 0;
+            if (sample > peak)
+                peak = sample;
+        }
     }
     return 1;
 }

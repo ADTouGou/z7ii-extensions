@@ -329,6 +329,9 @@ static int resume_wide_view(u32 waited)
     store(&return_attempt,1u);
     retire_raw_raster(1);
     store(&wide_input,0u);
+    /* Both sensor restart and replay must qualify fresh standby frames. */
+    store(&raw_attempt,0u);
+    store(&view_frames,0u);
     wide_resource=0;
     set_geometry(STOCK_HEIGHT,RAW_HEIGHT);
     store(&state,STARTING);
@@ -465,8 +468,6 @@ static int replay_return_window(u32 waited)
     const u32 result=replay_window(resource,packet);
     if (result || HALF(READOUT_HEIGHT)!=TEST_HEIGHT || WORD(SYNC_HEIGHT)!=TEST_HEIGHT) return 0;
     wide_resource=resource;
-    store(&raw_attempt,0u);
-    store(&view_frames,0u);
     store(&wide_input,1u);
     store(&state,WIDE);
 
@@ -554,13 +555,18 @@ __attribute__((used,noinline)) static void resume_replay(u32 driver,u32 delay)
     const u32 waited=CALL(0x1026c345u,u32,u32,u32,u32)(4u,delay,0x15u);
     CALL(0x103610d3u,void,u32,u32)(0xb18685c0u,4u);
     const u32 target=__atomic_exchange_n(&replay_class,0u,__ATOMIC_ACQ_REL);
+    /* A menu return can pass through a temporary sensor mode. If the first
+     * replay falls back to stock, og_after_live can retry once the view is
+     * stable. Its deadline distinguishes that retry from the native return. */
+    const int menu_return=target==STANDBY_CLASS && load(&state)==SUSPENDED && !load(&deadline);
     if (enter_standby_view(waited,target)) return;
     if (replay_return_window(waited)) return;
     if (target==RECORD_CLASS && keep_recording_window(waited)) return;
     restore_input(waited!=0u);
     const u32 result=CALL(0x102d9929u,u32,void)();
     CALL(0x1026c1d5u,void,u32)(result);
-    if (load(&state)==STARTING) store(&state,DECLINED);
+    if (load(&state)==STARTING)
+        store(&state,menu_return && !result && !load(&og_stock_requested) ? SUSPENDED : DECLINED);
 }
 
 __attribute__((used,noinline)) static u32 restoring_replay(void)

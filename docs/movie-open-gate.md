@@ -18,7 +18,7 @@ Open Gate 在 Nikon Z 7II C 1.70 的 FX 视频模式下提供 **2058 × 1372、2
 
 在后屏看到 **OG 25** 后，用机身录像键开始或停止录制。停录后可以在电脑播放器里查看实际输出的画面尺寸和帧率。
 
-退出 i 菜单或主菜单后会恢复 **OG 25** 取景。将「电子减震」从开启切到关闭后，仍可使用 **OG 25** 录制。要退出 Open Gate，在「画面尺寸／帧频」中选择原厂档位。
+OG 档位保存在加载卡上的 `EXTENSIONS/OPENGATE.CFG`。开机进入兼容的视频取景后会自动恢复。退出 i 菜单或主菜单后会恢复 **OG 25** 取景。将「电子减震」从开启切到关闭后，仍可使用 **OG 25** 录制。要退出 Open Gate，在「画面尺寸／帧频」中选择原厂档位。
 
 ![待机取景右上角显示 OG 25](images/movie-open-gate/live-view.jpg)
 
@@ -40,7 +40,7 @@ Open Gate adds in-camera **2058 × 1372 at 25p** with a **3:2** aspect ratio on 
 
 For quick access, highlight **Frame size and rate/Image quality** in the **i** menu. Turn the command dial to **OG 25** and press **OK**, or open the settings page, move right once from **1080×5 24** on the last frame-rate page, and press **OK** on **OG 25**.
 
-**OG 25** live view resumes after you leave the **i** menu or the main menu. Turning off **Electronic VR** preserves **OG 25** recording.
+The module saves your Open Gate selection to `EXTENSIONS/OPENGATE.CFG` on the card that loads it. The camera restores the selection when it enters compatible movie live view after power-on. **OG 25** live view resumes after you leave the **i** menu or the main menu. Turning off **Electronic VR** preserves **OG 25** recording.
 
 Once **OG 25** appears in rear-screen live view, use the movie-record button as usual. Select a stock frame size and rate to return to standard movie recording.
 
@@ -51,6 +51,11 @@ Starting with v0.35.0, the camera can play Open Gate MP4 movies at **2058×1372 
 Movies without Nikon preview data show a gray **OG 3:2** thumbnail. The recorded picture appears when playback starts. The original file on the card stays intact.
 
 ## 版本更新 / Version history
+
+### v0.36.0
+
+- 修复开机进入视频取景或退出菜单后，Open Gate 偶尔退回 1080/25p 的问题。修复连续分段录制时从第二段起可能退出 OG 的问题。已通过 Z 7 II 实机验证。
+- Fixed intermittent fallback to 1080/25p when entering movie live view after power-on or returning from a menu. Fixed a separate issue that could drop Open Gate from the second clip onward when recording consecutive clips. Both fixes were verified on a Z 7 II.
 
 ### v0.35.0
 

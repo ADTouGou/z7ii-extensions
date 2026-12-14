@@ -15,7 +15,7 @@ enum {
 /* The root rows and event maps live until power-off. */
 static struct {
     u32 rows[STOCK_ROWS+Z72_FEATURE_COUNT][7],maps[STOCK_ROWS+Z72_FEATURE_COUNT];
-    u32 events[Z72_FEATURE_COUNT][ROOT_EVENTS][4];
+    u32 events[Z72_FEATURE_COUNT][ROOT_EVENTS+Z72_HELP_EXTRA_EVENTS][4];
     u32 leading,added;
 } movie;
 
@@ -54,7 +54,7 @@ int z72_movie_menu_prepare(struct z72_menu_page *first)
         item[1]=item[2]=0xffff;
         item[5]=added[i].value;
         item[6]=FIRST_ROW_ID+i;
-        copy(movie.events[i],(const void *)maps[INSERT_ROW-1],sizeof(movie.events[i]));
+        copy(movie.events[i],(const void *)maps[INSERT_ROW-1],ROOT_EVENTS*sizeof(movie.events[i][0]));
         for (u32 n=0;n<ROOT_EVENTS;++n) {
             u32 *event=movie.events[i][n];
             if (event[0]==0x257 || event[0]==0x25c || event[0]==0x270 || event[0]==0x27d) {
@@ -65,10 +65,10 @@ int z72_movie_menu_prepare(struct z72_menu_page *first)
         movie.maps[row]=(u32)movie.events[i];
     }
     /* The former type-2 ID 1088 resolves into the playback Picture Control text table. */
-    struct z72_menu_page entry=z72_features_menu_bind(Z72_MOVIE_GROUP,movie.rows,INSERT_ROW,
+    struct z72_menu_page entry=z72_features_menu_bind(Z72_MOVIE_GROUP,movie.rows,movie.maps,ROOT_EVENTS,INSERT_ROW,
                                                      Z72_FIRST_FEATURE_LABEL,z72_setup_menu_open);
     if (trailing) {
-        const struct z72_menu_page bottom=z72_features_menu_bind(Z72_MOVIE_BOTTOM_GROUP,movie.rows,
+        const struct z72_menu_page bottom=z72_features_menu_bind(Z72_MOVIE_BOTTOM_GROUP,movie.rows,movie.maps,ROOT_EVENTS,
             STOCK_ROWS+leading,Z72_FIRST_FEATURE_LABEL,z72_setup_menu_open);
         if (!entry.header) entry=bottom;
     }

@@ -4,11 +4,20 @@
 
 In photo live view, an icon appears automatically when [Pixel shift shooting](pixel-shift.md#english), [Pre-capture](jpeg-pre-capture.md), or [Trap focus](trap-focus.md#english) is enabled. On the rear screen, it normally appears below the **i** icon and moves aside when a stock control occupies that area. The pixel shift icon shows the selected shot count. Each feature's settings remain in its own menu.
 
+预拍摄开启后显示带时钟的待机图标。开始缓存后图标亮起绿点，缓存结束后回到待机样式。
+
+When Pre-capture is enabled, the clock icon appears in standby. A green dot lights up while frames are being buffered and clears when buffering ends.
+
 | 像素变化拍摄 / Pixel shift | 预拍摄 / Pre-capture | 陷阱对焦 / Trap focus |
 | --- | --- | --- |
 | ![右侧显示四张像素变化拍摄图标 / Four-shot pixel shift icon on the right](images/photo-capture-status/pixel-shift.jpg) | ![右侧显示带时钟的预拍摄图标 / Pre-capture icon with a clock on the right](images/photo-capture-status/pre-capture.jpg) | ![右侧显示准星形陷阱对焦图标 / Trap focus icon on the right](images/photo-capture-status/trap-focus.jpg) |
 
 ## 版本更新 / Version history
+
+### v0.36.0
+
+- 修复开始预拍摄时，照片实时取景中的预拍图标偶尔被界面重绘擦掉的问题。已通过 Z 7 II 实机验证。
+- Fixed an issue where a live view redraw could erase the pre-capture icon when buffering started. Verified on a Z 7 II.
 
 ### v0.30.0
 

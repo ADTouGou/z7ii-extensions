@@ -8,7 +8,8 @@
 static struct {
     struct subject_patch patch;
     struct z72_subject_af_hit hit;
-    u32 epoch,tick;
+    struct z72_subject_af_eye eye;
+    u32 epoch,tick,eye_tick;
     int valid;
 } follow_seed;
 static struct {
@@ -23,6 +24,11 @@ static struct {
     struct z72_subject_af_hit hit;
     u32 epoch,tick;
 } recent;
+
+#ifdef Z72_BIRD_S4
+/* Under result_lock. A body continuation cannot refresh its own anchor. */
+static struct { u32 epoch,tick,x,y; } bird_head;
+#endif
 
 static void subject_follow_hint(const struct z72_subject_af_detector *detector,u32 epoch,u32 tick)
 {
@@ -43,7 +49,11 @@ static void subject_follow_offer(const struct z72_subject_af_detector *detector,
     patch.y=(u32)hit->y*FACE_HEIGHT>>16;
     patch.side=subject_patch_limit((int)((u32)hit->width*FACE_WIDTH>>16),12,detector->max_patch);
     int sampled=subject_patch_sample(pixels,patch.x,patch.y,patch.side,patch.pixels);
-    if (!sampled && !detector->fresh_fallback) return;
+    int preview=detector->fresh_fallback!=0;
+#ifdef Z72_BIRD_S4
+    if (detector->eye) preview=1;
+#endif
+    if (!sampled && !preview) return;
     /* The stock AF callback may be confirming a track as the reply arrives.
      * The worker can yield briefly without holding up that callback. */
     for (unsigned waits=0;__atomic_exchange_n(&result_lock,1,__ATOMIC_ACQUIRE);++waits) {
@@ -52,7 +62,23 @@ static void subject_follow_offer(const struct z72_subject_af_detector *detector,
         NATIVE(0x103dc539u,void,u32)(1u);
     }
     if (epoch==LOAD(generation)) {
-        if (detector->fresh_fallback) {
+#ifdef Z72_BIRD_S4
+        if (detector->eye) {
+            u32 target=detector->eye->point.target;
+            if (target==Z72_BIRD_BODY_FOLLOW) {
+                if (bird_head.epoch!=epoch || completed-bird_head.tick>350u ||
+                    subject_patch_abs(patch.x-(int)bird_head.x)>(int)((u32)hit->width*FACE_WIDTH>>17) ||
+                    subject_patch_abs(patch.y-(int)bird_head.y)>(int)((u32)hit->height*FACE_HEIGHT>>17)) {
+                    STORE(result_lock,0);
+                    return;
+                }
+            }
+            if (target==Z72_BIRD_HEAD && sampled)
+                bird_head=(__typeof__(bird_head)){epoch,source,patch.x,patch.y};
+            follow_seed.valid=0;
+        }
+#endif
+        if (preview) {
             recent.hit=*hit;
             recent.epoch=epoch;
             recent.tick=source;
@@ -60,6 +86,10 @@ static void subject_follow_offer(const struct z72_subject_af_detector *detector,
         if (sampled) {
             follow_seed.patch=patch;
             follow_seed.hit=*hit;
+            if (detector->eye) {
+                follow_seed.eye=detector->eye->point;
+                follow_seed.eye_tick=source;
+            }
             follow_seed.epoch=epoch;
             follow_seed.tick=completed;
             follow_seed.valid=1;
@@ -116,13 +146,50 @@ static void subject_follow_update(u32 epoch,u32 tick,const unsigned char *image,
 }
 
 static int subject_follow_read(const struct z72_subject_af_detector *detector,u32 epoch,u32 tick,const unsigned char *image,
-                               const struct z72_subject_af_roi *roi,struct z72_subject_af_hit *hit)
+                               const struct z72_subject_af_roi *roi,struct z72_subject_af_hit *hit,
+                               struct z72_subject_af_eye *eye)
 {
     if (__atomic_exchange_n(&result_lock,1,__ATOMIC_ACQUIRE)) return 0;
     if (epoch!=LOAD(generation)) {
         STORE(result_lock,0);
         return 0;
     }
+#ifdef Z72_BIRD_S4
+    if (detector->peer_model==Z72_SUBJECT_AF_BIRD) {
+        /* Preview reads a bounded snapshot, never the camera's gray plane.
+         * Only a freshly matched frame can enter the AF candidate table. */
+        if (!image) {
+            if ((epoch&AREA_MASK)==Z72_SUBJECT_AF_AUTO &&
+                (NATIVE(0x1022cfa7u,u32,u32)(0x5au) || NATIVE(0x1022cfa7u,u32,u32)(0x58u))) {
+                int matched=auto_candidate.epoch==epoch && tick-auto_candidate.tick<=SUBJECT_TRACK_GRACE;
+                if (matched) *hit=auto_candidate.hit;
+                STORE(result_lock,0);
+                return matched;
+            }
+            int valid=recent.epoch==epoch && tick-recent.tick<=FRESH_SOURCE_MS+CAPTURE_INTERVAL_MS &&
+                z72_subject_af_contains(roi,(u32)recent.hit.x*FACE_WIDTH>>16,(u32)recent.hit.y*FACE_HEIGHT>>16);
+            if (valid) *hit=recent.hit;
+            STORE(result_lock,0);
+            return valid;
+        }
+        /* Avoid a displacement search on the uncached native AF plane while
+         * Nikon owns the frame. Recheck one patch against the source frame. */
+        int fresh=follow_seed.valid && follow_seed.epoch==epoch &&
+            tick-follow_seed.eye_tick<=FRESH_SOURCE_MS &&
+            z72_subject_af_contains(roi,follow_seed.patch.x,follow_seed.patch.y);
+        if (!fresh) {
+            STORE(result_lock,0);
+            return 0;
+        }
+        struct subject_patch patch=follow_seed.patch;
+        *hit=follow_seed.hit;
+        if (eye) *eye=follow_seed.eye;
+        STORE(result_lock,0);
+        unsigned char probe[SUBJECT_TRACK_POINTS];
+        return subject_patch_sample(image,patch.x,patch.y,patch.side,probe) &&
+               subject_patch_error(probe,patch.pixels)<=10*SUBJECT_TRACK_POINTS;
+    }
+#endif
     if (follow_track.valid && follow_track.epoch==epoch && tick-follow_track.good_tick>=0x80000000u)
         tick=follow_track.good_tick;
     if (image) subject_follow_update(epoch,tick,image,roi);

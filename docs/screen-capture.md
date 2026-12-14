@@ -41,3 +41,10 @@ Format and button assignments are stored in `SHOTFMT.CFG` and `SHOTKEY.CFG` in t
 If capture fails, use **Setup Menu → Export log**. The `[screenshots]` section of `Z72DGnnn.LOG` records the capture status and most recent write result.
 
 Based on tylermcm’s contribution. [PR #13](https://github.com/JKWTCN/z7ii-extensions/pull/13)
+
+## 版本更新 / Version history
+
+### v0.34.0
+
+- 新增屏幕截图。可在照片 f2 自定义控制中分配按键，并在设定菜单中选择 JPEG、BMP 或同时保存两种格式。
+- Added screen capture. Assign a button in photo f2 Custom controls and choose JPEG, BMP, or both in the Setup Menu.

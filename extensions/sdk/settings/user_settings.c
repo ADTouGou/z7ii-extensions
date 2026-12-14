@@ -88,9 +88,16 @@ static void apply_slot(u32 slot,int refresh)
     for (u32 i=0;i<profile_count;++i) {
         struct profile_state *state=&profiles[i];
         const struct record *record=&state->saved[slot];
-        if (!record->count) record=&state->saved[0];
-        if (same_record(&state->current,record->words,record->count) && !state->profile->restore) continue;
-        select_record(state,record->words,record->count);
+        int inherited=!record->count;
+        if (inherited) record=&state->saved[0];
+        const u32 *words=record->words;
+        u32 mask=state->profile->user_slot_selection_mask,value;
+        if (inherited && mask) {
+            value=words[0]&~mask;
+            words=&value;
+        }
+        if (same_record(&state->current,words,record->count) && !state->profile->restore) continue;
+        select_record(state,words,record->count);
         if (refresh && !state->pending) refresh_status(state->setup);
     }
     current_slot=slot;
@@ -207,6 +214,7 @@ int z72_user_settings_load(void)
         const struct extension_settings_profile *profile=feature->settings_profiles;
         for (;profile && profile->file;++profile) {
             if (profile_count==PROFILE_COUNT || (profile->apply && profile->restore) ||
+                (profile->user_slot_selection_mask && profile->count!=1) ||
                 (!profile->apply && !profile->restore) || !profile->defaults ||
                 profile->count>Z72_SETTINGS_RECORD_WORDS || !record_valid(profile,profile->defaults,profile->count)) return 0;
             for (u32 j=0;j<profile_count;++j)

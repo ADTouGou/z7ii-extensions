@@ -35,6 +35,9 @@ struct extension_settings_profile {
     extension_record_valid valid;
     void (*apply)(const z72_u32 *words,z72_u32 count);
     int (*restore)(const z72_u32 *words,z72_u32 count);
+    /* For a one-word profile, these bits are cleared when a U slot has
+     * no record. Other bits still inherit the regular-mode settings. */
+    z72_u32 user_slot_selection_mask;
 };
 
 z72_u32 extension_settings_load_record(struct extension_settings_file *settings,z72_u32 *words,
