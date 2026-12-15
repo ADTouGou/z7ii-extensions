@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: MIT */
 #include "features.h"
+#include "extension_settings.h"
 #include "i_menu.h"
 #include "inline_call.h"
 #include "movie_capture.h"
@@ -60,6 +61,9 @@ static u32 return_stopped,return_attempt;
 static u32 state,wide_input,wait_ok,start_window_sent;
 static u32 replay_class,replay_hook_installed;
 static u32 og_stock_requested,og_i_requested;
+static u32 og_preference;
+static int og_resume_after_photo;
+static int og_restore_choice(const u32 *words,u32 count);
 static u32 og_i_refresh_pending;
 static u32 task_control[8], task_descriptor[7], worker_running,deadline;
 static u32 recording_buffers_ready;
@@ -70,6 +74,26 @@ static void reset_recording_setup(void);
 
 static u32 load(const u32 *p) { return __atomic_load_n(p,__ATOMIC_ACQUIRE); }
 static void store(u32 *p,u32 value) { __atomic_store_n(p,value,__ATOMIC_RELEASE); }
+
+static int og_valid_choice(u32 value) { return value<=1; }
+static struct extension_settings_file og_settings=Z72_EXTENSION_SETTINGS("OPENGATE",0x3130474fu,og_valid_choice);
+
+static int og_save_choice(u32 value)
+{
+    if (!extension_settings_save(&og_settings,value)) return 0;
+    store(&og_preference,value);
+    return 1;
+}
+
+static int og_confirm_choice(void)
+{
+    if (og_save_choice(1)) return 1;
+    if (!load(&og_preference)) {
+        u32 expected=PRIME;
+        __atomic_compare_exchange_n(&state,&expected,DECLINED,0,__ATOMIC_ACQ_REL,__ATOMIC_RELAXED);
+    }
+    return 0;
+}
 
 static int og_selected_stage(u32 stage)
 {
@@ -305,6 +329,9 @@ static int resume_wide_view(u32 waited)
     store(&return_attempt,1u);
     retire_raw_raster(1);
     store(&wide_input,0u);
+    /* Both sensor restart and replay must qualify fresh standby frames. */
+    store(&raw_attempt,0u);
+    store(&view_frames,0u);
     wide_resource=0;
     set_geometry(STOCK_HEIGHT,RAW_HEIGHT);
     store(&state,STARTING);
@@ -441,8 +468,6 @@ static int replay_return_window(u32 waited)
     const u32 result=replay_window(resource,packet);
     if (result || HALF(READOUT_HEIGHT)!=TEST_HEIGHT || WORD(SYNC_HEIGHT)!=TEST_HEIGHT) return 0;
     wide_resource=resource;
-    store(&raw_attempt,0u);
-    store(&view_frames,0u);
     store(&wide_input,1u);
     store(&state,WIDE);
 
@@ -530,13 +555,18 @@ __attribute__((used,noinline)) static void resume_replay(u32 driver,u32 delay)
     const u32 waited=CALL(0x1026c345u,u32,u32,u32,u32)(4u,delay,0x15u);
     CALL(0x103610d3u,void,u32,u32)(0xb18685c0u,4u);
     const u32 target=__atomic_exchange_n(&replay_class,0u,__ATOMIC_ACQ_REL);
+    /* A menu return can pass through a temporary sensor mode. If the first
+     * replay falls back to stock, og_after_live can retry once the view is
+     * stable. Its deadline distinguishes that retry from the native return. */
+    const int menu_return=target==STANDBY_CLASS && load(&state)==SUSPENDED && !load(&deadline);
     if (enter_standby_view(waited,target)) return;
     if (replay_return_window(waited)) return;
     if (target==RECORD_CLASS && keep_recording_window(waited)) return;
     restore_input(waited!=0u);
     const u32 result=CALL(0x102d9929u,u32,void)();
     CALL(0x1026c1d5u,void,u32)(result);
-    if (load(&state)==STARTING) store(&state,DECLINED);
+    if (load(&state)==STARTING)
+        store(&state,menu_return && !result && !load(&og_stock_requested) ? SUSPENDED : DECLINED);
 }
 
 __attribute__((used,noinline)) static u32 restoring_replay(void)
@@ -914,6 +944,38 @@ failed:
 
 #include "open_gate_record_menu.h"
 
+static int og_restore_choice(const u32 *words,u32 count)
+{
+    (void)count;
+    const u32 stage=load(&state),wanted=words[0];
+    store(&og_preference,wanted);
+    if (wanted ? og_mode_selected() : stage==IDLE) return 1;
+    if (BYTE(RAW_MOVIE_PHASE) || BYTE(RAW_ENCODER_PHASE)) return 0;
+    if (!wanted) {
+        if (stage==PRIME) {
+            u32 expected=PRIME;
+            __atomic_compare_exchange_n(&state,&expected,DECLINED,0,__ATOMIC_ACQ_REL,__ATOMIC_RELAXED);
+        } else if (stage==SUSPENDED || stage==WIDE) {
+            if (!__atomic_exchange_n(&og_stock_requested,1,__ATOMIC_ACQ_REL) && stage==WIDE)
+                og_i_request_reapply();
+        }
+        return 0;
+    }
+    if (WORD(OG_SHOOTING_MODE) && WORD(0xb202f728u)==0xb1821b1cu &&
+        og_size_preset()==OG_SIZE_FHD25 && profile() && geometry()==STOCK_VIEW &&
+        stage==IDLE && !WORD(PENDING_STOP) && four_slots() && og_i_arm()) {
+        store(&og_i_refresh_pending,1);
+        og_i_request_reapply();
+    }
+    return 0;
+}
+
+static const u32 og_defaults[]={0};
+static const struct extension_settings_profile og_profiles[]={
+    {.file=&og_settings,.defaults=og_defaults,.count=1,.restore=og_restore_choice},
+    {0},
+};
+
 static int og_prepare(void)
 {
     if (WORD(OG_STANDBY_COMPLETION_SLOT)!=NLOG_DONE_NATIVE || WORD(NLOG_DONE_SLOT)!=NLOG_DONE_NATIVE) return 0;
@@ -966,7 +1028,7 @@ static const struct z72_menu_resources og_resources={
 static const struct z72_i_menu_client og_i_menu={og_i_input,og_i_event};
 
 __attribute__((visibility("hidden"))) const struct z72_feature z72_open_gate={
-    .resources=&og_resources,.movie_i=&og_i_menu,
+    .resources=&og_resources,.movie_i=&og_i_menu,.settings_profiles=og_profiles,
     .prepare_hooks=og_prepare,
     .install_hooks=og_size_publish,
     .update_live=og_before_live,

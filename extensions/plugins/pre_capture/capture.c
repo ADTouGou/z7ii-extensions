@@ -45,6 +45,7 @@ static volatile struct {
 static z72_u32 task_control[8];
 static _Alignas(4) unsigned char task_descriptor[28];
 static volatile z72_u32 enabled,half,half_latch,triggered,full_latch,control;
+static volatile z72_u32 sw1_af_held;
 static volatile z72_u32 enable_request; /* 0 none, 1 OFF, 2 ON pending. */
 static volatile z72_u32 enable_servicing;
 static volatile z72_u32 in_flight,file_done;
@@ -530,7 +531,7 @@ static void complete_card_shot(void)
 
 /* The native remote capture entry rejects body input already active. Owning
  * pre-capture half-down/up avoids starting the competing ordinary half-press
- * operation. AF-ON and unrelated controls still reach native input unchanged.
+ * operation. Both AF sources use the native AF-only event path.
  * Match the private SDK entry's scoped local-AF exception while retaining
  * every other real admission predicate. Never clear native masks.
  */
@@ -1043,7 +1044,7 @@ static const struct z72_menu_resources status_resources={
 };
 
 __attribute__((visibility("hidden"))) const struct z72_feature z72_pre_capture={
-    .setup=&z72_pre_capture_menu,.load_settings=pre_capture_load,
+    .setup=&z72_pre_capture_menu,.settings_profiles=pre_capture_profiles,
     .prepare_hooks=pre_capture_ready,.install_hooks=pre_capture_install,
     .filter_shutter=pre_capture_shutter,.owns_photo_capture=pre_capture_owns_photo,
     .owns_photo_sound=pre_capture_owns_photo_sound,

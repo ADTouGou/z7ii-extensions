@@ -444,7 +444,7 @@ class AutoCaptureLogicTests(unittest.TestCase):
         """Repainting while AF ran made the icon flash; the row sits above i,
         clear of the native elements AF repaints."""
         status = (ROOT / 'extensions/sdk/display/photo_status.c').read_text(encoding='utf-8')
-        update = status[status.index('void z72_photo_status_update'):]
+        update = status[status.index('void z72_live_status_update'):]
         trigger = update[update.index('if (page!=last_page'):update.index('repaint_passes=REPAINT_PASSES;')]
         self.assertNotIn('focus', trigger)
         header = (ROOT / 'extensions/sdk/display/photo_status.h').read_text(encoding='utf-8')

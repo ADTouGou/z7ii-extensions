@@ -76,6 +76,11 @@ static void og_hud_icon(int selected)
 static int og_live_selected;
 static void og_before_live(void)
 {
+    if (!WORD(OG_SHOOTING_MODE)) og_resume_after_photo=load(&og_preference)!=0;
+    else if (og_resume_after_photo) {
+        const u32 wanted=load(&og_preference);
+        if (!wanted || og_restore_choice(&wanted,1)) og_resume_after_photo=0;
+    }
     og_live_selected=og_mode_selected();
     og_i_icons(og_live_selected);
 }
@@ -87,8 +92,9 @@ static void og_after_live(void)
         if (stage==PRIME && BYTE(MENU_RASTER)!=MENU_CLASS)
             store(&deadline,clock_us()+SWITCH_WINDOW_US);
         else if (stage==SUSPENDED) {
-            if (!og_live_selected) store(&og_stock_requested,1u);
-            else if (profile() && geometry()==STOCK_VIEW && !BYTE(RAW_MOVIE_PHASE) && !BYTE(RAW_ENCODER_PHASE)) {
+            if (!og_mode_selected()) store(&og_stock_requested,1u);
+            else if (profile() && geometry()==STOCK_VIEW && !BYTE(RAW_MOVIE_PHASE) && !BYTE(RAW_ENCODER_PHASE) &&
+                     !WORD(PENDING_STOP) && four_slots()) {
                 store(&deadline,clock_us()+SWITCH_WINDOW_US);
                 og_i_request_reapply();
             }

@@ -8,19 +8,62 @@
 
 建议更新到 `1.70-r5`宿主, `1.70-r5`增加了对另外一颗 e6 的控制. [快速开始](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md)
 
-当前 v0.34.0 主模块支持 `1.70-r4` 和 `1.70-r5` 宿主。要让鸟类、飞机、车辆 AF 和增强人脸识别使用副 E6，需使用 `1.70-r5`，并在同一卡根目录放置配对的 `Z72APP.BIN` 和 `Z72SLV.BIN`。 [快速开始](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md)
+当前 v0.36.0 主模块支持 `1.70-r4` 和 `1.70-r5` 宿主。要让鸟类、飞机、车辆 AF 和增强人脸识别使用副 E6，需使用 `1.70-r5`，并在同一卡根目录放置配对的 `Z72APP.BIN` 和 `Z72SLV.BIN`。 [快速开始](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md)
 
 USB 外接识别请下载 ZBridge。 [下载与连接说明](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/usb-external-af.md)
 
 We recommend updating to host firmware `1.70-r5`, which adds support for controlling the second EXPEED 6 processor. [Quick Start](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md#english)
 
-The v0.34.0 main module supports host firmware `1.70-r4` and `1.70-r5`. To use the second EXPEED 6 for Bird, Aircraft, Vehicle AF, or Enhanced face detection, use `1.70-r5` and place matching `Z72APP.BIN` and `Z72SLV.BIN` files in the root of the same card. [Quick Start](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md#english)
+The v0.36.0 main module supports host firmware `1.70-r4` and `1.70-r5`. To use the second EXPEED 6 for Bird, Aircraft, Vehicle AF, or Enhanced face detection, use `1.70-r5` and place matching `Z72APP.BIN` and `Z72SLV.BIN` files in the root of the same card. [Quick Start](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md#english)
 
 For USB external recognition, install ZBridge. [Download and setup](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/usb-external-af.md#english)
 
 <!-- release-compatibility:end -->
 
 <!-- 将新版本放在宿主固件要求下方、已有版本上方，使用 `## vX.Y.Z` 或 `## vX.Y.Z-preview.N` 作为标题。 -->
+
+## v0.36.0
+
+- 修复部分 NP3 预设因自定义曲线轻微回落而无法在风味灵活颜色 B 槽中显示的问题。新增 `R7-KodarkG200.NP3` 校准，原始预设无需修改。 [风味灵活颜色](docs/flexible-color.md#v0360)
+- Fixed an issue that hid NP3 presets with slight dips in their custom curves from Flexible Color B slots. Added calibration for `R7-KodarkG200.NP3`. The original preset works unchanged. [Flexible Color](docs/flexible-color.md#v0360)
+- 鸟类 AF 改用重新训练的联合模型识别鸟身、鸟头和远处的小鸟，独立鸟眼模型将眼点交给相机原有的选眼功能。支持照片模式的自动区域、宽区域及主体设为「鸟类」的 C1／C2。 [鸟类 AF](docs/bird-af.md#v0360-鸟眼定位--bird-eye-localization)
+- Bird AF uses a retrained model to locate bird bodies, heads and distant birds together. A separate eye model supplies eye positions to the camera’s own eye selection system. This works in photo auto-area and wide-area AF, including C1/C2 with **Birds** selected. [Bird AF](docs/bird-af.md#v0360-鸟眼定位--bird-eye-localization)
+- 增强人脸识别针对侧脸、背影、遮挡和小人头重新训练。副 E6 双核运行人脸与人头联合模型，主 E6 独立补眼。只有一只眼可见时，可通过镜像复核补交眼点。修复 AF-S 和 AF-C 下人物补检未触发的问题，导出日志可查看模型耗时和单眼补交帧数。 [增强人脸识别](docs/enhanced-face-detection.md#v0360)
+- Retrained **Enhanced face detection** for profiles, rear views, occlusion and small heads. Both cores of the second EXPEED 6 run the joint face and head model. The main processor can confirm a single visible eye using a mirrored crop. Fixed missed supplemental detection in AF-S and AF-C. Exported logs include model timings and single-eye submission counts. [Enhanced face detection](docs/enhanced-face-detection.md#english)
+- 修复视频取景中切换 P、A、M 曝光模式后重新对焦时，RAW 图标偶尔显示不完整的问题。 [RAW 取景图标](docs/movie-raw.md#取景图标--live-view-icon)
+- Fixed an issue that could leave the RAW icon partially visible after refocusing in movie live view following a switch between P, A, and M exposure modes. [RAW live view icon](docs/movie-raw.md#取景图标--live-view-icon)
+- 修复使用电子取景器时，波形图在对焦后偶尔跳回原厂直方图的问题。 [曝光图表](docs/histogram-horizon.md#v0360)
+- Fixed an issue where the viewfinder could switch from the waveform to the camera’s histogram after focusing. [Exposure graph](docs/histogram-horizon.md#v0360)
+- 陷阱对焦、预拍摄、像素变化拍摄、构图辅助和星光视图可按 `?` 查看机内帮助，支持简体中文、繁体中文和英文。已实机验证繁体帮助显示和滚动。 [菜单帮助](docs/menu-help.md#机内帮助)
+- Added on-camera `?` help for Trap focus, Pre-capture, Pixel shift shooting, Composition reference, and Starlight view in Simplified Chinese, Traditional Chinese, and English. Traditional Chinese display and scrolling were verified on camera. [On-camera help](docs/menu-help.md#on-camera-help)
+- 预拍摄、陷阱对焦、像素变化拍摄等菜单的右侧数值改用原厂样式的图片，合成图片不可用时回退到短文字。 [菜单右侧数值](docs/menu-help.md#菜单右侧数值)
+- Menu values for Pre-capture, Trap focus, Pixel shift shooting, and other settings now use Nikon-style pictures, with a short text fallback when a composed picture is unavailable. [Menu values](docs/menu-help.md#menu-values)
+- 修复预拍摄在 a6「触发 AF」设为「快门/AF-ON 按钮」时丢失半按对焦的问题。已通过 Z 7 II 实机验证。 [预拍摄](docs/jpeg-pre-capture.md#v0360)
+- Fixed loss of shutter half-press autofocus during pre-capture when a6 was set to **Shutter/AF-ON**. Verified on a Z 7 II. [Pre-capture](docs/jpeg-pre-capture.md#v0360)
+- 修复开始预拍摄时，取景中的预拍图标偶尔消失的问题。已通过 Z 7 II 实机验证。 [照片拍摄状态图标](docs/photo-capture-status.md#v0360)
+- Fixed an issue where the pre-capture icon could disappear in live view when buffering started. Verified on a Z 7 II. [Photo capture status icons](docs/photo-capture-status.md#v0360)
+
+- 鸟类、飞机、车辆、外接识别的独立 AF 区域和对象跟踪支持 U1、U2、U3 分别保存。修复从视频切回照片后丢失扩展 AF 选项的问题。已实机验证。 [U 档扩展设置](docs/user-settings.md#v0360)
+- Standalone Bird, Aircraft, Vehicle, and USB recognition AF areas and Subject tracking can be saved separately to U1, U2, and U3. Fixed loss of the extended AF area when returning to photo mode. Verified on a Z 7 II. [U-mode extension settings](docs/user-settings.md#v0360)
+- 修复开机进入视频取景或退出菜单后，Open Gate 偶尔退回 1080/25p 的问题。修复连续分段录制时从第二段起可能退出 OG 的问题。已通过 Z 7 II 实机验证。 [Open Gate 视频](docs/movie-open-gate.md#v0360)
+- Fixed intermittent fallback to 1080/25p when entering movie live view after power-on or returning from a menu. Fixed a separate issue that could drop Open Gate from the second clip onward when recording consecutive clips. Both fixes were verified on a Z 7 II. [Open Gate video](docs/movie-open-gate.md#v0360)
+- 赞美 [tylermcm](https://github.com/tylermcm) 贡献「菜单帮助」和「原厂风格菜单数值图片」。 [PR #14](https://github.com/JKWTCN/z7ii-extensions/pull/14) · [PR #16](https://github.com/JKWTCN/z7ii-extensions/pull/16)
+- Thanks to [tylermcm](https://github.com/tylermcm) for contributing Menu help and Nikon-style menu value pictures. [PR #14](https://github.com/JKWTCN/z7ii-extensions/pull/14) · [PR #16](https://github.com/JKWTCN/z7ii-extensions/pull/16)
+
+## v0.35.0
+
+- 照片和视频拍摄菜单的扩展设置可随 U1、U2、U3 保存。每个项目在加载卡上使用独立 CFG。 [U 档扩展设置](docs/user-settings.md)
+- Photo and movie extension settings can now follow U1, U2, and U3. Each extension uses a separate CFG on the module card.  [U-mode extension settings](docs/user-settings.md#english)
+- 新增 3:2 Open Gate MP4 的机内回放，支持 2058×1372 和 2070×1380 的 25p 影片及其 AAC 音轨。已在 Z 7 II 上确认当前 OG 档位的画面和声音正常。 [Open Gate 回放](docs/movie-open-gate.md#机内回放)
+- Added in-camera playback of 3:2 Open Gate MP4 movies at 2058×1372 or 2070×1380, both at 25p, with AAC audio. Picture and sound for the current OG recording mode were verified on a Z 7 II. [Open Gate playback](docs/movie-open-gate.md#in-camera-playback)
+- 修复安装电池手柄后，开启电量百分比却显示 `0%` 或原厂电量条的问题。后屏显示当前供电槽的百分比，保留原厂 A／B 标记。已通过 Z 7 II 实机验证。 [电量百分比显示与实机照片](docs/battery-percent.md#battery-grip--手柄电量)
+- Fixed incorrect battery percentage display with a battery grip attached. The rear LCD shows the active battery's percentage alongside the native A or B label. Verified on a Z 7 II. [Battery percentage display and on-camera photos](docs/battery-percent.md#battery-grip--手柄电量)
+- 新增 RAW 内录取景图标。启用时显示白色，首帧写入后自动变红，停录后恢复白色。已通过 Z 7 II 实机验证。 [RAW 取景图标与实机照片](docs/movie-raw.md#取景图标--live-view-icon)
+- Added a RAW recording icon to movie live view. It appears in white when RAW is enabled, turns red after the first RAW frame is written, and returns to white when recording stops. Verified on a Z 7 II. [RAW live view icon and on-camera photos](docs/movie-raw.md#取景图标--live-view-icon)
+- 修复照片回放中从闪光拍摄数据页切到优化校准数据页时卡死的问题。已在 Z 7 II 实机确认信息切页、左右换图和电影菜单子页进出正常。
+- Fixed a freeze when switching from Flash Data to Picture Control Data during photo playback. Information-page navigation, photo browsing, and movie submenus were verified on a Z 7 II.
+- 原厂「蜂鸣音选项」新增「对焦提示音」，可选「仅 AF-S」「仅 AF-C」或「全部」。已通过 Z 7 II 实机验证。 [使用说明与菜单截图](docs/afc-focus-feedback.md#对焦提示音--focus-beep)
+- Added **Focus beep** to the camera's **Beep options**, with AF-S only, AF-C only, or both. Verified on a Z 7 II. [Guide and on-camera screenshots](docs/afc-focus-feedback.md#english)
 
 ## v0.34.0
 

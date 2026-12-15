@@ -28,7 +28,7 @@ ARM 模拟验证了启动直读、提前恢复和补发表的重试条件。六�
 
 [模块](../releases/latest/Z72APP.BIN) · [校准文件](../releases/latest/Z72NPCAL.BIN) · [SHA-256 校验](../releases/latest/SHA256SUMS)
 
-包含 112 条记录的校准文件和实拍对照见 [v0.30.0 批量校准](#np3-batch-v0300)。
+[v0.36.0 校准库](#v0360)新增 G200，共 113 条记录。此前批次的实拍对照见 [v0.30.0 批量校准](#np3-batch-v0300)。
 
 每条记录在通用 RGB 曲线和配对色度表上叠加该预设的修正，应用于取景和机内 JPEG。校准文件缺失、校验失败或没有对应记录时，相机采用该预设的常规渲染。Kodachrome 继续使用原厂 Red。更新校准只需替换 `Z72NPCAL.BIN` 并重新开机。
 
@@ -44,7 +44,7 @@ ARM 模拟验证了启动直读、提前恢复和补发表的重试条件。六�
 | 基础调整   | 用响应表近似反差、高光、阴影、白色、黑色和饱和度。锐化与清晰度沿用机内底色的设置。                                                           | 原生执行配方的基础调整，锐化、中等锐化和清晰度分别参与显影。                             |
 | 八色混色   | 按像素色相近似八个色域的色相、饱和度和亮度调整。相邻色域共用色度表，强调整的作用范围和幅度可能偏离参考。                                     | 按八个色域执行原生的色相、色度和亮度映射，输出随像素颜色改变。                           |
 | 三段调色   | 把暗部、中间调、高光的色相、饱和度和亮度，以及混合与平衡，折算到早期 RGB 曲线。按亮度加权，低色度区域的强染色仍可能偏黄、偏红或偏蓝。        | 在原生调色阶段分配三个亮度区间的染色和亮度，混合控制区间重叠，平衡调整暗部和高光的占比。 |
-| 自定义曲线 | 把配方的 257 个单调采样点映射到早期 RGB 表，保留配方黑位和高光端点，再用中性灰阶近似补偿亮度。强色偏时，亮度和饱和度仍可能一起变化。         | 对照实验显示，自定义曲线通过混色之后的亮度曲线作用于显影结果。                           |
+| 自定义曲线 | 将 257 个采样点映射为单调不减的 RGB 表，保留配方黑位和高光端点，再用中性灰阶近似补偿亮度。强色偏时，亮度和饱和度仍可能一起变化。         | 对照实验显示，自定义曲线通过混色之后的亮度曲线作用于显影结果。                           |
 | 配方与输出 | 同一套通用算法处理兼容的灵活色彩配方。原始 NEF 传感器数据保留，软件效果随取景和 JPEG 输出，NX Studio 显影 NEF 时可手动套用原始 NP3。         | 可在显影时重新选择和编辑完整配方，并输出显影后的图像。                                   |
 
 ## English
@@ -71,7 +71,7 @@ Put `Z72NPCAL.BIN` beside `Z72APP.BIN` at the root of the card that loads the mo
 
 [Module](../releases/latest/Z72APP.BIN) · [Calibration file](../releases/latest/Z72NPCAL.BIN) · [SHA-256 checksums](../releases/latest/SHA256SUMS)
 
-The 112-record file and the camera comparisons are available under [v0.30.0 batch calibration](#np3-batch-v0300).
+The [v0.36.0 calibration file](#v0360) adds G200 for a total of 113 records. See [v0.30.0 batch calibration](#np3-batch-v0300) for the earlier comparisons.
 
 Each record adjusts the preset's standard RGB and paired chroma tables for live view and camera JPEGs. The module uses the standard rendering if the calibration file is missing or fails validation or if the preset has no matching record. Kodachrome uses the camera's native Red processing. To update the calibration, replace `Z72NPCAL.BIN` and power-cycle the camera.
 
@@ -85,10 +85,32 @@ Use `tools/np3_calibrate.py fit` with a local NX Studio installation, the NP3 re
 | Basic adjustments  | Approximates contrast, highlights, shadows, whites, blacks, and saturation with response tables. Sharpening and clarity follow the camera base settings.                                      | Applies the preset’s native basic adjustments, including separate sharpening, mid-range sharpening, and clarity.               |
 | Eight-color mixing | Approximates hue, saturation, and brightness by pixel hue using shared chroma tables. Strong changes may differ in range and strength.                                                        | Applies native hue, chroma, and brightness mapping across eight color ranges.                                                   |
 | Three-way grading  | Maps shadow, midtone, and highlight adjustments into luminance-weighted early RGB curves. Strong tints can differ, especially in low-chroma areas.                                            | Grades shadows, midtones, and highlights in its native grading stage. Blending controls overlap, and balance shifts the ranges. |
-| Custom curve       | Maps 257 monotone samples into the early RGB tables, preserves the preset endpoints, and approximates brightness using a neutral ramp.                                                        | Controlled comparisons indicate that the custom curve operates on luminance after color mixing.                                 |
+| Custom curve       | Maps 257 samples to nondecreasing RGB curves, preserves the preset endpoints, and approximates brightness using a neutral ramp.                                                        | Controlled comparisons indicate that the custom curve operates on luminance after color mixing.                                 |
 | Output             | Uses a shared algorithm for compatible presets. The effect appears in preview and camera JPEGs. The original NEF sensor data is retained.                                                     | Reapplies and permits editing the full preset when developing the NEF.                                                          |
 
 ## 版本更新 / Version history
+
+### v0.36.0
+
+部分 NP3 的自定义曲线在暗部略有回落，旧版会跳过整个预设。现在可以直接使用 `R7-KodarkG200.NP3` 这类文件。模块在生成色表时平滑处理小幅回落，原始 NP3 保持不变。15 位采样值相对之前最高点的回落超过 64，或黑位高于白位时，模块仍会跳过该预设。
+
+使用 G200 时，请将 v0.36.0 的 `Z72APP.BIN` 和[校准文件](../extensions/plugins/flexible_color/calibration/Z72NPCAL.BIN)放在同一张卡的根目录，将原始 NP3 放在该卡的 `CUSTOMPC` 中，完整关机后再开机。新增的 [G200 校准参数](../extensions/plugins/flexible_color/calibration/calibration.json)来自两次实拍。已在 Z 7II 上确认可以选用该预设拍照，第二轮校准的色彩效果尚待复拍确认。
+
+Earlier versions skipped presets such as `R7-KodarkG200.NP3` when their custom curves dipped slightly in the shadows. The module now smooths small dips when building the RGB tables and leaves the NP3 unchanged. It still skips a curve if a 15-bit sample falls more than 64 below the previous peak or if the black endpoint exceeds the white endpoint.
+
+For G200, place the v0.36.0 `Z72APP.BIN` and the [calibration file](../extensions/plugins/flexible_color/calibration/Z72NPCAL.BIN) at the root of the same card. Put the original NP3 in `CUSTOMPC` on that card and power-cycle the camera. We verified preset selection and capture on a Z 7II and used two exposures to derive the new [G200 coefficients](../extensions/plugins/flexible_color/calibration/calibration.json). The revised calibration still awaits a follow-up capture.
+
+#### G200 校准前后实拍 / G200 camera comparison
+
+上排为未校准的 `DSC_5726`，下排为第一次校准（R1）后的 `DSC_5727`。左列是 Z 7II 机内 JPEG，右列是尼康工坊（NX Studio）对同次曝光的 NEF 应用原始 G200 预设后的显影结果。两次拍摄均使用 28 mm、1/2 秒、f/2.8、ISO 64。
+
+在 720 × 480 图像中未参与拟合的平坦区域，实测平均 ΔE76 从 **14.34 降至 6.21**，降幅约 **57%**。墙面的蓝偏明显减轻，仍比参考图略偏绿。图中展示的是 R1 复拍，校准库中的第二轮参数（R2）尚待复拍验证。
+
+The top row shows `DSC_5726` before calibration. The bottom row shows `DSC_5727` after the first calibration (R1). Each row pairs the Z 7II JPEG on the left with the same exposure’s NEF developed in NX Studio using the original G200 preset on the right. Both shots used 28 mm, 1/2 s, f/2.8, and ISO 64.
+
+Mean ΔE76 in flat, held-out areas at 720 × 480 fell from **14.34 to 6.21**, about **57%**. The blue cast on the wall diminished, though the wall still looks slightly greener than the reference. The comparison shows R1. The updated R2 coefficients in the calibration file still await a camera retest.
+
+![G200 校准前和 R1 复拍，左为机内 JPEG，右为同次曝光的 NX Studio 显影 / G200 before and after R1 calibration, camera JPEG at left and NX Studio at right](images/z7ii-flexible-color-v0360-g200-comparison.jpg)
 
 <a id="np3-batch-v0300"></a>
 
@@ -98,7 +120,7 @@ Use `tools/np3_calibrate.py fit` with a local NX Studio installation, the NP3 re
 
 This update adds 101 NP3 calibrations and retains the previous 11, for 112 records in one file. The reader uses the file size to load the records. The photo i menu displays up to 99 B slots at a time. Keep the same calibration file when rotating presets in `CUSTOMPC`.
 
-将支持 112 条记录的 v0.30.0 模块和本批校准文件放到加载卡根目录，然后完整关机再开机。 / Copy the updated v0.30.0 module and this calibration file to the root of the module’s card, then fully power the camera off and on. [校准文件 / Calibration file](../extensions/plugins/flexible_color/calibration/Z72NPCAL.BIN) · [校准参数 / Calibration coefficients](../extensions/plugins/flexible_color/calibration/calibration.json)
+将支持 112 条记录的 v0.30.0 模块和本批校准文件放到加载卡根目录，然后完整关机再开机。 / Copy the updated v0.30.0 module and this calibration file to the root of the module’s card, then fully power the camera off and on.
 
 #### Z 7 II 校准后实拍 / Z 7 II camera retest
 

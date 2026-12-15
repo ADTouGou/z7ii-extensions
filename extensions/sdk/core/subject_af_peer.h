@@ -18,11 +18,27 @@ struct z72_subject_af_peer_request {
     uint32_t model; /* Uses padding in the bird-only v1 request. */
 };
 
+#ifdef Z72_BIRD_S4
+/* Target kind and run totals fit in the existing reply cache line. */
+struct z72_subject_af_work {
+    uint32_t tag,rows,assisted,core_mask,target;
+};
+enum { Z72_BIRD_HEAD=1, Z72_BIRD_BODY, Z72_BIRD_SMALL, Z72_BIRD_BODY_FOLLOW };
+enum { Z72_BIRD_WORK_TAG=0x32445242u };
+void z72_subject_af_report_work(const struct z72_subject_af_work *work);
+const struct z72_subject_af_work *z72_subject_af_bird_work(void);
+const struct z72_subject_af_work *z72_subject_af_people_work(void);
+#endif
+
 struct z72_subject_af_peer_reply {
     volatile uint32_t sequence;
     uint32_t found;
     struct z72_subject_af_hit hit;
+#ifdef Z72_BIRD_S4
+    struct z72_subject_af_work work;
+#endif
 };
+_Static_assert(sizeof(struct z72_subject_af_peer_reply)<=64,"AF reply must fit one cache line");
 
 /* The master writes request/pixels; the slave writes reply. Each owner gets
  * whole cache lines. Both sides retain their buffers until completion. */
