@@ -9,6 +9,7 @@ typedef uint32_t u32;
 #define LOAD(a) __atomic_load_n(&(a),__ATOMIC_ACQUIRE)
 #define STORE(a,b) __atomic_store_n(&(a),b,__ATOMIC_RELEASE)
 #include "bird_fixed_parallel.h"
+#include "motion.h"
 
 static void bird_start_helper(void)
 {
@@ -39,6 +40,9 @@ int z72_bird_af_infer(const unsigned char *frame,const struct z72_subject_af_roi
     if (!bird_work_begin()) return 0;
     int found=bird_joint_detect(frame,roi,0,0,hit);
     if (bird_layer_aborted) return 0;
+    const struct z72_subject_af_peer_request *request=z72_subject_af_request();
+    found=bm_update(frame,bird_cascade_output,bird_cascade_fine,roi,request->epoch,
+                    request->source_tick,request->sequence,found,hit);
     bird_work.target=found;
     z72_subject_af_report_work(&bird_work);
     return found!=0;

@@ -137,6 +137,7 @@ __attribute__((visibility("hidden"))) const struct z72_feature z72_movie_raw={
     .settings_profiles=raw_settings_profiles,
     .owns_movie_capture=raw_enabled,
     .movie_ui=raw_movie_ui,
+    .update_live=raw_update_live,
     .diagnostics=&z72_movie_raw_diagnostics,
     .setup=&menu,
     .resources=&status_resources,

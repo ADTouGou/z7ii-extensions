@@ -173,10 +173,9 @@ static u32 second_bytes(const struct shot_layer *layer)
     return layer->format==UI_A4 ? layer->width/2 : layer->width;
 }
 
-static unsigned char *copy_layer(unsigned char *dst,const struct shot_viewport *display,
-                                 const struct shot_layer *layer)
+static void copy_layer(unsigned char *dst,const struct shot_viewport *display,const struct shot_layer *layer)
 {
-    if (!layer->width) return dst;
+    if (!layer->width) return;
     u32 colors=color_bytes(layer),second=second_bytes(layer),stride=colors+second;
     void (*copy)(void *,const void *,u32)=CALL(0x10360facu,void,void *,const void *,u32);
     for (u32 y=0;y<SHOT_HEIGHT;++y) {
@@ -187,7 +186,6 @@ static unsigned char *copy_layer(unsigned char *dst,const struct shot_viewport *
         if (layer->format==BG_NV12) row/=2;
         copy(dst+y*stride+colors,(const void *)(layer->alpha_or_chroma+row*layer->second_pitch),second);
     }
-    return dst+SHOT_HEIGHT*stride;
 }
 
 static u32 snapshot_focus(u32 bank,struct shot_focus_box *boxes)
@@ -214,17 +212,16 @@ static u32 snapshot_focus(u32 bank,struct shot_focus_box *boxes)
     return 0;
 }
 
-int screenshots_snapshot(u32 output,enum shot_screen screen,struct shot_display *display,unsigned char *planes)
+int screenshots_snapshot(u32 output,enum shot_screen screen,struct shot_display *display,
+                         const struct shot_buffers *buffers)
 {
     struct shot_viewport *viewport=&display->viewport;
     if (!describe(output,screen,viewport)) return 0;
     display->focus_count=0;
-    if (screen==SCREEN_LIVE) {
+    if (screen==SCREEN_LIVE)
         display->focus_count=snapshot_focus(viewport->bank,display->focus);
-        planes+=SHOT_LIVE_CAPACITY;
-    } else planes=copy_layer(planes,viewport,&viewport->background);
-    planes=copy_layer(planes,viewport,&viewport->overlays[0]);
-    copy_layer(planes,viewport,&viewport->overlays[1]);
+    else if (screen==SCREEN_PLAYBACK) copy_layer(buffers->base.pixels,viewport,&viewport->background);
+    for (u32 i=0;i<2;++i) copy_layer(buffers->overlays[i].pixels,viewport,&viewport->overlays[i]);
     struct shot_viewport after;
     if (!describe(output,screen,&after)) return 0;
     const unsigned char *a=(const unsigned char *)viewport,*b=(const unsigned char *)&after;
@@ -343,25 +340,21 @@ static void compose_focus(unsigned char *out,const struct shot_viewport *viewpor
     }
 }
 
-int screenshots_compose(unsigned char *bmp,const struct shot_display *display,const struct shot_frame *frame)
+int screenshots_compose(const struct shot_buffers *buffers,const struct shot_display *display,
+                        const struct shot_frame *frame)
 {
-    unsigned char *out=bmp+SHOT_HEADER;
-    const unsigned char *planes=bmp+SHOT_PLANES_OFFSET;
+    unsigned char *out=buffers->bitmap.pixels+SHOT_HEADER;
     for (u32 i=0;i<SHOT_WIDTH*SHOT_HEIGHT*4;i+=4) {
         out[i]=out[i+1]=out[i+2]=0;
         out[i+3]=255;
     }
-    if (frame) {
-        if (!compose_live(out,planes,frame)) return 0;
-        planes+=SHOT_LIVE_CAPACITY;
-    }
+    if (frame && !compose_live(out,buffers->base.pixels,frame)) return 0;
     const struct shot_viewport *viewport=&display->viewport;
-    const struct shot_layer *layers[]={&viewport->background,&viewport->overlays[0],&viewport->overlays[1]};
-    for (u32 i=0;i<3;++i) {
-        const struct shot_layer *layer=layers[i];
-        if (!layer->width) continue;
-        if (!compose_layer(out,planes,viewport,layer,!frame)) return 0;
-        planes+=SHOT_HEIGHT*(color_bytes(layer)+second_bytes(layer));
+    if (viewport->background.width &&
+        !compose_layer(out,buffers->base.pixels,viewport,&viewport->background,1)) return 0;
+    for (u32 i=0;i<2;++i) {
+        if (viewport->overlays[i].width &&
+            !compose_layer(out,buffers->overlays[i].pixels,viewport,&viewport->overlays[i],!frame)) return 0;
     }
     for (u32 i=0;i<display->focus_count;++i) compose_focus(out,viewport,&display->focus[i]);
     return 1;

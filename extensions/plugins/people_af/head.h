@@ -9,6 +9,7 @@
 enum { PORTRAIT_TAG=0x31524650u, PORTRAIT_HEAD=1, PORTRAIT_FACE, PORTRAIT_FACE_CHECK };
 
 static _Alignas(64) struct face_workspace joint_workspace;
+#include "fpn.h"
 #if defined(Z72_SUBJECT_AF_SLAVE) && defined(Z72_BIRD_S4)
 #include "joint/parallel.h"
 #endif
@@ -35,14 +36,23 @@ static int joint_encode(const unsigned char *pixels)
 #else
         portrait_conv(i,l,src,w,h,dst);
 #endif
+        if (i==1) fpn_save();
         w>>=shift;
         h>>=shift;
+    }
+    fpn_border();
+    for (unsigned i=FPN_FUSE;i<=FPN_SMOOTH;++i) {
+#if defined(Z72_SUBJECT_AF_SLAVE) && defined(Z72_BIRD_S4)
+        if (!joint_layer(i,0,48,32,0)) return 0;
+#else
+        for (unsigned y=0;y<32;++y) fpn_row(i,y);
+#endif
     }
     return 1;
 }
 
 /* A single padded 24x16 tensor feeds both groups of five INT8 output filters. */
-static int joint_pick(const struct z72_subject_af_roi *roi,unsigned offset,
+static int coarse_pick(const struct z72_subject_af_roi *roi,unsigned offset,
                       const int gates[3],struct face_hit *box)
 {
     const struct face_layer *out=&face_layers[5];
@@ -72,6 +82,13 @@ static int joint_pick(const struct z72_subject_af_roi *roi,unsigned offset,
 static int joint_usable(const struct face_hit *box)
 {
     return box->width>=16 && box->width<=128 && box->height>=2 && box->height<=192;
+}
+
+static int joint_pick(const struct z72_subject_af_roi *roi,unsigned off,
+                      const int gates[3],struct face_hit *box)
+{
+    if (coarse_pick(roi,off,gates,box) && joint_usable(box)) return 1;
+    return fpn_pick(roi,off,box);
 }
 
 static unsigned joint_select(const struct face_hit *head,const struct face_hit *face,struct face_hit *box)

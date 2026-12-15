@@ -8,6 +8,11 @@ typedef z72_slave_u32 u32;
 
 static struct z72_subject_af_mailbox mailbox;
 #ifdef Z72_BIRD_S4
+const struct z72_subject_af_peer_request *z72_subject_af_request(void)
+{
+    return &mailbox.request;
+}
+
 void z72_subject_af_report_work(const struct z72_subject_af_work *work)
 {
     mailbox.reply.work=*work;

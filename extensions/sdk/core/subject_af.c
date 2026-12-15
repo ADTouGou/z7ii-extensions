@@ -33,9 +33,11 @@ static _Alignas(64) unsigned char snapshots[2][FACE_SLOT];
 static u32 display_snapshot[DISPLAY_BYTES/4],display_lock;
 static struct z72_subject_af_task inference_task;
 static u32 generation,input_state,input_slot,result_lock,last_capture,last_generation,installed,inference_event;
+static u32 associate_hooked;
+static void (*observer)(u32 job);
 static struct z72_subject_af_frame sample;
 #ifdef Z72_BIRD_S4
-/* The active AF preview can only reuse a candidate actually handed to Nikon.
+/* The active auto-area preview can only reuse a candidate actually handed to Nikon.
  * Protected by result_lock, independently of a newer, unchecked detection. */
 static struct {
     struct z72_subject_af_hit hit;
@@ -171,20 +173,25 @@ static int subject_set_candidate(z72_u32 job,const struct z72_subject_af_hit *hi
     return 1;
 }
 
-static void subject_capture(u32 image,u32 epoch,u32 tick,struct z72_subject_af_roi roi,
-                            u32 interval,int bird)
+static const unsigned char *subject_capture(u32 image,u32 epoch,u32 tick,struct z72_subject_af_roi roi,
+                                            u32 interval)
 {
     u32 expected=INPUT_IDLE;
     if (!__atomic_compare_exchange_n(&input_state,&expected,INPUT_FILLING,0,
-                                    __ATOMIC_ACQUIRE,__ATOMIC_RELAXED)) return;
+                                    __ATOMIC_ACQUIRE,__ATOMIC_RELAXED)) return 0;
     if (epoch==last_generation && tick-last_capture<interval) {
         STORE(input_state,INPUT_IDLE);
-        return;
+        return 0;
     }
     last_capture=tick;
     last_generation=epoch;
     sample=(struct z72_subject_af_frame){epoch,tick,property(Z72_SUBJECT_AF_FOCUS),epoch&AREA_MASK,roi};
     copy(snapshots[input_slot],(const void *)image,FACE_SLOT);
+    return snapshots[input_slot];
+}
+
+static void subject_publish(int bird)
+{
     STORE(input_state,INPUT_READY);
     if (bird && (int)inference_event>0)
         NATIVE(0x103610cdu,void,u32 *,u32)(&inference_event,1u);
@@ -244,7 +251,7 @@ static void subject_worker(void *unused)
                 last_epoch=epoch;
                 if (detector->hint) subject_follow_hint(detector,epoch,z72_subject_af_tick());
                 struct z72_subject_af_hit hit;
-                if (z72_subject_af_run_detector(detector,pixels,&frame.roi,epoch,&hit)>0)
+                if (z72_subject_af_run_detector(detector,pixels,&frame.roi,epoch,frame.tick,&hit)>0)
                     subject_follow_offer(detector,epoch,frame.tick,z72_subject_af_tick(),pixels,&hit,released);
             }
             if (!released) STORE(input_state,INPUT_IDLE);
@@ -293,11 +300,21 @@ static void subject_apply(u32 job,u32 epoch)
     const struct z72_subject_af_detector *detector=detector_at(epoch);
     int bird=detector->peer_model==Z72_SUBJECT_AF_BIRD;
     int pipeline=subject_bird_pipeline(detector);
-    if (!pipeline) subject_capture(image,epoch,tick,roi,CAPTURE_INTERVAL_MS,bird);
+    const unsigned char *captured=pipeline ? 0 : subject_capture(image,epoch,tick,roi,CAPTURE_INTERVAL_MS);
     struct z72_subject_af_hit hit;
     int af_on=NATIVE(0x1022cfa7u,u32,u32)(0x5au)!=0;
     struct z72_subject_af_eye eye={0};
-    int valid=subject_read(detector,epoch,tick,(const unsigned char *)image,&roi,&hit,&source_tick,&eye);
+    int valid=0;
+    if (captured) {
+#ifdef Z72_BIRD_S4
+        /* The slot is still INPUT_FILLING. Search only the cached copy,
+         * and publish it to the worker before any possible early return. */
+        if (bird && area==Z72_SUBJECT_AF_WIDE && sample.focus==2u && WORD(WIDE_SHUTTER_FULL))
+            valid=wide_burst_match(captured,epoch,tick,&roi,&hit,&eye);
+#endif
+        subject_publish(bird);
+    }
+    if (!valid) valid=subject_read(detector,epoch,tick,(const unsigned char *)image,&roi,&hit,&source_tick,&eye);
     if (!z72_subject_af_current(epoch)) return;
     /* Only the selected detector publishes candidates on this backing mode. */
     WORD(job+0x1c4u)=0;
@@ -321,14 +338,22 @@ static void subject_apply(u32 job,u32 epoch)
             if (detector->candidate_applied) detector->candidate_applied(id,tick,source_tick,af_on);
         }
     }
+#ifdef Z72_BIRD_S4
+    if (area==Z72_SUBJECT_AF_WIDE && detector->wide_candidate)
+        detector->wide_candidate(epoch,tick,job,&eye);
+#endif
     /* Update the candidate table before copying another inference frame. */
-    if (pipeline) subject_capture(image,epoch,tick,roi,valid ? CAPTURE_INTERVAL_MS : BIRD_SEARCH_INTERVAL_MS,bird);
+    if (pipeline && subject_capture(image,epoch,tick,roi,valid ? CAPTURE_INTERVAL_MS : BIRD_SEARCH_INTERVAL_MS))
+        subject_publish(bird);
 }
 
 static u32 subject_associate(u32 job)
 {
     u32 epoch=LOAD(generation);
-    if (subject_mode(epoch)) subject_apply(job,epoch);
+    if (LOAD(installed) && subject_mode(epoch)) subject_apply(job,epoch);
+    /* Candidates are final here: Nikon's, or the module detector's above. */
+    void (*watch)(u32)=LOAD(observer);
+    if (watch) watch(job);
     return NATIVE(ASSOCIATE_NATIVE,u32,u32)(job);
 }
 
@@ -360,17 +385,42 @@ static int subject_preview_allowed(const struct z72_subject_af_detector *detecto
 {
     if (!detector->eye) return 1;
 #ifdef Z72_BIRD_S4
-    /* Existing Nikon geometry and selectable alternatives take precedence.
-     * An idle preview must never imply that the lens has locked focus. */
+    /* Existing Nikon geometry and selectable alternatives take precedence. */
     if (WORD(data+0x348u)) {
         return BYTE(data+0x44u)==Z72_SUBJECT_AF_AUTO && WORD(data+0x348u)==1u;
     }
     if (BYTE(data+0x44u)==Z72_SUBJECT_AF_AUTO) return 1;
+    /* Keep the wide bird overlay while focusing. Only the display snapshot
+     * uses the recent in-area hit; subject_apply still checks the live patch. */
+    if (BYTE(data+0x44u)==Z72_SUBJECT_AF_WIDE && detector->peer_model==Z72_SUBJECT_AF_BIRD) return 1;
     return !NATIVE(0x1022cfa7u,u32,u32)(0x5au) && !NATIVE(0x1022cfa7u,u32,u32)(0x58u);
 #else
     (void)data;
     return 0;
 #endif
+}
+
+static int associate_native(void)
+{
+    return WORD(ASSOCIATE_200)==ASSOCIATE_NATIVE && WORD(ASSOCIATE_203)==ASSOCIATE_NATIVE &&
+        WORD(ASSOCIATE_NATIVE-1u)==0x6841b510u;
+}
+
+static int associate_hook(void)
+{
+    if (LOAD(associate_hooked)) return 1;
+    if (!associate_native()) return 0;
+    STORE(WORD(ASSOCIATE_200),(u32)subject_associate);
+    STORE(WORD(ASSOCIATE_203),(u32)subject_associate);
+    STORE(associate_hooked,1);
+    return 1;
+}
+
+int z72_subject_af_observe(void (*watch)(u32 job))
+{
+    if (!associate_hook()) return 0;
+    STORE(observer,watch);
+    return 1;
 }
 
 static void subject_display(u32 event,u32 data)
@@ -427,8 +477,7 @@ static void subject_display(u32 event,u32 data)
 int z72_subject_af_prepare(void)
 {
     if (installed) return 1;
-    if (WORD(ASSOCIATE_200)!=ASSOCIATE_NATIVE || WORD(ASSOCIATE_203)!=ASSOCIATE_NATIVE ||
-        WORD(ASSOCIATE_NATIVE-1u)!=0x6841b510u || WORD(0xb1866d88u)!=0x106d103du)
+    if ((!LOAD(associate_hooked) && !associate_native()) || WORD(0xb1866d88u)!=0x106d103du)
         return 0;
     u32 slot=0;
     for (u32 i=0;i<4;++i)
@@ -442,10 +491,9 @@ int z72_subject_af_prepare(void)
         NATIVE(0x10361083u,void,u32 *)(&inference_event);
 #endif
     if (!z72_subject_af_start_task(&inference_task,2u,subject_worker)) return 0;
-    STORE(WORD(ASSOCIATE_200),(u32)subject_associate);
-    STORE(WORD(ASSOCIATE_203),(u32)subject_associate);
+    if (!associate_hook()) return 0;
     STORE(WORD(slot),(u32)subject_display);
-    installed=1;
+    STORE(installed,1);
     return 1;
 }
 

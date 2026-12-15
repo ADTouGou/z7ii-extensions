@@ -80,6 +80,7 @@ FEATURES = {
     "z72_flexible_color": ("flexible_color/catalog.c", "flexible_color/menu.c", "flexible_color/render.c"),
     "z72_starlight_view": ("starlight_view/boost.c", "starlight_view/menu.c"),
     "z72_pixel_merge": ("pixel_merge/job.c", "pixel_merge/gallery.c", "pixel_merge/menu.c", "pixel_merge/output.c"),
+    "z72_release_mode": ("release_mode/settings.c",),
     "z72_pixel_shift": ("pixel_shift/capture.c", "pixel_shift/menu.c", "pixel_shift/nef.c", "pixel_shift/settings.c"),
     "z72_pre_capture": ("pre_capture/capture.c", "pre_capture/menu.c"),
     "z72_custom_disp": ("custom_disp/cycle.c", "custom_disp/menu.c", "custom_disp/settings.c"),
@@ -120,6 +121,8 @@ FEATURES = {
     "z72_usb_af": ("usb_af/areas.c", "usb_af/ptp.c"),
     "z72_battery_percent": ("battery_percent/menu.c", "battery_percent/display.c"),
     "z72_photo_orientation": ("photo_orientation/photo_file.c", "photo_orientation/peer_write.c"),
+    # Fires through the trap focus release engine; watches subject AF recognition jobs.
+    "z72_auto_capture": ("auto_capture/capture.c", "auto_capture/settings.c", "auto_capture/menu.c"),
 }
 AUXILIARY = {
     "z72_wifi_settings": ("wifi_settings/auxiliary.c", None, ()),

@@ -8,9 +8,10 @@ struct z72_diagnostic_log;
 enum {
     SHOT_WIDTH=720, SHOT_HEIGHT=480, SHOT_HEADER=122,
     SHOT_MAX_SOURCE_WIDTH=1280,
-    SHOT_PLANES_OFFSET=(SHOT_HEADER+SHOT_WIDTH*SHOT_HEIGHT*4+63)&~63,
+    SHOT_BITMAP_BYTES=SHOT_HEADER+SHOT_WIDTH*SHOT_HEIGHT*4,
     SHOT_LIVE_CAPACITY=2*1024*1024,
-    SHOT_BMP_CAPACITY=SHOT_PLANES_OFFSET+SHOT_LIVE_CAPACITY+SHOT_HEIGHT*SHOT_MAX_SOURCE_WIDTH*(3+3)
+    SHOT_PLAYBACK_BYTES=SHOT_HEIGHT*SHOT_MAX_SOURCE_WIDTH*2,
+    SHOT_OSD_BYTES=SHOT_HEIGHT*SHOT_MAX_SOURCE_WIDTH*3
 };
 enum shot_format { SHOT_FORMAT_JPEG=1u, SHOT_FORMAT_BMP=2u, SHOT_FORMAT_BOTH=3u };
 enum shot_result { SHOT_NONE, SHOT_SAVED, SHOT_NO_FRAME, SHOT_FAILED,
@@ -38,7 +39,16 @@ struct shot_display {
     z72_u32 focus_count;
     struct shot_focus_box focus[SHOT_FOCUS_SLOTS];
 };
+struct shot_buffer {
+    unsigned char *pixels;
+    void *owner;
+};
+struct shot_buffers {
+    struct shot_buffer bitmap,base,overlays[2];
+};
 
+int screenshots_alloc(struct shot_buffer *buffer,z72_u32 bytes);
+void screenshots_free(struct shot_buffer *buffer);
 z72_u32 screenshots_buttons(void);
 z72_u32 screenshots_formats(void);
 int screenshots_button_active(z72_u32 button);
@@ -47,8 +57,10 @@ void screenshots_frame(z72_u32 route,z72_u32 frame);
 void screenshots_update(void);
 int screenshots_can_write(int gui_only);
 int screenshots_frame_info(z72_u32 route,z72_u32 frame,struct shot_frame *info);
-int screenshots_snapshot(z72_u32 output,enum shot_screen screen,struct shot_display *display,unsigned char *planes);
-int screenshots_compose(unsigned char *bmp,const struct shot_display *display,const struct shot_frame *frame);
+int screenshots_snapshot(z72_u32 output,enum shot_screen screen,struct shot_display *display,
+                         const struct shot_buffers *buffers);
+int screenshots_compose(const struct shot_buffers *buffers,const struct shot_display *display,
+                        const struct shot_frame *frame);
 int screenshots_save(unsigned char *data,z72_u32 width,z72_u32 height,int gui_only);
 int screenshots_save_jpeg(unsigned char *bitmap,z72_u32 width,z72_u32 height,int gui_only);
 z72_u32 screenshots_file_status(const char *path);

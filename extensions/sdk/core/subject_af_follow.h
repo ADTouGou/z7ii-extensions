@@ -28,6 +28,77 @@ static struct {
 #ifdef Z72_BIRD_S4
 /* Under result_lock. A body continuation cannot refresh its own anchor. */
 static struct { u32 epoch,tick,x,y; } bird_head;
+
+/* The full shutter switch can remain down across gaps longer than a
+ * detection cycle. Only a live match may bridge a gap, never the overlay. */
+enum { WIDE_SHUTTER_FULL=0xb18698e8u, WIDE_BURST_GRACE_MS=250u };
+static struct {
+    struct z72_subject_af_hit hit;
+    u32 epoch,source,tick;
+} burst_head;
+
+static int wide_burst_match(const unsigned char *pixels,u32 epoch,u32 tick,
+                            const struct z72_subject_af_roi *roi,struct z72_subject_af_hit *hit,
+                            struct z72_subject_af_eye *eye)
+{
+    if (__atomic_exchange_n(&result_lock,1,__ATOMIC_ACQUIRE)) return 0;
+    burst_head.epoch=0;
+    u32 source=follow_seed.eye_tick;
+    if (!follow_seed.valid || follow_seed.epoch!=epoch || follow_seed.eye.target!=Z72_BIRD_HEAD ||
+        tick-source>MAX_SOURCE_MS || !z72_subject_af_contains(roi,follow_seed.patch.x,follow_seed.patch.y)) {
+        STORE(result_lock,0);
+        return 0;
+    }
+    struct subject_patch patch=follow_seed.patch;
+    struct z72_subject_af_hit head=follow_seed.hit;
+    struct z72_subject_af_eye point=follow_seed.eye;
+    STORE(result_lock,0);
+
+    /* Search the cached current image, without updating the reference
+     * patch or its timestamp. A new inference always supersedes this one. */
+    struct subject_patch_match match;
+    if (!subject_patch_track(pixels,&patch,0,0,0,6,&match) ||
+        !z72_subject_af_contains(roi,match.x,match.y)) return 0;
+    head.x=z72_subject_af_fraction(match.x,FACE_WIDTH);
+    head.y=z72_subject_af_fraction(match.y,FACE_HEIGHT);
+    if (__atomic_exchange_n(&result_lock,1,__ATOMIC_ACQUIRE)) return 0;
+    int valid=follow_seed.valid && follow_seed.epoch==epoch && follow_seed.eye_tick==source &&
+        LOAD(generation)==epoch;
+    if (valid) burst_head=(__typeof__(burst_head)){head,epoch,source,tick};
+    STORE(result_lock,0);
+    if (!valid) return 0;
+    *hit=head;
+    *eye=point;
+    if (tick-source>FRESH_SOURCE_MS+CAPTURE_INTERVAL_MS) eye->side=0;
+    return 1;
+}
+
+/* Estimate a one-sample shift from the two 8x8 patches already in RAM.
+ * Only the best offset gets another read from the uncached AF image. */
+static int wide_head_shift(const unsigned char *image,const struct subject_patch *patch,
+                           unsigned char *probe,const struct z72_subject_af_roi *roi,
+                           struct z72_subject_af_hit *hit)
+{
+    int best=2147483647,dx=0,dy=0;
+    for (int y=-1;y<=1;++y) {
+        for (int x=-1;x<=1;++x) {
+            int cost=0;
+            for (int j=1;j<=6;++j)
+                for (int i=1;i<=6;++i)
+                    cost+=subject_patch_abs(probe[(j+y)*8+i+x]-patch->pixels[j*8+i]);
+            if (cost<best) { best=cost; dx=x; dy=y; }
+        }
+    }
+    if (!dx && !dy) return 0;
+    int step=(patch->side+4)/8;
+    int x=patch->x+dx*step,y=patch->y+dy*step;
+    if (!z72_subject_af_contains(roi,x,y) ||
+        !subject_patch_sample(image,x,y,patch->side,probe) ||
+        subject_patch_error(probe,patch->pixels)>10*SUBJECT_TRACK_POINTS) return 0;
+    hit->x=z72_subject_af_fraction(x,FACE_WIDTH);
+    hit->y=z72_subject_af_fraction(y,FACE_HEIGHT);
+    return 1;
+}
 #endif
 
 static void subject_follow_hint(const struct z72_subject_af_detector *detector,u32 epoch,u32 tick)
@@ -149,6 +220,10 @@ static int subject_follow_read(const struct z72_subject_af_detector *detector,u3
                                const struct z72_subject_af_roi *roi,struct z72_subject_af_hit *hit,
                                struct z72_subject_af_eye *eye)
 {
+#ifdef Z72_BIRD_S4
+    int burst=(epoch&AREA_MASK)==Z72_SUBJECT_AF_WIDE && detector->peer_model==Z72_SUBJECT_AF_BIRD &&
+        WORD(WIDE_SHUTTER_FULL) && property(Z72_SUBJECT_AF_FOCUS)==2u;
+#endif
     if (__atomic_exchange_n(&result_lock,1,__ATOMIC_ACQUIRE)) return 0;
     if (epoch!=LOAD(generation)) {
         STORE(result_lock,0);
@@ -156,6 +231,11 @@ static int subject_follow_read(const struct z72_subject_af_detector *detector,u3
     }
 #ifdef Z72_BIRD_S4
     if (detector->peer_model==Z72_SUBJECT_AF_BIRD) {
+        int verified=burst && burst_head.epoch==epoch && tick-burst_head.tick<=WIDE_BURST_GRACE_MS &&
+            tick-burst_head.source<=MAX_SOURCE_MS && follow_seed.valid && follow_seed.epoch==epoch &&
+            follow_seed.eye_tick==burst_head.source &&
+            z72_subject_af_contains(roi,(u32)burst_head.hit.x*FACE_WIDTH>>16,
+                                    (u32)burst_head.hit.y*FACE_HEIGHT>>16);
         /* Preview reads a bounded snapshot, never the camera's gray plane.
          * Only a freshly matched frame can enter the AF candidate table. */
         if (!image) {
@@ -168,26 +248,36 @@ static int subject_follow_read(const struct z72_subject_af_detector *detector,u3
             }
             int valid=recent.epoch==epoch && tick-recent.tick<=FRESH_SOURCE_MS+CAPTURE_INTERVAL_MS &&
                 z72_subject_af_contains(roi,(u32)recent.hit.x*FACE_WIDTH>>16,(u32)recent.hit.y*FACE_HEIGHT>>16);
-            if (valid) *hit=recent.hit;
+            if (verified) *hit=burst_head.hit;
+            else if (valid) *hit=recent.hit;
             STORE(result_lock,0);
-            return valid;
+            return verified || valid;
         }
-        /* Avoid a displacement search on the uncached native AF plane while
-         * Nikon owns the frame. Recheck one patch against the source frame. */
+        /* Both AF-S and AF-C need consecutive handoffs to establish a
+         * wide-area head. Always recheck against the original source. */
+        u32 age=tick-follow_seed.eye_tick;
+        int wide_head=(epoch&AREA_MASK)==Z72_SUBJECT_AF_WIDE && follow_seed.eye.target==Z72_BIRD_HEAD;
+        u32 limit=FRESH_SOURCE_MS+(wide_head ? CAPTURE_INTERVAL_MS : 0u);
         int fresh=follow_seed.valid && follow_seed.epoch==epoch &&
-            tick-follow_seed.eye_tick<=FRESH_SOURCE_MS &&
+            (age<=limit || verified) &&
             z72_subject_af_contains(roi,follow_seed.patch.x,follow_seed.patch.y);
         if (!fresh) {
             STORE(result_lock,0);
             return 0;
         }
         struct subject_patch patch=follow_seed.patch;
-        *hit=follow_seed.hit;
+        *hit=verified ? burst_head.hit : follow_seed.hit;
         if (eye) *eye=follow_seed.eye;
+        if (verified) {
+            patch.x=(u32)hit->x*FACE_WIDTH>>16;
+            patch.y=(u32)hit->y*FACE_HEIGHT>>16;
+            if (eye && age>limit) eye->side=0;
+        }
         STORE(result_lock,0);
         unsigned char probe[SUBJECT_TRACK_POINTS];
-        return subject_patch_sample(image,patch.x,patch.y,patch.side,probe) &&
-               subject_patch_error(probe,patch.pixels)<=10*SUBJECT_TRACK_POINTS;
+        if (!subject_patch_sample(image,patch.x,patch.y,patch.side,probe)) return 0;
+        if (subject_patch_error(probe,patch.pixels)<=10*SUBJECT_TRACK_POINTS) return 1;
+        return wide_head && wide_head_shift(image,&patch,probe,roi,hit);
     }
 #endif
     if (follow_track.valid && follow_track.epoch==epoch && tick-follow_track.good_tick>=0x80000000u)

@@ -63,6 +63,9 @@ static int bird_eye_consistent(int x,int y,int side,const int eye[3],int in_roi,
 }
 
 #include "timing.h"
+#ifndef Z72_AF_SELECTION_TRIAL
+#include "wide_phase.h"
+#endif
 #endif
 
 static void bird_refine_eye(const unsigned char *frame,const struct z72_subject_af_roi *roi,
@@ -115,12 +118,18 @@ const struct z72_subject_af_detector bird_detector={
     .reset=bird_eye_reset,
     .eye=&bird_eye_output,.preview_candidates=1,
     .timing=bird_record_detection,
+#ifndef Z72_AF_SELECTION_TRIAL
+    .wide_candidate=bird_wide_offer,
+#endif
 #endif
 };
 
 int bird_af_prepare(void)
 {
     if (!z72_subject_af_prepare()) return 0;
+#if defined(Z72_BIRD_S4) && !defined(Z72_AF_SELECTION_TRIAL)
+    bird_wide_prepare();
+#endif
 #ifndef Z72_BIRD_S4
     if (!LOAD(bird_assist_enabled)) {
         if ((int)bird_assist_event<=0) NATIVE(0x10361083u,void,u32 *)(&bird_assist_event);

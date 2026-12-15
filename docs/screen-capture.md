@@ -46,8 +46,8 @@ Based on tylermcm’s contribution. [PR #13](https://github.com/JKWTCN/z7ii-exte
 
 ### v0.37.0
 
-- 修复首次截图可能失败、菜单及照片回放截图失败或带有取景残留对焦框的问题。取景截图保存屏幕上可见的主体识别框及其颜色，照片回放截图包含当前显示的照片。黄色识别框已通过 Z 7 II 实机验证。
-- Fixed first-use capture failures and issues that caused menu or photo playback captures to fail or retain live-view focus boxes. Live-view captures preserve visible subject detection boxes and their colors. Photo playback captures include the displayed photo. Yellow detection boxes were verified on a Z 7 II.
+- 修复组合模块开机后首次截图可能无响应，以及菜单和照片回放截图失败或带有取景残留对焦框的问题。取景截图保留可见的主体识别框及其颜色，回放截图包含当前显示的照片。已在 Z 7 II 实机验证开机后首次按 Fn1、取景黄色识别框、菜单和照片回放截图。
+- Fixed a possible lack of response on the first capture after startup with the combined module, along with failures or stale live-view focus boxes in menu and photo playback captures. Live-view captures preserve visible subject detection boxes and their colors. Photo playback captures include the displayed photo. Verified the first Fn1 capture after startup, yellow live-view boxes, and menu and photo playback captures on a Z 7 II.
 
 ### v0.34.0
 

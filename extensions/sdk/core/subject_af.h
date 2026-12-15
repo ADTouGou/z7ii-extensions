@@ -49,6 +49,8 @@ struct z72_subject_af_detector {
     /* Called on the main worker after either core produces a candidate. */
     void (*refine)(const unsigned char *image,const struct z72_subject_af_roi *roi,struct z72_subject_af_hit *hit);
 #ifdef Z72_BIRD_S4
+    /* A zero FD count withdraws the previous wide-area candidate. */
+    void (*wide_candidate)(z72_u32 epoch,z72_u32 tick,z72_u32 job,const struct z72_subject_af_eye *eye);
     /* Master elapsed times. A peer request includes the mailbox round trip. */
     void (*timing)(z72_u32 detect_ms,z72_u32 elapsed_ms,int local,int timeout,int found);
 #endif
@@ -60,6 +62,9 @@ struct z72_subject_af_task { z72_u32 descriptor[7],control[8],started; };
 int z72_subject_af_start_task(struct z72_subject_af_task *task,unsigned affinity,void (*entry)(void *));
 int z72_subject_af_prepare(void);
 void z72_subject_af_set(const struct z72_subject_af_detector *detector,z72_u32 area);
+/* Read-only observer of every recognition job (C 1.70 jobs 200/203), called on
+ * the recognition task after the candidates are final. One observer. */
+int z72_subject_af_observe(void (*watch)(z72_u32 job));
 int z72_subject_af_active(const struct z72_subject_af_detector *detector);
 int z72_subject_af_custom_mode(void);
 __attribute__((visibility("hidden"))) int z72_subject_af_current(z72_u32 epoch);

@@ -20,15 +20,57 @@ Bird AF finds the body and head, then looks for an eye near the head. It keeps t
 
 The dedicated bird AF area is saved in `EXTENSIONS/BIRDDEV.CFG` on the module card. C1/C2 dimensions and subject choices use `EXTENSIONS/WIDEAF.CFG`. f2 mappings use `EXTENSIONS/AFAREA.CFG`.
 
+## v0.37.0
+
+### 宽区域对焦与小鸟识别 / Wide-area focus and small birds
+
+在照片模式下选择 **宽区域 AF（鸟）**，或将 C1／C2 的主体设为「鸟类」。按住 **AF-ON** 或半按快门时，当前区域内的识别框可以继续更新。**AF-S 和 AF-C** 会对照当前画面复核最近 190 毫秒内的鸟头位置，并校正轻微移动。相机已选中主体时，保留原厂选择。使用 `1.70-r5` 时，如果相机仍按整个宽区域测距，扩展会优先尝试鸟眼或鸟头位置的有效测距点。
+
+**AF-C 连拍**时，持续全按快门会启用额外的鸟头复核。两次识别之间，扩展会在当前画面中重新查找鸟头。超过 190 毫秒不再沿用旧眼点，超过 650 毫秒停止使用原始鸟头图案。目标移出区域、匹配失败或未能重新识别时，仍可能退回宽区域大框。自动区域 AF 的时限不变。
+
+使用 `1.70-r5` 和配对的主、副模块时，副 E6 结合最近几帧的运动和外观判断飞鸟位置。远离原轨迹的新位置需要再次确认，以减少识别框跳到背景上的情况。没有稳定目标时，模块还会检查停栖小鸟，连续两帧通过复核才补框。无需切换模式。原厂已选中眼睛时显示眼框，眼点不可靠时可退回主体框。绿框本身不能证明鸟眼清晰，请放大查看照片。
+
+In photo mode, choose **Wide-area AF (birds)** or set C1/C2 subject detection to **Birds**. The box can keep updating while you hold **AF-ON** or half-press the shutter. **AF-S and AF-C** check head positions up to 190 ms old against the current image and correct small movements. The camera’s own subject selection takes priority. On `1.70-r5`, if the camera is still focusing across the whole area, the extension favors a valid phase-detection point at the bird’s eye or head.
+
+During an **AF-C burst**, holding the shutter fully down enables an extra check for the bird’s head between detections. The extension stops reusing the eye position after 190 ms and discards the original head pattern after 650 ms. The full area box may reappear if the bird leaves the area, the pattern no longer matches, or the camera loses the subject. Auto-area AF keeps its previous time limits.
+
+With matching main and companion modules on `1.70-r5`, the second EXPEED 6 uses motion and appearance across frames to follow flying birds. It checks large jumps again to reduce switches to the background. When there is no stable target, it also checks for small perched birds and requires two consecutive frames before showing a new candidate. No mode switch is needed. The camera may switch from an eye box to a subject box if the eye becomes hard to locate. Zoom in on the photo to check eye sharpness.
+
+### 与 v0.36.0 的单帧对比 / Single-frame comparison with v0.36.0
+
+同一批图像按 384 × 256 灰度输入回放，比较联合检测、单帧选点和眼点定位。未检出也计入分母。↓ 表示越少越好。鸟头命中增加了 243 张，偏出头部容差的候选也增加了 122 张。极小航拍目标仍有漏检。
+
+Both models processed the same 384 × 256 grayscale inputs. These counts include misses and cover the single-frame detector, point selection, and eye localization. Lower is better for rows marked ↓. There were 243 more head hits and 122 more candidates outside the head tolerance. Very small birds in aerial images remain difficult.
+
+| 单帧指标 / Single-frame metric | 样本 / Images | v0.36.0 | v0.37.0 |
+|---|---:|---:|---:|
+| CUB 鸟头命中 / Head hits | 5,785 | 3,102 (53.62%) | 3,345 (57.82%) |
+| CUB 有候选但偏出头部容差 / Candidates outside head tolerance ↓ | 5,785 | 649 | 771 |
+| CUB 候选点距可见眼 ≤ 3 像素 / Point within 3 px of a visible eye | 5,623 | 1,476 (26.25%) | 1,542 (27.42%) |
+| Open Images + COCO 鸟框内命中 / Points inside bird boxes | 718 | 271 | 315 |
+| 同两组飞机图出现候选 / Aircraft images with a candidate ↓ | 855 | 191 | 138 |
+| MBAOD 航拍鸟框内命中 / Aerial bird hits | 471 | 150 | 163 |
+| 其中鸟框长边均 ≤ 28 像素 / Subset with all birds ≤ 28 px on the long side | 136 | 44 | 40 |
+
+这组对比不含跨帧补选、原厂选眼和镜头动作。部分样本用于过往开发评估。另在 83 段飞鸟视频上逐帧回放，启用跨帧处理后，3,892 个有鸟帧中有 1,016 帧命中，823 个无鸟标注帧中有 4 帧出现候选。以上数据衡量候选位置，不能换算成连拍合焦率。
+
+The comparison excludes multi-frame recovery, camera eye selection, and lens movement. Some samples were used in earlier evaluations. In a separate replay of 83 flight clips with multi-frame processing enabled, candidates landed inside a bird box in 1,016 of 3,892 frames with birds. Candidates also appeared in 4 of 823 frames without a bird annotation. These figures measure candidate placement and do not predict burst focus accuracy.
+
+### 实机记录与日志 / Camera results and logs
+
+Z 7II 宽区域 AF-S 测试中，拍摄屏幕上的鸟图得到 7 组 NEF 和直出 JPEG。每组记录的对焦区域一致，其中 2 组记录了 228 × 228 的原厂眼框，另 5 组记录了主体框。该测试使用精简验证模块。组合模块可在「设定菜单 → [导出日志](firmware-version.md#导出日志--export-log)」的 `[bird_eye]` 段查看 `model=bird_s4_perch` 和整帧平均处理时间 `frame_avg_ms`，不含镜头合焦时间。
+
+In a Z 7II wide-area AF-S test using a bird image on a screen, all seven NEF/JPEG pairs recorded matching focus areas. Two pairs recorded a native 228 × 228 eye box and five recorded a subject box. This test used a reduced module build. In the combined build, choose **Setup Menu → [Export log](firmware-version.md#导出日志--export-log)** and check `[bird_eye]` for `model=bird_s4_perch` and `frame_avg_ms`. The latter measures average frame processing time and excludes lens focusing time.
+
 ## v0.36.0 鸟眼定位 / Bird eye localization
 
 鸟眼定位在上述鸟类 AF 模式下自动生效。使用 `1.70-r5` 和配对模块时，副 EXPEED 6 的两个核心通过同一个模型识别鸟身、鸟头和远处的小鸟。主 EXPEED 6 在同一帧的鸟头附近独立定位鸟眼，将眼点和主体框分别交给相机。相机选中眼睛时显示原厂眼框。转头或遮挡时，识别框可能退回鸟头，也可能短暂偏离眼睛。
 
-要查看耗时，选择「设定菜单 → [导出日志](firmware-version.md#导出日志--export-log)」。在 `[bird_eye]` 段确认 `model=bird_s4_refresh`。`joint_avg_ms`、`avg_ms` 和 `frame_avg_ms` 分别为联合检测、鸟眼和整帧处理的平均毫秒数，不含镜头合焦时间。
+v0.36.0 的日志标识为 `model=bird_s4_refresh`。`[bird_eye]` 中的 `joint_avg_ms`、`avg_ms` 和 `frame_avg_ms` 分别为联合检测、鸟眼和整帧处理的平均毫秒数，不含镜头合焦时间。
 
 Eye detection works automatically in the Bird AF modes above. On `1.70-r5` with matching modules, both cores of the second EXPEED 6 run a single model for bird bodies, heads and distant birds. The main EXPEED 6 runs a separate eye model on the head region of the same frame. The camera receives the subject box and eye position separately and shows its native eye box when it selects an eye. If the bird turns away or the eye becomes obscured, the box may return to the head or briefly move off the eye.
 
-Choose **Setup Menu → [Export log](firmware-version.md#导出日志--export-log)**. Look for `model=bird_s4_refresh` in `[bird_eye]`. The fields `joint_avg_ms`, `avg_ms` and `frame_avg_ms` give average times in milliseconds for joint detection, eye localization and full-frame processing, respectively. They exclude lens focusing time.
+The v0.36.0 log identifies the model as `model=bird_s4_refresh` in `[bird_eye]`. The fields `joint_avg_ms`, `avg_ms` and `frame_avg_ms` give average times in milliseconds for joint detection, eye localization and full-frame processing, respectively. They exclude lens focusing time.
 
 ### 与 v0.35.0 发布版对比 / Comparison with v0.35.0
 
@@ -81,7 +123,20 @@ These four photos show live-view detection boxes from an earlier version while t
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | ![绿底画面里的红色搜索区域及黄色识别框 / Red search area and yellow detection box against a green background](images/bird-af/wide-area-green-background.png) | ![蓝底画面里的红色搜索区域及黄色识别框 / Red search area and yellow detection box against a blue background](images/bird-af/wide-area-blue-background.png) |
 
+| 小鸟近景 / Small bird close-up | 黄色鸟头识别框 / Yellow bird-head box |
+| --- | --- |
+| ![鸟头附近有黄色识别框，外侧是红色宽区域框 / Yellow detection box near the bird’s head inside the red wide-area frame](images/bird-af/z72s0032.png) | ![黄色识别框覆盖鸟头和眼睛 / Yellow detection box covering the bird’s head and eye](images/bird-af/z72s0033.png) |
+
+| 枝叶间的鸟 / Bird among branches | 船边的鸟 / Bird by a boat |
+| --- | --- |
+| ![自动区域 AF 下，枝叶间的鸟头出现红框 / Red box on a bird’s head among branches in auto-area AF](images/bird-af/z72s0034.png) | ![宽区域 AF 下，船边的鸟出现黄色识别框 / Yellow detection box on a bird by a boat in wide-area AF](images/bird-af/z72s0035.png) |
+
 ## 版本更新 / Version history
+
+### v0.37.0 宽区域与跟随 / Wide-area AF and tracking
+
+- 宽区域 AF-S 和 AF-C 支持鸟头位移校正和测距选点，AF-C 连拍时额外复核鸟头。副 E6 增加飞鸟跟随与停栖小鸟补检。 [使用说明和数据](#v0370)
+- Wide-area AF-S and AF-C correct small head movements and prioritize valid focus points. AF-C also rechecks the head during bursts. The companion adds flight tracking and checks for perched birds. [Usage and results](#v0370)
 
 ### v0.36.0
 

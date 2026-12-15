@@ -11,41 +11,47 @@
 
 使用 `1.70-r5` 宿主时，将配套的 `Z72APP.BIN` 和 `Z72SLV.BIN` 放在同一张卡的根目录。副 E6 的两个核心按行分担联合模型的卷积计算，使用 ARM 整数双乘加指令 SMLAD。没有适配的副模块时，主 E6 在后台运行联合检测。
 
+从 v0.37.0 开始，头脸联合模型使用 16 通道特征金字塔（FPN），在常规检测没有找到可用候选时，再检查分辨率更高的特征图。人头训练加入了 HollywoodHeads 的 24,000 帧电影画面。人脸和独立人眼模型继续使用对应的脸框和眼点标注。
+
+原厂没有返回脸框、识别图像偏暗时，扩展会提高模型输入的亮度。取景显示、曝光和照片不受影响。宽区域内，扩展可在 384×256 灰度图上沿水平和垂直方向各搜索最多 8 像素，按匹配位置同步移动补检框和眼点。位置校验使用原始灰度，结果超过 180 毫秒或中心移出区域时丢弃。
+
 ## 回放对比 / Replay comparison
 
-以下比较 v0.35.0 与 v0.36.0 在相同样本上的离线结果。普通人像统计原厂识别和扩展补检合并后的候选，专项回放单独评估检测分支。两组数据都不能直接换算成实机合焦率。
+以下比较 v0.36.0 和 v0.37.0。普通人像回放把同一批相机记录的原厂结果与各版本的补检结果合并。每张图只统计一次，最后一行按眼框个数统计。回放反映候选和定位表现，实机显示、追焦和合焦还取决于相机后续处理。
 
-| 同一批 256 张 USB 灰度人物图 | v0.35.0 | v0.36.0 | 变化 |
+| 同一批 256 张 USB 灰度人物图 | v0.36.0 | v0.37.0 | 变化 |
 | --- | ---: | ---: | ---: |
-| 有人脸框或人头框的图像 | 221 | 222 | +1 |
-| 有至少一个眼框的图像 | 200 | 200 | 0 |
-| 有两个眼框的图像 | 191 | 191 | 0 |
-| 至少一只眼定位正确的图像 | 197 | 197 | 0 |
-| 双眼都定位正确的图像 | 180 | 180 | 0 |
-| 定位错误的眼框数 | 14 | 14 | 0 |
+| 有人脸框或人头框的图像 | 222 | 227 | +5 |
+| 有至少一个眼框的图像 | 200 | 201 | +1 |
+| 有两个眼框的图像 | 191 | 193 | +2 |
+| 至少一只眼定位正确的图像 | 197 | 198 | +1 |
+| 双眼都定位正确的图像 | 180 | 181 | +1 |
+| 定位错误的眼框数 | 14 | 15 | +1 |
 
 另测的 32 张背景裁块，两个版本均未出框。
 
 ### 困难场景专项回放 / Difficult scenes
 
-| 人头检测 | 样本数 | v0.35.0 命中 | v0.36.0 命中 | 变化 |
-| --- | ---: | ---: | ---: | ---: |
-| 侧脸 | 528 | 65 | 52 | −13 |
-| 疑似背影 | 151 | 24 | 13 | −11 |
-| 遮挡人头 | 1,200 | 86 | 81 | −5 |
-| 小人头（8–15 px） | 1,049 | 34 | 37 | +3 |
-| 小人头（16–31 px） | 1,874 | 758 | 804 | +46 |
+**低亮度模拟**将同一批 256 张人物图的灰度值降至约四分之一。仅运行各版本的扩展补检，不叠加原厂结果。通过复核的人物框从 3 张增至 134 张，至少一只眼定位正确的从 1 张增至 56 张。结果包括模型和输入亮度补偿的共同作用。模拟没有覆盖真实暗光下的噪声和失焦。
 
-v0.36.0 的小人头命中增加，侧脸、疑似背影和遮挡组命中减少。表中只比较人头检测，未叠加原厂识别或人脸分支。部分样本也用于开发调优。
+| 人头检测 | 样本数 | v0.36.0 命中 | v0.37.0 命中 | 变化 |
+| --- | ---: | ---: | ---: | ---: |
+| 侧脸 | 528 | 52 | 78 | +26 |
+| 疑似背影 | 151 | 13 | 27 | +14 |
+| 遮挡人头 | 1,200 | 81 | 113 | +32 |
+| 小人头（8–15 px） | 1,049 | 37 | 39 | +2 |
+| 小人头（16–31 px） | 1,874 | 804 | 844 | +40 |
+
+表中按原始灰度单独比较定点人头检测分支，关闭输入亮度补偿，不叠加原厂识别或人脸分支。部分样本也用于开发调优。
 
 - 侧脸与疑似背影由 COCO 人体关键点筛选，朝向和头框为估计值。遮挡组使用 CrowdHuman 标注。三组均以指定目标为准，预测中心偏差小于参考框宽的 35%，宽度在参考框宽的 0.5 至 1.8 倍之间，且满足相机的候选尺寸限制，才计为命中。
-- 小人头按 384×256 图像中最大有效标注框的短边分组。预测框宽须为 16–128 px、高须为 2–192 px，且与有效标注的交并比至少为 0.5。两组可提交的错框分别从 82 降至 73、从 193 降至 191。
+- 小人头按 384×256 图像中最大有效标注框的短边分组。预测框宽须为 16–128 px、高须为 2–192 px，且与有效标注的交并比至少为 0.5。两组错框分别从 73 增至 83、从 191 增至 209。
 
-**单眼补检**使用已裁好的 528 张单眼可见图像。原厂没有眼点时，v0.35.0 要求双眼同时通过，无法单独补一只眼。v0.36.0 在 33 张图中只提交了一只眼，其中 30 张位置正确，3 张位置错误。另有 4 张输出双眼，151 张疑似背影裁块中有 1 张误报。实际取景还需先取得符合条件的脸框。
+**单眼补检**使用已裁好的 528 张单眼可见图像。只提交一只眼且位置正确的从 30 张增至 74 张，位置错误的从 3 张增至 9 张，输出双眼的从 4 张增至 5 张。另测的 151 张疑似背影裁块中，眼点误报从 1 张降至 0 张。实际取景还需先取得符合条件的脸框。
 
 ## 运行日志 / Camera log
 
-在设定菜单「自定义固件版本」下选择「导出日志」，查看 `[people_af]` 的 `model=portrait_focus_1`。保留原有字段名，`head_runs` 统计联合检测次数，`peer_hits` 统计副 E6 返回的有效候选，`head_frames` 和 `eye_frames` 分别统计实际补交人物框和眼框的帧数。`single_frames` 统计原厂没有眼点时扩展补交单眼的帧数。`slave_dual_runs` 统计双核共同计算次数，`local_runs` 统计主 E6 回退次数。`detect_avg_ms`、`detect_max_ms` 和 `eye_avg_ms`、`eye_max_ms` 分别记录联合检测和人眼定位的平均与最大耗时。人眼耗时包含按需执行的镜像复核。
+在设定菜单「自定义固件版本」下选择「导出日志」，查看 `[people_af]` 的 `model=portrait_fpn16_hh`。保留原有字段名，`head_runs` 统计联合检测次数，`peer_hits` 统计副 E6 返回的有效候选，`head_frames` 和 `eye_frames` 分别统计实际补交人物框和眼框的帧数。`single_frames` 统计原厂没有眼点时扩展补交单眼的帧数。`slave_dual_runs` 统计双核共同计算次数，`local_runs` 统计主 E6 回退次数。`detect_avg_ms`、`detect_max_ms` 和 `eye_avg_ms`、`eye_max_ms` 分别记录联合检测和人眼定位的平均与最大耗时。人眼耗时包含按需执行的镜像复核。
 
 ## English
 
@@ -57,15 +63,30 @@ When the camera finds no face, a single model searches for both heads and faces,
 
 On host `1.70-r5`, place matching `Z72APP.BIN` and `Z72SLV.BIN` files in the root of the same card. Both cores of the second EXPEED 6 share convolution rows using ARM SMLAD instructions. Without a compatible companion, the main processor runs the joint detector in the background.
 
-On the same 256 USB grayscale images, v0.36.0 produced 222 frames with a head or face box, up from 221 in v0.35.0. Both versions correctly located at least one eye in 197 frames and both eyes in 180. Each produced 14 incorrect eye boxes and no boxes on 32 background crops.
+The 16-channel feature pyramid in v0.37.0 adds a finer detection pass when the coarse pass finds no usable candidate. Head training included 24,000 frames from HollywoodHeads. When the camera returns no face, the extension can brighten a dark input for inference without changing live view, exposure or photographs. In wide-area modes, it checks the original grayscale image for motion up to eight pixels along each axis and shifts the supplemental box and eye points together. Results expire after 180 ms.
 
-In the [head detector comparison](#困难场景专项回放--difficult-scenes), hits increased from 34 to 37 of 1,049 images in the 8–15 px group and from 758 to 804 of 1,874 in the 16–31 px group. Hits fell from 65 to 52 of 528 profiles, 24 to 13 of 151 likely rear views and 86 to 81 of 1,200 occluded heads. COCO keypoints provided approximate poses and head locations. The comparison excludes stock detections and the face branch. Some samples informed tuning.
+On 256 grayscale images with the same recorded stock detections, v0.36.0 and v0.37.0 produced 222 and 227 images with a head or face box. At least one eye was correctly located in 197 and 198 images, and both eyes in 180 and 181. Incorrect eye boxes increased from 14 to 15. Neither version produced boxes on 32 background crops.
 
-With no stock eye points, v0.35.0 required a pair. On 528 single-eye crops, v0.36.0 returned exactly one eye in 33 cases, 30 correct and 3 incorrect. These offline counts do not measure lens focus or tracking. On-camera timing for v0.36.0 remains unverified.
+When grayscale values were reduced to one quarter and stock results excluded, the number of images with an accepted box rose from 3 to 134. Correct localization of at least one eye rose from 1 to 56. This simulation includes the new input correction and does not reproduce sensor noise or lens defocus.
 
-Use **Export log** below **Custom firmware version** in the Setup Menu. The `[people_af]` section identifies the model as `portrait_focus_1`. It reports dual-core participation, local fallback, timings and submitted candidates. `single_frames` counts frames where the extension supplied a single eye when no stock eye was present. Eye timings include mirror confirmation when used.
+The [head detector comparison](#困难场景专项回放--difficult-scenes) uses unmodified grayscale inputs without stock results or brightness correction. Hits increased from 52 to 78 of 528 profiles, 13 to 27 of 151 likely rear views and 81 to 113 of 1,200 occluded heads. COCO keypoints provided approximate poses and head locations. Hits in the 8–15 and 16–31 px groups rose from 37 to 39 and 804 to 844. Incorrect boxes also rose from 73 to 83 and 191 to 209. Some samples informed tuning.
+
+On 528 single-eye crops, correct single-eye results increased from 30 to 74 and incorrect ones from 3 to 9. These replay results do not measure lens focus or tracking.
+
+Use **Export log** below **Custom firmware version** in the Setup Menu. The `[people_af]` section identifies the model as `portrait_fpn16_hh`. It reports dual-core participation, local fallback, timings and submitted candidates. `single_frames` counts frames where the extension supplied a single eye when no stock eye was present. Eye timings include mirror confirmation when used.
 
 ## 版本更新 / Version history
+
+### v0.37.0
+
+- 更新头脸联合模型与独立人眼模型，增加偏暗输入的亮度补偿和宽区域补检框的移动校正。保留原厂识别优先和已有眼点。
+- Updated the joint head and face model and the separate eye model. Added brightness correction for dark inputs and motion correction for supplemental wide-area boxes. Stock detections and existing eye points retain priority.
+
+#### 实机取景 / Live-view examples
+
+| 眼部识别框 / Eye detection box | 人物识别框 / Subject detection box |
+| --- | --- |
+| ![宽区域取景中，眼镜一侧显示小黄框 / Small yellow box over one lens of the glasses in wide-area live view](images/enhanced-face-detection-z72s0030.png) | ![同一画面中，人物头部显示较大的黄色识别框 / Larger yellow detection box around the person’s head in the same scene](images/enhanced-face-detection-z72s0031.png) |
 
 ### v0.36.0
 

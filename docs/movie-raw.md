@@ -93,6 +93,11 @@ Each landscape pair uses the same frame number from the MOV-synced CinemaDNG seq
 
 ## 版本更新 / Version history
 
+### v0.37.0
+
+- 修复启用 RAW 视频录制后，照片模式开机拍照可能卡死的问题。修复拍照后切回录像模式时漏录 ZRV 的问题。已通过 Z 7 II 实机验证。
+- Fixed a possible freeze when taking a photo after powering on in photo mode with RAW video recording enabled. Fixed missing ZRV files after taking a photo and returning to movie mode. Verified on a Z 7 II.
+
 ### v0.36.0
 
 - 修复视频取景中切换 P、A、M 曝光模式后重新对焦时，RAW 图标偶尔显示不完整的问题。

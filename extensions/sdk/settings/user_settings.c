@@ -172,6 +172,21 @@ static int write_profile(struct profile_state *state,const u32 *words,u32 count,
     return 1;
 }
 
+static int save_slot_profile(struct profile_state *state,u32 slot)
+{
+    const struct extension_settings_profile *profile=state->profile;
+    if (!profile->snapshot)
+        return write_profile(state,state->current.words,state->current.count,slot);
+    u32 words[Z72_SETTINGS_RECORD_WORDS];
+    u32 count=profile->count;
+    if (!profile->snapshot(words,count) || !write_profile(state,words,count,slot)) return 0;
+    if (slot==current_slot) {
+        copy_record(&state->current,words,count);
+        state->pending=0;
+    }
+    return 1;
+}
+
 static int save_profile(const struct extension_settings_file *file,const u32 *words,u32 count,
                         extension_record_valid valid)
 {
@@ -255,10 +270,8 @@ static u32 save_slot(u32 slot)
     update_slot();
     u32 result=native(slot);
     if (result) {
-        for (u32 i=0;i<profile_count;++i) {
-            struct profile_state *state=&profiles[i];
-            if (!write_profile(state,state->current.words,state->current.count,slot)) result=0;
-        }
+        for (u32 i=0;i<profile_count;++i)
+            if (!save_slot_profile(&profiles[i],slot)) result=0;
     }
     unlock();
     return result;

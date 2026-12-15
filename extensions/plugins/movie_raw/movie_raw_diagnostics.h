@@ -9,6 +9,7 @@ enum { RAW_ARM_NOT_ATTEMPTED, RAW_ARM_MOV_CALLBACKS, RAW_ARM_STORAGE_MAP,
 static struct {
     u32 rec_requests, request_state, options_at_request, arm_status, wait_stage;
     u32 finished_request, finish_reason, frames_written, file_operation, file_result;
+    u32 frame_buffer_request, frame_buffers, general_largest_block, heap_largest_block;
     u32 capture_type, fps_num, fps_den, width, height, progress_ms;
     u32 source_check_ms, source_profile_ok, source_pending_stop, source_control, source_format;
     u32 source_rect_width, source_rect_height, source_stride, source_channel, source_config_stride;
@@ -103,6 +104,12 @@ static void raw_trace_collect(struct z72_diagnostic_log *out)
     FIELD(frames_written);
     FIELD(file_operation);
     FIELD(file_result);
+    if (load(&raw_trace.frame_buffer_request)) {
+        FIELD(frame_buffer_request);
+        FIELD(frame_buffers);
+        FIELD(general_largest_block);
+        FIELD(heap_largest_block);
+    }
     FIELD(capture_type);
     FIELD(fps_num);
     FIELD(fps_den);

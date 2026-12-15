@@ -74,19 +74,19 @@ static unsigned portrait_confirm(const unsigned char *pixels,int cx,int cy,int s
     unsigned i=out->p[1].score>out->p[0].score;
     const struct eye_point *p=&out->p[i];
     if (mask && p->score>=128) return mask;
-    if (!mask && (p->score<104 || p->score-out->p[1-i].score<256)) return 0;
+    if (!mask && (p->score<144 || p->score-out->p[1-i].score<192)) return 0;
     struct eye_pair mirror;
     eye_pass(pixels,cx,cy,side,&mirror,1);
     if (mask) {
         for (unsigned j=0;j<2;++j) {
             const struct eye_point *a=&out->p[j],*b=&mirror.p[1-j];
             int dx=a->x+b->x-2*cx,dy=a->y-b->y;
-            if (b->score<EYE_LOGIT_THRESHOLD || 169*(dx*dx+dy*dy)>side*side) return 0;
+            if (b->score<48 || 169*(dx*dx+dy*dy)>side*side) return 0;
         }
         return mask;
     }
     const struct eye_point *q=&mirror.p[1-i];
-    if (q->score<EYE_LOGIT_THRESHOLD || q->score<=mirror.p[i].score) return 0;
+    if (q->score<80 || q->score<=mirror.p[i].score) return 0;
     int dx=p->x+q->x-2*cx,dy=p->y-q->y;
     return 169*(dx*dx+dy*dy)<=side*side ? 1u<<i : 0;
 }

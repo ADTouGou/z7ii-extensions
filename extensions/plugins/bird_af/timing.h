@@ -51,7 +51,7 @@ static void bird_record_detection(u32 detect_ms,u32 elapsed_ms,int local,int tim
 
 static void bird_collect_timing(struct z72_diagnostic_log *log)
 {
-    z72_diagnostics_text(log,"model","bird_s4_refresh");
+    z72_diagnostics_text(log,"model","bird_s4_perch");
     z72_diagnostics_u32(log,"eye_submitted",LOAD(bird_eye_output.submitted));
     z72_diagnostics_u32(log,"eye_no_stage",LOAD(bird_eye_output.no_stage));
     z72_diagnostics_u32(log,"slave_reports",LOAD(peer_work.runs));

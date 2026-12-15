@@ -1,6 +1,6 @@
 # U1、U2、U3 扩展设置
 
-从 v0.35.0 起，原厂「保存用户设定」也会把扩展设置保存到 U1、U2 或 U3。在普通档（例如 M）调好设置后，进入「设定菜单 → 保存用户设定」，选择目标 U 档并确认。拨到该 U 档时，相机会恢复该档的值。在 U 档内直接修改设置，也会保存到当前档。
+从 v0.35.0 起，原厂「保存用户设定」也会把扩展设置保存到 U1、U2 或 U3。在普通档（例如 M）调好设置后，进入「设定菜单 → 保存用户设定」，选择目标 U 档并确认。拨到该 U 档时，相机会恢复该档的值。在 U 档内通过扩展菜单修改设置，也会保存到当前档。
 
 | 菜单 | 随 U 档保存的设置 |
 | --- | --- |
@@ -16,9 +16,15 @@
 
 **实机验证。** 在 Z 7II 上确认预拍摄和 RAW 内录可以随 U 档切换，重设 U1 只清理 U1 的模块 CFG。
 
+### 释放模式
+
+从 v0.37.0 起，可随 U 档保存单张、低速连拍 L、高速连拍 H、高速连拍（延长）和自拍。用机身释放模式按钮选好模式，再用「设定菜单 → 保存用户设定」保存到目标 U 档。在 U 档临时切换释放模式后，需再次确认保存才会更新该档。
+
+释放模式使用该档目录中的 `RELEASE.CFG`，例如模块加载卡上的 `EXTENSIONS/U2/RELEASE.CFG`。普通档和缺少该文件的 U 档沿用机身当时的释放模式。自拍使用机身当前的延时和拍摄张数。此功能已通过 Z 7 II 实机验证。
+
 ## English
 
-Starting with v0.35.0, **Setup Menu → Save user settings** also saves extension settings to U1, U2, or U3. Set up the camera in a regular mode such as M, choose a U slot, and confirm. Turning the dial to that slot restores its settings. Editing an extension setting while in a U mode saves it to that slot.
+Starting with v0.35.0, **Setup Menu → Save user settings** also saves extension settings to U1, U2, or U3. Set up the camera in a regular mode such as M, choose a U slot, and confirm. Turning the dial to that slot restores its settings. Changing a setting through an extension menu while in a U mode saves it to that slot.
 
 | Menu | Settings that follow U modes |
 | --- | --- |
@@ -34,7 +40,18 @@ Pre-capture and pixel shift wait for the current capture to finish. RAW video, m
 
 **Hardware verified.** A Z 7II test confirmed that pre-capture and RAW video follow U modes, and resetting U1 clears only the U1 module settings.
 
+### Release mode
+
+Starting with v0.37.0, U1, U2, and U3 can each store Single frame, Continuous L, Continuous H, Continuous H (extended), or Self-timer. Select a release mode with the camera’s release-mode button, then save it to the desired slot with **Setup Menu → Save user settings**. To keep a release mode you selected while in a U mode, confirm **Save user settings** again.
+
+The slot stores its release mode on the module card in a file such as `EXTENSIONS/U2/RELEASE.CFG`. Regular modes and U slots without this file use the camera’s current release mode. Self-timer uses the camera’s current delay and shot count. Verified on a Z 7 II.
+
 ## 版本更新 / Version history
+
+### v0.37.0
+
+- 单张、连拍和自拍可随 U1、U2、U3 独立保存和恢复。 [释放模式](#释放模式)
+- Single frame, continuous release, and self-timer can be saved and restored independently for U1, U2, and U3. [Release mode](#release-mode)
 
 ### v0.36.0
 

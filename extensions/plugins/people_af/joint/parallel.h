@@ -28,13 +28,15 @@ static unsigned joint_core(void)
 static unsigned joint_rows(void)
 {
     unsigned i=joint_job.layer,w=joint_job.w;
-    const struct face_layer *l=&face_layers[i];
-    unsigned in_step=l->stride*(w+2)*l->inputs;
-    unsigned out_step=((w>>(l->stride-1))+2)*l->outputs;
+    /* FPN passes address their own workspace instead of the backbone buffers. */
+    const struct face_layer *l=i<FPN_FUSE ? &face_layers[i] : 0;
+    unsigned in_step=l ? l->stride*(w+2)*l->inputs : 0;
+    unsigned out_step=l ? ((w>>(l->stride-1))+2)*l->outputs : 0;
     for (unsigned done=0;;++done) {
         unsigned y=__atomic_fetch_add(&joint_job.next,1u,__ATOMIC_RELAXED);
         if (y>=joint_job.rows) return done;
-        portrait_conv(i,l,joint_job.src+y*in_step,w,l->stride,joint_job.dst+y*out_step);
+        if (l) portrait_conv(i,l,joint_job.src+y*in_step,w,l->stride,joint_job.dst+y*out_step);
+        else fpn_row(i,y);
     }
 }
 
@@ -74,16 +76,17 @@ static int joint_begin(void)
 
 static int joint_layer(unsigned i,const int16_t *src,unsigned w,unsigned h,int16_t *dst)
 {
-    const struct face_layer *layer=&face_layers[i];
+    const struct face_layer *layer=i<FPN_FUSE ? &face_layers[i] : 0;
     if (disabled) {
-        portrait_conv(i,layer,src,w,h,dst);
+        if (layer) portrait_conv(i,layer,src,w,h,dst);
+        else for (unsigned y=0;y<h;++y) fpn_row(i,y);
         return 1;
     }
     joint_job.src=src;
     joint_job.dst=dst;
     joint_job.layer=i;
     joint_job.w=w;
-    joint_job.rows=h>>(layer->stride-1);
+    joint_job.rows=layer ? h>>(layer->stride-1) : h;
     joint_work.rows+=joint_job.rows;
     JOINT_WRITE(joint_job.next,0);
     JOINT_WRITE(joint_job.state,JOINT_READY);

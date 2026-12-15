@@ -18,7 +18,7 @@ enum { FRAME_NONE, FRAME_WAIT, FRAME_COPY, FRAME_READY };
 enum { WORKER_NOT_STARTED, WORKER_READY, WORKER_UNAVAILABLE, WORKER_STARTING };
 enum { SNAPSHOT_MS=300, SAVE_MS=5000, WORKER_RETRY_MS=250 };
 
-static unsigned char *bitmap;
+static struct shot_buffers buffers;
 static u32 job,worker_state,worker_retry_at;
 static u32 frame_hook,frame_state;
 static enum shot_result last_result;
@@ -30,6 +30,53 @@ static struct {
     struct shot_frame frame;
 } pending;
 static u32 now(void) { return CALL(0x1062e59du,u32,void)(); }
+
+int screenshots_alloc(struct shot_buffer *buffer,u32 bytes)
+{
+    /* Both native pools support the same release function. Try Heap first
+     * so the screenshot does not compete with the module loader for General. */
+    void *owner=CALL(0x1034fe31u,void *,u32,u32)(bytes+63u,1);
+    if (!owner) owner=CALL(0x1034fe31u,void *,u32,u32)(bytes+63u,0);
+    if (!owner) return 0;
+    *buffer=(struct shot_buffer){(void *)(((u32)owner+63u)&~63u),owner};
+    return 1;
+}
+
+void screenshots_free(struct shot_buffer *buffer)
+{
+    if (!buffer->owner) return;
+    CALL(0x1034fe7fu,void,void *)(buffer->owner);
+    *buffer=(struct shot_buffer){0};
+}
+
+static int allocate_buffers(enum shot_screen kind)
+{
+    if (!screenshots_alloc(&buffers.bitmap,SHOT_BITMAP_BYTES)) return 0;
+    if (kind!=SCREEN_MENU &&
+        !screenshots_alloc(&buffers.base,kind==SCREEN_LIVE ? SHOT_LIVE_CAPACITY : SHOT_PLAYBACK_BYTES))
+        return 0;
+    if (!screenshots_alloc(&buffers.overlays[0],SHOT_OSD_BYTES)) return 0;
+    return kind!=SCREEN_LIVE || screenshots_alloc(&buffers.overlays[1],SHOT_OSD_BYTES);
+}
+
+static void release_planes(void)
+{
+    screenshots_free(&buffers.overlays[1]);
+    screenshots_free(&buffers.overlays[0]);
+    screenshots_free(&buffers.base);
+}
+
+static void finish(enum shot_result result)
+{
+    release_planes();
+    screenshots_free(&buffers.bitmap);
+    if (result!=SHOT_NONE) {
+        __atomic_store_n(&last_result,result,__ATOMIC_RELAXED);
+        screenshots_notice(result);
+    }
+    __atomic_store_n(&frame_state,FRAME_NONE,__ATOMIC_RELEASE);
+    __atomic_store_n(&job,SHOT_IDLE,__ATOMIC_RELEASE);
+}
 
 static enum shot_screen screen_kind(void)
 {
@@ -79,7 +126,7 @@ static void freeze_display(void)
     enum shot_screen kind=pending.kind;
     if (screen_output(kind)!=pending.output || screen_kind()!=kind ||
         !(kind==SCREEN_LIVE ? live_copy_allowed() : screenshots_can_write(1))) return;
-    if (!screenshots_snapshot(pending.output,kind,&pending.display,bitmap+SHOT_PLANES_OFFSET) ||
+    if (!screenshots_snapshot(pending.output,kind,&pending.display,&buffers) ||
         screen_kind()!=kind || screen_output(kind)!=pending.output) return;
     pending.ready=1;
     if (kind==SCREEN_LIVE && frame_hook) {
@@ -105,6 +152,7 @@ void screenshots_input(u32 packet)
     if (output!=Z72_LCD_OUTPUT && output!=Z72_EVF_OUTPUT) return;
     u32 state=SHOT_IDLE;
     if (!__atomic_compare_exchange_n(&job,&state,SHOT_COPYING,0,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE)) return;
+    if (!allocate_buffers(kind)) { finish(SHOT_FAILED);return; }
     pending.started=now();
     pending.ready=0;
     pending.kind=kind;
@@ -127,7 +175,7 @@ void screenshots_frame(u32 route,u32 frame)
         screenshots_buttons() && live_copy_allowed()) {
         struct shot_frame before,after;
         if (screenshots_frame_info(route,frame,&before)) {
-            unsigned char *planes=bitmap+SHOT_PLANES_OFFSET;
+            unsigned char *planes=buffers.base.pixels;
             void (*copy)(void *,const void *,u32)=CALL(0x10360facu,void,void *,const void *,u32);
             u32 bytes=before.pitch*before.rows;
             copy(planes,(const void *)before.y,bytes);
@@ -144,16 +192,6 @@ void screenshots_frame(u32 route,u32 frame)
         }
     }
     __atomic_store_n(&frame_state,next,__ATOMIC_RELEASE);
-}
-
-static void finish(enum shot_result result)
-{
-    if (result!=SHOT_NONE) {
-        __atomic_store_n(&last_result,result,__ATOMIC_RELAXED);
-        screenshots_notice(result);
-    }
-    __atomic_store_n(&frame_state,FRAME_NONE,__ATOMIC_RELEASE);
-    __atomic_store_n(&job,SHOT_IDLE,__ATOMIC_RELEASE);
 }
 
 static void step(void)
@@ -183,10 +221,12 @@ static void step(void)
         if ((u32)(time-pending.started)>SAVE_MS) finish(SHOT_FAILED);
         return;
     }
-    if (!screenshots_compose(bitmap,&pending.display,gui_only ? 0 : &pending.frame)) {
+    if (!screenshots_compose(&buffers,&pending.display,gui_only ? 0 : &pending.frame)) {
         finish(SHOT_FAILED);
         return;
     }
+    release_planes();
+    unsigned char *bitmap=buffers.bitmap.pixels;
     u32 formats=pending.formats;
     int bmp_ok=!(formats&SHOT_FORMAT_BMP) || screenshots_save(bitmap,SHOT_WIDTH,SHOT_HEIGHT,gui_only);
     int jpeg_ok=!(formats&SHOT_FORMAT_JPEG) || screenshots_save_jpeg(bitmap,SHOT_WIDTH,SHOT_HEIGHT,gui_only);
@@ -215,15 +255,10 @@ static u32 start_worker(void)
     for (u32 i=0;i<7;++i) descriptor[i]=original[i];
     descriptor[0]=1;descriptor[2]=8192u;descriptor[6]&=0xffffu;
 
-    void *allocation=CALL(0x1034fe31u,void *,u32,u32)(SHOT_BMP_CAPACITY+63u,0);
-    if (!allocation) return WORKER_NOT_STARTED;
-    bitmap=(void *)(((u32)allocation+63u)&~63u);
     CALL(0x103dc46bu,int,void *,void (*)(void *),void *)(task,worker,descriptor);
     if ((int)task[0]>0) {
         if (!CALL(0x103606dfu,int,void *)(task)) return WORKER_READY;
     }
-    CALL(0x1034fe7fu,void,void *)(allocation);
-    bitmap=0;
     return WORKER_UNAVAILABLE;
 }
 

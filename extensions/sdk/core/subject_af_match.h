@@ -85,7 +85,7 @@ static int subject_patch_track(const unsigned char *frame,const struct subject_p
     return best->error<=10*SUBJECT_TRACK_POINTS && best->anchor_error<=17*SUBJECT_TRACK_POINTS;
 }
 
-static void subject_patch_update(struct subject_patch *patch,const struct subject_patch_match *match)
+static inline void subject_patch_update(struct subject_patch *patch,const struct subject_patch_match *match)
 {
     patch->x=match->x;
     patch->y=match->y;

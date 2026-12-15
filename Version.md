@@ -8,13 +8,13 @@
 
 建议更新到 `1.70-r5`宿主, `1.70-r5`增加了对另外一颗 e6 的控制. [快速开始](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md)
 
-当前 v0.36.0 主模块支持 `1.70-r4` 和 `1.70-r5` 宿主。要让鸟类、飞机、车辆 AF 和增强人脸识别使用副 E6，需使用 `1.70-r5`，并在同一卡根目录放置配对的 `Z72APP.BIN` 和 `Z72SLV.BIN`。 [快速开始](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md)
+当前 v0.37.0 主模块支持 `1.70-r4` 和 `1.70-r5` 宿主。要让鸟类、飞机、车辆 AF 和增强人脸识别使用副 E6，需使用 `1.70-r5`，并在同一卡根目录放置配对的 `Z72APP.BIN` 和 `Z72SLV.BIN`。 [快速开始](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md)
 
 USB 外接识别请下载 ZBridge。 [下载与连接说明](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/usb-external-af.md)
 
 We recommend updating to host firmware `1.70-r5`, which adds support for controlling the second EXPEED 6 processor. [Quick Start](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md#english)
 
-The v0.36.0 main module supports host firmware `1.70-r4` and `1.70-r5`. To use the second EXPEED 6 for Bird, Aircraft, Vehicle AF, or Enhanced face detection, use `1.70-r5` and place matching `Z72APP.BIN` and `Z72SLV.BIN` files in the root of the same card. [Quick Start](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md#english)
+The v0.37.0 main module supports host firmware `1.70-r4` and `1.70-r5`. To use the second EXPEED 6 for Bird, Aircraft, Vehicle AF, or Enhanced face detection, use `1.70-r5` and place matching `Z72APP.BIN` and `Z72SLV.BIN` files in the root of the same card. [Quick Start](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md#english)
 
 For USB external recognition, install ZBridge. [Download and setup](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/usb-external-af.md#english)
 
@@ -24,8 +24,24 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 
 ## v0.37.0
 
-- 修复首次截图可能失败，以及菜单或照片回放截图失败、带有取景残留对焦框的问题。取景截图保留主体识别框及其原始颜色。黄色识别框已通过 Z 7 II 实机验证。 [屏幕截图](docs/screen-capture.md#v0370)
-- Fixed first-use screen capture failures and issues that caused menu or photo playback captures to fail or retain live-view focus boxes. Live-view captures preserve subject detection box colors. Yellow detection boxes were verified on a Z 7 II. [Screen capture](docs/screen-capture.md#v0370)
+- 照片拍摄菜单新增「自动拍摄」。支持按主体大小或画面运动自动对焦并连拍，开启后取景显示「A」图标。手动半按、全按或按 AF-ON 时优先响应用户操作。已在 Z 7 II 实机确认 AF-C 可自动启动对焦。 [自动拍摄](docs/auto-capture.md)
+- Added Auto capture to the Photo Shooting Menu. It focuses and shoots bursts based on subject size or motion and shows an A icon in live view when enabled. Physical shutter and AF-ON presses take priority. Verified that Auto capture starts AF-C on a Z 7 II. [Auto capture](docs/auto-capture.md#english)
+- 修复首次截图可能失败，以及菜单或照片回放截图失败、带有取景残留对焦框的问题。取景截图保留主体识别框及其原始颜色。已在 Z 7 II 实机验证组合模块开机后首次按 Fn1、取景黄色识别框、菜单和照片回放截图。 [屏幕截图](docs/screen-capture.md#v0370)
+- Fixed first-use screen capture failures and issues that caused menu or photo playback captures to fail or retain live-view focus boxes. Live-view captures preserve subject detection box colors. Verified the first Fn1 capture after startup with the combined module, yellow live-view boxes, and menu and photo playback captures on a Z 7 II. [Screen capture](docs/screen-capture.md#v0370)
+- 修复启用 RAW 视频录制后，照片模式开机拍照可能卡死的问题。修复拍照后切回录像模式时漏录 ZRV 的问题。已通过 Z 7 II 实机验证。 [RAW 视频录制](docs/movie-raw.md#v0370)
+- Fixed a possible freeze when taking a photo after powering on in photo mode with RAW video recording enabled. Fixed missing ZRV files after taking a photo and returning to movie mode. Verified on a Z 7 II. [RAW video recording](docs/movie-raw.md#v0370)
+- 鸟类 AF 更新了联合检测和鸟眼模型，加入飞鸟跨帧跟随与停栖小鸟补检。宽区域 AF-S 和 AF-C 会校正鸟头的小幅移动，AF-C 连拍时额外复核鸟头位置。支持主体设为「鸟类」的 C1／C2。 [鸟类 AF 与回放对比](docs/bird-af.md#v0370)
+- Bird AF updates the joint detector and eye model, adds multi-frame tracking for flying birds, and checks for small perched birds. Wide-area AF-S and AF-C correct small head movements. AF-C also rechecks the head position during bursts. This also applies to C1/C2 set to **Birds**. [Bird AF and replay results](docs/bird-af.md#v0370)
+- U1、U2、U3 可分别保存单张、低速连拍 L、高速连拍 H、高速连拍（延长）和自拍。释放模式保存在模块加载卡上。已通过 Z 7 II 实机验证。 [U 档释放模式](docs/user-settings.md#释放模式)
+- U1, U2, and U3 each save Single frame, Continuous L, Continuous H, Continuous H (extended), or Self-timer on the module card. Verified on a Z 7 II. [U-mode release settings](docs/user-settings.md#release-mode)
+- 修复 RAW 存主卡、JPEG 存副卡时，像素变化拍摄无法开始的问题。已通过 Z 7 II 实机验证。 [像素变化拍摄](docs/pixel-shift.md#v0370)
+- Fixed pixel shift shooting failing to start with RAW on the primary card and JPEG on the secondary card. Verified on a Z 7 II. [Pixel shift shooting](docs/pixel-shift.md#v0370)
+- 增强人脸识别更新了头脸联合模型和独立人眼模型。偏暗时自动调整补检输入亮度，宽区域内可随人物的小幅移动校正补检框和眼点。保留原厂识别结果。 [增强人脸识别与回放对比](docs/enhanced-face-detection.md#回放对比--replay-comparison)
+- Enhanced face detection now uses a retrained joint head and face model and a separate eye model. It brightens dark inputs for detection and adjusts supplemental boxes and eye points for small movements in wide-area AF. Stock results keep priority. [Enhanced face detection and replay results](docs/enhanced-face-detection.md#english)
+- 修复部分转接镜头在照片取景中显示正确焦距后跳回 `0mm` 或反复跳字的问题。已通过 Z 7 II 实机验证。 [焦距显示](docs/focal-length.md#v0370)
+- Fixed focal length reverting to `0mm` or flickering in photo live view with some adapted lenses. Verified on a Z 7 II. [Focal length display](docs/focal-length.md#v0370)
+- 赞美 [tylermcm](https://github.com/tylermcm) 贡献「自动拍摄」。 [PR #15](https://github.com/JKWTCN/z7ii-extensions/pull/15)
+- Thanks to [tylermcm](https://github.com/tylermcm) for contributing Auto capture. [PR #15](https://github.com/JKWTCN/z7ii-extensions/pull/15)
 
 ## v0.36.0
 
@@ -47,7 +63,6 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 - Fixed loss of shutter half-press autofocus during pre-capture when a6 was set to **Shutter/AF-ON**. Verified on a Z 7 II. [Pre-capture](docs/jpeg-pre-capture.md#v0360)
 - 修复开始预拍摄时，取景中的预拍图标偶尔消失的问题。已通过 Z 7 II 实机验证。 [照片拍摄状态图标](docs/photo-capture-status.md#v0360)
 - Fixed an issue where the pre-capture icon could disappear in live view when buffering started. Verified on a Z 7 II. [Photo capture status icons](docs/photo-capture-status.md#v0360)
-
 - 鸟类、飞机、车辆、外接识别的独立 AF 区域和对象跟踪支持 U1、U2、U3 分别保存。修复从视频切回照片后丢失扩展 AF 选项的问题。已实机验证。 [U 档扩展设置](docs/user-settings.md#v0360)
 - Standalone Bird, Aircraft, Vehicle, and USB recognition AF areas and Subject tracking can be saved separately to U1, U2, and U3. Fixed loss of the extended AF area when returning to photo mode. Verified on a Z 7 II. [U-mode extension settings](docs/user-settings.md#v0360)
 - 修复开机进入视频取景或退出菜单后，Open Gate 偶尔退回 1080/25p 的问题。修复连续分段录制时从第二段起可能退出 OG 的问题。已通过 Z 7 II 实机验证。 [Open Gate 视频](docs/movie-open-gate.md#v0360)
