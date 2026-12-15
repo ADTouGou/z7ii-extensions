@@ -10,7 +10,7 @@
 | --- | --- |
 | ![设定菜单中的屏幕截图项，右侧显示 JPEG](images/z7ii-screen-capture-setup.jpg) | ![截图格式页面，JPEG 已勾选，BMP 未勾选，下方为保存](images/z7ii-screen-capture-formats.jpg) |
 
-在菜单、实时取景或回放界面按一下已分配的按键。实时取景截图包含取景画面和界面信息，回放截图包含信息文字和图标。拍摄或录像期间暂停截图。
+在菜单、实时取景或回放界面按一下已分配的按键。实时取景截图包含取景画面、界面信息和屏幕上可见的识别框。回放截图包含当前显示的照片、信息文字和图标。拍摄或录像期间暂停截图。
 
 两种格式都保存到加载 `Z72APP.BIN` 的卡。
 
@@ -29,7 +29,7 @@ In photo mode, open **Custom Settings Menu → f2 Custom controls**. Choose Fn1,
 
 In **Setup Menu → Screen capture**, select your output formats. JPEG is selected by default. Select JPEG, BMP, or both, then choose **Save** to apply the selection. Going back discards pending changes. The Setup Menu shows the current format and displays `--` when both are selected.
 
-Press the assigned button once in a menu, live view, or playback. Live view captures the preview and on-screen information. Playback captures the information overlay and icons. Capture is suspended during shooting or movie recording.
+Press the assigned button once in a menu, live view, or playback. Live view captures the preview, on-screen information, and visible subject-detection boxes. Playback captures the displayed photo, information overlay, and icons. Capture is suspended during shooting or movie recording.
 
 Both formats go to the card that loaded `Z72APP.BIN`.
 
@@ -43,6 +43,11 @@ If capture fails, use **Setup Menu → Export log**. The `[screenshots]` section
 Based on tylermcm’s contribution. [PR #13](https://github.com/JKWTCN/z7ii-extensions/pull/13)
 
 ## 版本更新 / Version history
+
+### v0.37.0
+
+- 修复首次截图可能失败、菜单及照片回放截图失败或带有取景残留对焦框的问题。取景截图保存屏幕上可见的主体识别框及其颜色，照片回放截图包含当前显示的照片。黄色识别框已通过 Z 7 II 实机验证。
+- Fixed first-use capture failures and issues that caused menu or photo playback captures to fail or retain live-view focus boxes. Live-view captures preserve visible subject detection boxes and their colors. Photo playback captures include the displayed photo. Yellow detection boxes were verified on a Z 7 II.
 
 ### v0.34.0
 

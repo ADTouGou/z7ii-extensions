@@ -22,6 +22,11 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 
 <!-- 将新版本放在宿主固件要求下方、已有版本上方，使用 `## vX.Y.Z` 或 `## vX.Y.Z-preview.N` 作为标题。 -->
 
+## v0.37.0
+
+- 修复首次截图可能失败，以及菜单或照片回放截图失败、带有取景残留对焦框的问题。取景截图保留主体识别框及其原始颜色。黄色识别框已通过 Z 7 II 实机验证。 [屏幕截图](docs/screen-capture.md#v0370)
+- Fixed first-use screen capture failures and issues that caused menu or photo playback captures to fail or retain live-view focus boxes. Live-view captures preserve subject detection box colors. Yellow detection boxes were verified on a Z 7 II. [Screen capture](docs/screen-capture.md#v0370)
+
 ## v0.36.0
 
 - 修复部分 NP3 预设因自定义曲线轻微回落而无法在风味灵活颜色 B 槽中显示的问题。新增 `R7-KodarkG200.NP3` 校准，原始预设无需修改。 [风味灵活颜色](docs/flexible-color.md#v0360)

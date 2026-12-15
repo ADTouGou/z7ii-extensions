@@ -58,6 +58,7 @@ static int save(u32 button,u32 assigned)
     if (value==prior) return 1;
     if (!extension_settings_save(&config,value)) return 0;
     __atomic_store_n(&buttons,value,__ATOMIC_RELEASE);
+    if (assigned) screenshots_update();
     return 1;
 }
 
@@ -247,7 +248,8 @@ static const struct z72_diagnostics_source diagnostics={"screenshots",screenshot
 static const struct z72_photo_capture_events photo_events={.defer_image=screenshots_defer_image};
 
 __attribute__((visibility("hidden"))) const struct z72_feature z72_screenshots={
-    .load_settings=restore,.observe_raw_input=screenshots_input,.observe_display_frame=screenshots_frame,
+    .load_settings=restore,.install_hooks=screenshots_update,
+    .observe_raw_input=screenshots_input,.observe_display_frame=screenshots_frame,
     .after_live=update,.after_live_idle=update,.f2=&action,.resources=&resources,
     .diagnostics=&diagnostics,.photo_events=&photo_events,.setup=&setup
 };
