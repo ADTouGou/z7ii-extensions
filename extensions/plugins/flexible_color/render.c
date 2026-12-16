@@ -3,6 +3,9 @@
 #include "extension_settings.h"
 #include "np3_calibration.h"
 #include "color_publisher.h"
+#include "diagnostics.h"
+#include "../live_lut/isp_peer.h"
+#include "../live_lut/full_master.h"
 
 #define CLOUD_PC_PHOTO_DESCRIPTOR 0xb29a33d0u
 static void cloud_start_in_photo_view(void);
@@ -12,6 +15,7 @@ static void cloud_note_live_update(void);
 static void cloud_live_published(const u32 *root,const struct z72_style_transaction *transaction);
 static const struct z72_style_fixed *cloud_active_style(void);
 static enum z72_style_chroma_mode cloud_active_chroma(void);
+static int cloud_active_lut(void);
 
 #define CLOUD_LIVE_CONTROLLER 0xb238d458u
 #define CLOUD_PC_BASE_VALUE 0xb2551958u
@@ -35,10 +39,14 @@ static u32 cloud_publisher_active;
 struct cloud_style_storage *cloud_style;
 /* Controllers are locked before this mutex. Publication never locks them. */
 u32 cloud_style_mutex[2];
-/* Zero is unowned. Values 1..3 encode the previous native value plus one. */
-enum { CLOUD_POLICY_CHANGING=4u };
+/* Low two bits hold the original policy plus one. Bit 2 marks peer routing. */
+enum { CLOUD_POLICY_PEER=4u, CLOUD_POLICY_CHANGING=8u };
 static u32 cloud_capture_policy_owner;
+static u32 cloud_active;
 static u32 cloud_style_enabled;
+static u32 cloud_isp_peer_active;
+static u32 cloud_publish_base[2]={UINT32_MAX,UINT32_MAX};
+static u32 cloud_applied[2],cloud_deferred[2];
 
 /* Shared video callbacks can give the native router back without waiting
  * for a photo publisher that still holds the style mutex. */
@@ -49,8 +57,8 @@ static void cloud_release_capture_policy(void)
        !__atomic_compare_exchange_n(&cloud_capture_policy_owner,&owner,CLOUD_POLICY_CHANGING,0,
                                     __ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))
         return;
-    unsigned char expected=1;
-    __atomic_compare_exchange_n(&CLOUD_CAPTURE_POLICY,&expected,(unsigned char)(owner-1u),0,
+    unsigned char expected=(owner&CLOUD_POLICY_PEER) ? 2 : 1;
+    __atomic_compare_exchange_n(&CLOUD_CAPTURE_POLICY,&expected,(unsigned char)((owner&3u)-1u),0,
                                 __ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE);
     __atomic_store_n(&cloud_capture_policy_owner,0,__ATOMIC_RELEASE);
 }
@@ -62,26 +70,32 @@ static u32 cloud_pipeline_photo(void)
     return 0;
 }
 
-/* Keep the original local photo path so presets reach every still image. */
-static u32 cloud_set_capture_policy(u32 enabled)
+/* Native policy 0 selects automatically, 1 is local and 2 is peer.
+ * Retain the original value across direct B/L transitions. */
+static u32 cloud_set_capture_policy(u32 policy)
 {
-    if(!enabled || !cloud_pipeline_photo()) {
+    if(!policy || !cloud_pipeline_photo()) {
         cloud_release_capture_policy();
-        return enabled;
+        return policy;
     }
     u32 owner=__atomic_load_n(&cloud_capture_policy_owner,__ATOMIC_ACQUIRE);
-    if(owner)
-        return owner==CLOUD_POLICY_CHANGING || CLOUD_CAPTURE_POLICY!=1;
+    if(owner==CLOUD_POLICY_CHANGING) return 1;
+    unsigned char previous=(owner&CLOUD_POLICY_PEER) ? 2 : 1;
+    if(owner && previous==policy) return CLOUD_CAPTURE_POLICY!=policy;
     if(!__atomic_compare_exchange_n(&cloud_capture_policy_owner,&owner,CLOUD_POLICY_CHANGING,0,
                                     __ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))
         return 1;
-    unsigned char current=CLOUD_CAPTURE_POLICY;
+    unsigned char current=owner ? previous : CLOUD_CAPTURE_POLICY;
     if(current>2 || !cloud_photo_mode() ||
-       !__atomic_compare_exchange_n(&CLOUD_CAPTURE_POLICY,&current,1,0,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE)) {
-        __atomic_store_n(&cloud_capture_policy_owner,0,__ATOMIC_RELEASE);
+       !__atomic_compare_exchange_n(&CLOUD_CAPTURE_POLICY,&current,(unsigned char)policy,0,
+                                    __ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE)) {
+        __atomic_store_n(&cloud_capture_policy_owner,owner,__ATOMIC_RELEASE);
+        if(!cloud_photo_mode()) cloud_release_capture_policy();
         return 1;
     }
-    __atomic_store_n(&cloud_capture_policy_owner,(u32)current+1u,__ATOMIC_RELEASE);
+    u32 original=owner ? (owner&3u) : (u32)current+1u;
+    u32 next=original|(policy==2 ? CLOUD_POLICY_PEER : 0);
+    __atomic_store_n(&cloud_capture_policy_owner,next,__ATOMIC_RELEASE);
     return !cloud_pipeline_photo();
 }
 
@@ -121,14 +135,26 @@ static u32 cloud_publish(u32 handle,const u32 *root,u32 a,u32 b)
     if(target<2) {
         cloud_refresh_selection();
         /* The shared secondary branch only uploads unrelated native data. */
-        if(!(target==1 && z72_style_ram((u32)root,CLOUD_ROOT_WORDS*4) && root[51]))
-            prepared=z72_style_prepare(&cloud_style->states[target],&cloud_style->transaction,
-                root,cloud_active_style(),cloud_style_enabled,cloud_active_chroma());
+        if(!(target==1 && z72_style_ram((u32)root,CLOUD_ROOT_WORDS*4) && root[51])) {
+            struct z72_style_state *state=&cloud_style->states[target];
+            u32 base=WORD(CLOUD_PC_EFFECTIVE_BASE);
+            if(cloud_publish_base[target]!=base) {
+                cloud_publish_base[target]=base;
+                state->rgb_valid=state->cpxs_valid=state->matrix_valid=0;
+            }
+            int lut=cloud_active_lut();
+            int active=cloud_style_enabled && base==cloud_native_base(cloud_active);
+            if(target==1 && lut) active=0;
+            prepared=z72_style_prepare_with_limit(state,&cloud_style->transaction,root,
+                cloud_active_style(),active,cloud_active_chroma(),!lut);
+        }
     }
     const u32 *forward=prepared==1 ? cloud_style->transaction.root : root;
     u32 result=z72_color_publisher_forward(handle,forward,a,b);
     if(!result && prepared>=0) {
         z72_style_commit(&cloud_style->states[target],&cloud_style->transaction);
+        if(cloud_style->transaction.applied) __atomic_add_fetch(&cloud_applied[target],1,__ATOMIC_RELAXED);
+        if(cloud_style->transaction.deferred) __atomic_add_fetch(&cloud_deferred[target],1,__ATOMIC_RELAXED);
         if(!target) cloud_live_published(root,&cloud_style->transaction);
     } else if(!result && !target) {
         cloud_live_published(root,0);
@@ -165,7 +191,6 @@ static void cloud_pipeline_install(void)
 }
 static u32 cloud_picker_installed;
 static u32 cloud_init_started;
-static u32 cloud_active;
 static u32 cloud_rendered;
 static u32 cloud_rendered_stock_id;
 static u32 cloud_live_applied;
@@ -206,16 +231,32 @@ static u32 cloud_selected_profile(void)
     return id;
 }
 
+static int cloud_software_style(u32 index)
+{
+    return index && (cloud_lut_slot(index) ||
+        cloud_catalog->profiles[index-1u].profile.base==Z72_NP3_FLEXIBLE_BASE);
+}
+
 /* Called with cloud_style_mutex held. Native Red goes through stock table generation
  * and takes the same software bypass as an ordinary Picture Control. */
 static void cloud_refresh_selection(void)
 {
     u32 selected=cloud_selected_profile();
-    u32 enabled=selected && cloud_catalog->profiles[selected-1u].profile.base==Z72_NP3_FLEXIBLE_BASE;
-    if(cloud_set_capture_policy(enabled)) {
+    int enabled=cloud_software_style(selected);
+    int ready=enabled && WORD(CLOUD_PC_EFFECTIVE_BASE)==cloud_native_base(selected);
+    u32 slot=ready ? cloud_lut_slot(selected) : 0;
+    const struct cloud_profile *profile=ready && !slot ? &cloud_catalog->profiles[selected-1u] : 0;
+    int isp=z72_isp_peer_set(profile ? &profile->style : 0,
+                             profile ? profile->chroma : Z72_STYLE_CHROMA_NORMAL,profile!=0);
+    int peer_ready=slot || isp;
+    u32 policy=slot ? 2u : (ready && !isp);
+    if(cloud_set_capture_policy(policy)) {
         selected=0;
         enabled=0;
+        peer_ready=0;
     }
+    full_enable(peer_ready ? slot : 0);
+    __atomic_store_n(&cloud_isp_peer_active,ready && peer_ready,__ATOMIC_RELEASE);
     cloud_active=selected;
     cloud_style_enabled=enabled;
 }
@@ -237,8 +278,30 @@ static enum z72_style_chroma_mode cloud_active_chroma(void)
     return cloud_style_enabled ? cloud_catalog->profiles[cloud_active-1u].chroma : Z72_STYLE_CHROMA_NORMAL;
 }
 
+static int cloud_active_lut(void)
+{
+    return cloud_style_enabled && cloud_lut_slot(cloud_active)!=0;
+}
+
+void cloud_isp_diagnostics(struct z72_diagnostic_log *log)
+{
+    struct z72_isp_capture_stats stats={0};
+    z72_isp_peer_read_stats(&stats);
+    z72_diagnostics_u32(log,"isp_peer_active",__atomic_load_n(&cloud_isp_peer_active,__ATOMIC_ACQUIRE));
+    u32 owner=__atomic_load_n(&cloud_capture_policy_owner,__ATOMIC_ACQUIRE);
+    z72_diagnostics_u32(log,"isp_local_route",owner>0 && owner<CLOUD_POLICY_PEER);
+    z72_diagnostics_u32(log,"isp_preview_applied",__atomic_load_n(&cloud_applied[0],__ATOMIC_RELAXED));
+    z72_diagnostics_u32(log,"isp_preview_deferred",__atomic_load_n(&cloud_deferred[0],__ATOMIC_RELAXED));
+    z72_diagnostics_u32(log,"isp_main_capture_applied",__atomic_load_n(&cloud_applied[1],__ATOMIC_RELAXED));
+    z72_diagnostics_u32(log,"isp_main_capture_deferred",__atomic_load_n(&cloud_deferred[1],__ATOMIC_RELAXED));
+    z72_diagnostics_u32(log,"isp_peer_capture_applied",stats.applied[0]+stats.applied[1]);
+    z72_diagnostics_u32(log,"isp_peer_capture_deferred",stats.deferred[0]+stats.deferred[1]);
+    z72_diagnostics_u32(log,"isp_peer_capture_restored",stats.restored[0]+stats.restored[1]);
+}
+
 u32 cloud_native_base(u32 index)
 {
+    if(cloud_lut_slot(index)) return CLOUD_PC_STANDARD;
     return cloud_catalog->profiles[index-1u].native.base==CLOUD_PC_RED ? 22u : 0u;
 }
 
@@ -287,7 +350,8 @@ static void cloud_live_published(const u32 *root,const struct z72_style_transact
     /* Native Red needs its own color data. Rejected transactions cannot
      * acknowledge a preset even if the native uploader succeeds. */
     if(WORD(CLOUD_PC_EFFECTIVE_BASE)==base &&
-       (base ? (transaction && !applied && !transaction->deferred && root[25] && root[26]) : applied))
+       (cloud_software_style(cloud_active) ? applied :
+        (transaction && !transaction->deferred && root[25] && root[26])))
         __atomic_store_n(&cloud_live_ready,cloud_active,__ATOMIC_RELEASE);
 }
 
@@ -348,6 +412,8 @@ void cloud_preview(u32 index)
         FN(0x106b91a1u,void,u32)(0x5f);
     __atomic_store_n(&cloud_rendered,0,__ATOMIC_RELEASE);
     u32 surrogate=0;
+    if(cloud_lut_slot(index) || (previous && cloud_lut_slot(previous)))
+        z72_color_request_full(1);
     if(index) {
         surrogate=cloud_native_base(index);
         if(!cloud_set_preview_descriptor(index,surrogate,CLOUD_HALF(0xb188b2dau)))
@@ -449,7 +515,7 @@ void cloud_restore_selection(void)
             cloud_restore_pending=CLOUD_RESTORE_DONE;
             return;
         }
-        if(base || cloud_restore_refreshes>=CLOUD_RESTORE_REFRESH_LIMIT)
+        if(!cloud_software_style(cloud_confirmed) || cloud_restore_refreshes>=CLOUD_RESTORE_REFRESH_LIMIT)
             return;
     }
     u32 now=FN(0x1062e59du,u32,void)();
@@ -471,6 +537,7 @@ void cloud_restore_selection(void)
         if(event) {
             FN(0x10101001u,void,u32,u32,u32)(event,0x1677u,base);
             if(base_ready) {
+                if(cloud_lut_slot(cloud_confirmed)) z72_color_request_full(1);
                 u32 edited=FN(0x1061d413u,u32,u32)(0x1684u);
                 FN(0x10101001u,void,u32,u32,u32)(event,0x1684u,edited);
                 ++cloud_restore_refreshes;
@@ -484,6 +551,13 @@ void cloud_before_live_update(void)
 {
     cloud_shortcut_save();
     if(!cloud_pipeline_photo()) {
+        if(__atomic_load_n(&cloud_isp_peer_active,__ATOMIC_ACQUIRE)) {
+            FN(0x103d5919u,void,u32 *)(cloud_style_mutex);
+            full_enable(0);
+            z72_isp_peer_set(0,Z72_STYLE_CHROMA_NORMAL,0);
+            __atomic_store_n(&cloud_isp_peer_active,0,__ATOMIC_RELEASE);
+            FN(0x103d58fbu,void,u32 *)(cloud_style_mutex);
+        }
         if(__atomic_exchange_n(&cloud_live_ready,0,__ATOMIC_ACQ_REL))
             cloud_restore_refreshes=0;
         return;
@@ -495,7 +569,6 @@ void cloud_before_live_update(void)
     if(cloud_restore_pending==CLOUD_RESTORE_NEW)
         cloud_restore_selection();
 }
-
 
 u32 cloud_picker_ready(void)
 {
@@ -549,16 +622,15 @@ static void cloud_init(void)
 
     cloud_pipeline_install();
     cloud_restore_pending=cloud_confirmed ? CLOUD_RESTORE_NEW : CLOUD_RESTORE_DONE;
-    if(cloud_confirmed && cloud_catalog->profiles[cloud_confirmed-1].profile.base==Z72_NP3_FLEXIBLE_BASE) {
+    if(cloud_software_style(cloud_confirmed) && !cloud_lut_slot(cloud_confirmed))
         __atomic_store_n(&cloud_boot_profile,cloud_confirmed,__ATOMIC_RELEASE);
-        enum z72_inline_result result=Z72_INLINE_BUSY;
-        for(u32 attempt=0;attempt<4 && result==Z72_INLINE_BUSY;++attempt) {
-            result=z72_color_generator_install(cloud_generate_live_color,cloud_pipeline_photo);
-            if(result==Z72_INLINE_BUSY) FN(0x103dc539u,void,u32)(50);
-        }
-        if(result!=Z72_INLINE_READY)
-            __atomic_store_n(&cloud_boot_profile,0,__ATOMIC_RELEASE);
+    enum z72_inline_result result=Z72_INLINE_BUSY;
+    for(u32 attempt=0;attempt<4 && result==Z72_INLINE_BUSY;++attempt) {
+        result=z72_color_generator_install(cloud_generate_live_color,cloud_pipeline_photo);
+        if(result==Z72_INLINE_BUSY) FN(0x103dc539u,void,u32)(50);
     }
+    if(result!=Z72_INLINE_READY)
+        __atomic_store_n(&cloud_boot_profile,0,__ATOMIC_RELEASE);
     cloud_restore_at_startup();
     cloud_install_menu();
     __atomic_store_n(&cloud_picker_installed,1,__ATOMIC_RELEASE);

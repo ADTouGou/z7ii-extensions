@@ -15,8 +15,9 @@ typedef z72_u32 u32;
 #define CLOUD_HALF(a) (*(volatile unsigned short *)(a))
 
 enum {
-    CLOUD_PC_RED=0x080fu, CLOUD_PC_AUTO=0x02cfu,
-    CLOUD_CANDIDATES=99, CLOUD_BOOT_INDEX=CLOUD_CANDIDATES+1, CLOUD_FILENAME=110,
+    CLOUD_PC_RED=0x080fu, CLOUD_PC_AUTO=0x02cfu, CLOUD_PC_STANDARD=0x0001u,
+    CLOUD_CANDIDATES=99, CLOUD_LUT_SLOTS=16, CLOUD_PROFILE_CAPACITY=CLOUD_CANDIDATES+CLOUD_LUT_SLOTS,
+    CLOUD_BOOT_INDEX=CLOUD_PROFILE_CAPACITY+1, CLOUD_FILENAME=110,
     CLOUD_NP3_CAPACITY=4096
 };
 enum { CLOUD_RESTORE_DONE, CLOUD_RESTORE_NEW, CLOUD_RESTORE_WAITING };
@@ -33,14 +34,14 @@ struct cloud_profile {
     struct cloud_pc_record native;
     struct z72_np3_flexible profile;
     struct z72_style_fixed style;
-    u32 file_bytes, file_hash;
+    u32 file_bytes, file_hash, lut_slot;
     enum z72_style_chroma_mode chroma;
 };
 
 struct cloud_catalog_storage {
     struct cloud_profile profiles[CLOUD_BOOT_INDEX];
     unsigned char style_prepared[CLOUD_BOOT_INDEX];
-    char profile_filenames[CLOUD_CANDIDATES][CLOUD_FILENAME];
+    char profile_filenames[CLOUD_PROFILE_CAPACITY][CLOUD_FILENAME];
     char filenames[CLOUD_CANDIDATES][CLOUD_FILENAME];
     struct z72_np3_flexible scan_profile;
 };
@@ -65,7 +66,8 @@ u32 cloud_scan_catalog(void);
 u32 cloud_catalog_match(void);
 u32 cloud_prepare_style(u32 index);
 u32 cloud_profile_number(u32 index);
-void cloud_save_selection(u32 index);
+u32 cloud_lut_slot(u32 index);
+int cloud_save_selection(u32 index);
 
 u32 cloud_photo_mode(void);
 u32 cloud_picker_ready(void);
@@ -78,6 +80,8 @@ int cloud_menu_ready(void);
 void cloud_install_menu(void);
 void cloud_before_live_update(void);
 void cloud_restore_selection(void);
+struct z72_diagnostic_log;
+void cloud_isp_diagnostics(struct z72_diagnostic_log *log);
 u32 cloud_requested_profile(void);
 u32 cloud_native_base(u32 index);
 void cloud_preview(u32 index);

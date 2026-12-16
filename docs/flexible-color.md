@@ -2,6 +2,8 @@
 
 简体中文 | [English](#english)
 
+如需使用 `.cube`，请查看[照片 3D LUT 和 L 槽](3d-lut.md)。B 槽继续从 `CUSTOMPC/` 读取 NP3。
+
 在照片 i 菜单的「设定优化校准」中，可直接选用模块加载卡上的兼容 NP3。B 插槽从 B‑1 开始编号，与机内 C 插槽独立，最多显示 99 份预设。模块从加载卡根目录的 `CUSTOMPC` 读取预设，目录缺失时会自动创建。支持使用英文文件名和预设名称的 0310 灵活色彩配方，以及无自定义曲线的 0310 创意优化校准 Red 文件。Red 沿用相机的原厂处理路径。
 
 用方向键、触摸或波轮浏览时可直接预览。确认后，照片 i 菜单显示当前 B 编号，选择保存在模块加载卡上的 `EXTENSIONS/COLORDEV.CFG`。开机优先读取并核对上次的 NP3，在取景条件就绪时提前恢复。保存的预设找不到时会重新扫描目录。
@@ -48,6 +50,8 @@ ARM 模拟验证了启动直读、提前恢复和补发表的重试条件。六�
 | 配方与输出 | 同一套通用算法处理兼容的灵活色彩配方。原始 NEF 传感器数据保留，软件效果随取景和 JPEG 输出，NX Studio 显影 NEF 时可手动套用原始 NP3。         | 可在显影时重新选择和编辑完整配方，并输出显影后的图像。                                   |
 
 ## English
+
+For Cube files, see [Photo 3D LUTs and L slots](3d-lut.md#english). B slots continue to read NP3 files from `CUSTOMPC/`.
 
 Photo **i → Set Picture Control** displays compatible presets from the module’s card as B slots, numbered independently of the camera’s C slots. The module supports up to 99 presets. Use ASCII filenames and preset names under `CUSTOMPC` at the root of the card that loads the module. The module creates the folder if it is missing. It accepts Flexible Color NP3 version 0310 and version 0310 Creative Picture Control Red files with no custom curve. Red uses the camera’s native processing.
 

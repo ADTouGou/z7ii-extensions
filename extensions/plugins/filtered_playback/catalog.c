@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: MIT */
 #include "filter.h"
+#include "../burst_playback/burst.h"
 #define NATIVE(a,r,...) ((r (*)(__VA_ARGS__))(a))
 #define BYTE(a) (*(volatile unsigned char *)(a))
 #define WORD(a) (*(volatile z72_u32 *)(a))
@@ -11,6 +12,7 @@ enum {
 
 /* Image-control dispatch is serialized. All queries in one request use the same settings. */
 static z72_u32 playback_settings;
+static int grouping;
 static z72_u32 ordinal_in_progress;
 static _Alignas(4) unsigned char ordinal_view[0x3f0];
 
@@ -21,6 +23,7 @@ static _Alignas(4) unsigned char ordinal_view[0x3f0];
  * slideshows and capture-source playback retain their original conditions. */
 static z72_u32 ordinary_query(const unsigned char *spec)
 {
+    if (grouping) return burst_browsing(spec[0x1a]);
     return (playback_settings&Z72_FILTER_ENABLED) && spec[0x1a]==1 &&
            (spec[0x26]==0 || spec[0x26]==4) && !WORD(0xb188b580u);
 }
@@ -29,6 +32,7 @@ static void query_filter(unsigned char *spec)
 {
     if ((z72_u32)spec<0xb0000000u || (z72_u32)spec>0xbfffffcfu || !ordinary_query(spec))
         return;
+    if (grouping && spec[0x26]!=0 && spec[0x26]!=4) return;
     unsigned short *rating=(unsigned short *)(spec+0x28);
     z72_u32 mask=(playback_settings>>Z72_RATING_SHIFT)&RATING_ALL;
     z72_u32 media=(playback_settings>>Z72_MEDIA_SHIFT)&3;
@@ -46,12 +50,13 @@ static void query_filter(unsigned char *spec)
 static void build_filter(unsigned char *spec,void *descriptor,unsigned short *filter)
 {
     NATIVE(z72_playback_translate(0x1063e777u),void,unsigned char *,void *,unsigned short *)(spec,descriptor,filter);
-    if (ordinary_query(spec) && (((playback_settings>>Z72_PROTECTION_SHIFT)&3) ||
+    if (ordinary_query(spec) && (grouping || ((playback_settings>>Z72_PROTECTION_SHIFT)&3) ||
         playback_settings>>Z72_DATE_SHIFT)) filter[1]|=METADATA_FILTER;
 }
 
 static z72_u32 metadata_matches(z72_u32 id)
 {
+    if (grouping) return burst_visible(id);
     z72_u32 protection=(playback_settings>>Z72_PROTECTION_SHIFT)&3;
     z72_u32 date=playback_settings>>Z72_DATE_SHIFT;
     /* Read the native catalogue object's protection bit and packed capture date. */
@@ -182,5 +187,12 @@ static int configure(void)
         z72_playback_patch_calls(requested,COUNT(requested),(z72_u32)requested_ordinal);
 }
 
-void filter_snapshot(void) { playback_settings=filter_value(); }
+void filter_snapshot(void)
+{
+    /* A rating/date filter can match a member without matching its cover.
+     * Let the filtered catalogue show every match individually. */
+    playback_settings=filter_value();
+    grouping=burst_snapshot(!(playback_settings&Z72_FILTER_ENABLED));
+    if (grouping) playback_settings=0;
+}
 const struct z72_playback_client filter_client={filter_target,configure};

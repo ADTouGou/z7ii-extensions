@@ -8,19 +8,33 @@
 
 建议更新到 `1.70-r5`宿主, `1.70-r5`增加了对另外一颗 e6 的控制. [快速开始](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md)
 
-当前 v0.37.0 主模块支持 `1.70-r4` 和 `1.70-r5` 宿主。要让鸟类、飞机、车辆 AF 和增强人脸识别使用副 E6，需使用 `1.70-r5`，并在同一卡根目录放置配对的 `Z72APP.BIN` 和 `Z72SLV.BIN`。 [快速开始](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md)
+当前 v0.38.0 主模块支持 `1.70-r4` 和 `1.70-r5` 宿主。要使用照片 3D LUT，或让鸟类、飞机、车辆 AF 和增强人脸识别使用副 E6，需使用 `1.70-r5`，并在同一卡根目录放置配对的 `Z72APP.BIN` 和 `Z72SLV.BIN`。 [快速开始](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md)
 
 USB 外接识别请下载 ZBridge。 [下载与连接说明](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/usb-external-af.md)
 
 We recommend updating to host firmware `1.70-r5`, which adds support for controlling the second EXPEED 6 processor. [Quick Start](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md#english)
 
-The v0.37.0 main module supports host firmware `1.70-r4` and `1.70-r5`. To use the second EXPEED 6 for Bird, Aircraft, Vehicle AF, or Enhanced face detection, use `1.70-r5` and place matching `Z72APP.BIN` and `Z72SLV.BIN` files in the root of the same card. [Quick Start](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md#english)
+The v0.38.0 main module supports host firmware `1.70-r4` and `1.70-r5`. To use photo 3D LUTs or enable the second EXPEED 6 for Bird, Aircraft, Vehicle AF, or Enhanced face detection, use `1.70-r5` and place matching `Z72APP.BIN` and `Z72SLV.BIN` files in the root of the same card. [Quick Start](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md#english)
 
 For USB external recognition, install ZBridge. [Download and setup](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/usb-external-af.md#english)
 
 <!-- release-compatibility:end -->
 
 <!-- 将新版本放在宿主固件要求下方、已有版本上方，使用 `## vX.Y.Z` 或 `## vX.Y.Z-preview.N` 作为标题。 -->
+
+## v0.38.0
+
+- 新增[照片 3D LUT](docs/3d-lut.md)。在「设定优化校准」中选择 L01–L16，以「标准」为基础预览，双 EXPEED 6 在 JPEG 编码前执行完整 256³ 查表。套色期间后屏显示「正在应用 3D LUT...」，完成后自动消失。用 [Windows 转换器](releases/cube-to-lut.exe) 将 `.cube` 转成同名 `.LUT` 和 `.Y3D`，一起放入模块卡根目录的 `LUT/`。
+- Added [photo 3D LUTs](docs/3d-lut.md#english). Choose L01–L16 in Set Picture Control for a Standard-based preview and a full 256³ lookup on both EXPEED 6 processors before JPEG encoding. The camera displays “Applying 3D LUT...” during processing and clears the message automatically. Use the [Windows converter](releases/cube-to-lut.exe) to create matching `.LUT` and `.Y3D` files from a Cube and place both in `LUT/` on the module card.
+
+- 新增[连拍分组回放](docs/burst-playback.md)。缩略图用首张和张数代表整组。全屏时，副选择器左右切组、上下查看组内照片。分组索引保存在加载模块的卡上，重启后自动恢复。
+- Added [burst playback](docs/burst-playback.md#english). Each burst appears as one thumbnail with a shot count. In full frame, tilt the sub-selector left or right to change groups and up or down to browse shots within a group. The camera restores groups from the module card after a restart.
+- 照片 f2 自定义控制新增上、下、左、右和 OK。每颗键可单独分配「按下」或「按住转拨盘」的功能，自定义在照片取景中生效。实机截图展示了完整的按键总览和所选按键的机身位置。 [照片 f2 按钮自定义及实机截图](docs/f2-custom-controls.md#v0380)
+- Photo f2 Custom controls adds the four multi-selector directions and OK. Assign each button a Press or Hold + turn command dials function for photo live view. On-camera screenshots show the full overview and the highlighted control on the camera diagram. [Photo f2 Custom controls and screenshots](docs/f2-custom-controls.md#v0380)
+- 修复照片竖拍时红色低电量图标错位、遮挡 ISO 栏的问题。已在 Z 7 II 实机验证。 [后屏竖拍界面](docs/portrait-ui.md#v0380)
+- Fixed the red low-battery warning overlapping the ISO display in portrait photo live view. Verified on a Z 7 II. [Portrait display](docs/portrait-ui.md#v0380)
+- 修复从 U1、U2、U3 返回普通档时，U 档的释放模式覆盖原设置的问题。AUTO、P、S、A、M 之间切换仍沿用机身行为。已在 Z 7 II 实机验证。 [释放模式](docs/user-settings.md#v0380)
+- Fixed release mode carrying over from U1, U2, or U3 when returning to a regular mode. Switching between AUTO, P, S, A, and M still follows the camera’s native behavior. Verified on a Z 7 II. [Release mode](docs/user-settings.md#v0380)
 
 ## v0.37.0
 

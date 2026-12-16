@@ -406,10 +406,17 @@ static u32 portrait_text(volatile u32 *message,enum page page,u32 orientation)
         (hint || dial || adjust || toast || tracking_hint) && message[4]==Z72_GRAPHICS_FAMILY+0x34);
 }
 
-static u32 focus_color(u32 color)
+static u32 focus_marker(u32 color,struct z72_lcd_box box)
 {
     u32 r=color>>24, g=(color>>16)&255u, b=(color>>8)&255u;
-    return (r>=0xc0u && g<0x80u && b<0x60u) || (r<0x40u && g>=0xc0u && b<0x40u);
+    if (r>=0xc0u && g<0x80u && b<0x60u) {
+        /* The red low-battery glyph shares the AF colour. Its foreground
+         * and outline occupy the same 60x32 native LCD slot (0xb2bb22e8). */
+        if (box.x>=2 && box.x+box.w<=62 && box.y>=396 && box.y+box.h<=428 &&
+            box.w>32 && box.h>0) return 0;
+        return 1;
+    }
+    return r<0x40u && g>=0xc0u && b<0x40u;
 }
 
 static u32 consume_draw(volatile u32 *message)
@@ -543,8 +550,8 @@ u32 portrait_draw(volatile u32 *message)
         }
         stock=(struct z72_lcd_box){x,LCD_H-y-h,w,h};
     }
-    if (!toast && live_page(page) && ((image && command!=0x1c && focus_color(source[8])) ||
-        (command==0x13 && focus_color(source[4]))) && !movie_meter_segment(stock)) return 0;
+    if (!toast && live_page(page) && ((image && command!=0x1c && focus_marker(source[8],stock)) ||
+        (command==0x13 && focus_marker(source[4],stock))) && !movie_meter_segment(stock)) return 0;
     struct z72_lcd_box meter;
     if (!toast && page==LIVE && !image && movie_meter_label(stock,&meter,layout)) return 0;
 

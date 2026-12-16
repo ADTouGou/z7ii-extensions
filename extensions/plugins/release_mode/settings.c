@@ -65,7 +65,8 @@ static int restore(const u32 *words,u32 count)
 
 static const u32 defaults[]={UNSAVED};
 static const struct extension_settings_profile profiles[]={
-    {.file=&settings,.defaults=defaults,.count=1,.restore=restore,.snapshot=snapshot},
+    {.file=&settings,.defaults=defaults,.count=1,.restore=restore,.snapshot=snapshot,
+     .user_slot_selection_mask=~0u}, /* Unsaved U slots leave the native mode alone. */
     {0},
 };
 

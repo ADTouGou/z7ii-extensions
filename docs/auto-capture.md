@@ -107,3 +107,12 @@ Tested on a Z 7II with C 1.70 over five builds: subject size, motion direction a
 With the v0.37.0 combined module on a Z 7 II, Auto capture started AF-C without a button press. The shutter also fired with **If not in focus** set to **Fire anyway**.
 
 ![自动拍摄开启时的鸟类取景，i 按钮上方显示「A」状态图标 / Bird in live view with Auto capture enabled and the A status icon above i](images/auto-capture-z72s0036.png)
+
+## 版本更新 / Version history
+
+### v0.37.0
+
+- 照片拍摄菜单新增「自动拍摄」。相机可根据主体大小或运动方向和速度自动对焦并连拍。启用后，取景画面显示「A」图标。
+- Added Auto capture to the Photo Shooting Menu. The camera can focus and shoot bursts based on subject size or the direction and speed of motion. An A icon appears in live view when Auto capture is enabled.
+- 半按或全按快门、按住 AF-ON 时，自动拍摄暂停，优先响应手动操作。
+- Auto capture pauses while you press the shutter-release button halfway or all the way down or hold AF-ON.

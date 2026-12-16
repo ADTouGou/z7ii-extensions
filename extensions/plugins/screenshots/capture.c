@@ -141,7 +141,8 @@ void screenshots_input(u32 packet)
     u32 bits=screenshots_buttons();
     for (;bits;bits&=bits-1) {
         u32 button=__builtin_ctz(bits);
-        if (z72_f2_pressed(packet,button) && screenshots_button_active(button)) break;
+        if (z72_f2_pressed(packet,button) && screenshots_button_active(button) &&
+            (button<Z72_F2_UP_BUTTON || z72_f2_photo_context())) break;
     }
     if (!bits || (capture_guard()&(1u|2u|16u)) || exposure_active()) return;
     if (__atomic_load_n(&worker_state,__ATOMIC_ACQUIRE)==WORKER_NOT_STARTED) screenshots_update();

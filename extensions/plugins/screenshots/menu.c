@@ -13,7 +13,10 @@ typedef z72_u32 u32;
 #define CALL(a,r,...) ((r (*)(__VA_ARGS__))(a))
 #define BYTE Z72_DISPLAY_BYTE
 #define WORD Z72_DISPLAY_WORD
-enum { SHOT_BUTTONS=(1u<<Z72_F2_NATIVE_BUTTONS)-1u };
+enum {
+    SHOT_BUTTONS=((1u<<Z72_F2_NATIVE_BUTTONS)-1u) |
+        (((1u<<Z72_F2_NAV_BUTTONS)-1u)<<Z72_F2_UP_BUTTON)
+};
 enum { TITLE=0, SAVED=SHOT_SAVED, NO_FRAME=SHOT_NO_FRAME, FAILED=SHOT_FAILED,
        JPEG_UNCONFIRMED=SHOT_JPEG_UNCONFIRMED, BMP_FAILED=SHOT_BMP_FAILED, LABEL_COUNT };
 enum { FORMAT_TITLE, FORMAT_JPEG, FORMAT_BMP, FORMAT_SAVE, FORMAT_LABEL_COUNT };
@@ -47,12 +50,12 @@ static void restore(void)
 
 static u32 target(u32 button)
 {
-    return button<Z72_F2_NATIVE_BUTTONS && (screenshots_buttons()&(1u<<button));
+    return button<Z72_F2_BUTTONS && (screenshots_buttons()&(1u<<button));
 }
 
 static int save(u32 button,u32 assigned)
 {
-    if (button>=Z72_F2_NATIVE_BUTTONS) return 0;
+    if (button>=Z72_F2_BUTTONS || !(SHOT_BUTTONS&(1u<<button))) return 0;
     u32 bit=1u<<button,prior=screenshots_buttons();
     u32 value=assigned ? prior|bit : prior&~bit;
     if (value==prior) return 1;

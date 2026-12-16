@@ -19,6 +19,10 @@ Filtering applies to both full-frame playback and the thumbnail grid. In full-fr
 
 筛选同时应用于全屏播放和缩略图列表。全屏右上角显示当前影像在筛选结果中的位置和结果总数。将「筛选的播放」设为「关闭」即可恢复普通播放，已选条件会保留。筛选开关默认关闭，开关和条件一起保存在加载模块的卡上的 `EXTENSIONS/FILTRDEV.CFG` 中。
 
+While filtering is on, matching photos appear individually, including shots from a burst whose first photo does not match. Turn filtering off to resume [burst playback](burst-playback.md#english).
+
+开启筛选后，符合条件的照片会逐张显示，即使某组首张不符合条件，也能看到组内其他符合条件的照片。关闭筛选后恢复[连拍分组回放](burst-playback.md)。
+
 ## Playback Menu / 播放菜单
 
 | 简体中文                                                                | English                                                                                                  |

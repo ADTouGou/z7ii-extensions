@@ -20,7 +20,7 @@
 
 从 v0.37.0 起，可随 U 档保存单张、低速连拍 L、高速连拍 H、高速连拍（延长）和自拍。用机身释放模式按钮选好模式，再用「设定菜单 → 保存用户设定」保存到目标 U 档。在 U 档临时切换释放模式后，需再次确认保存才会更新该档。
 
-释放模式使用该档目录中的 `RELEASE.CFG`，例如模块加载卡上的 `EXTENSIONS/U2/RELEASE.CFG`。普通档和缺少该文件的 U 档沿用机身当时的释放模式。自拍使用机身当前的延时和拍摄张数。此功能已通过 Z 7 II 实机验证。
+释放模式使用该档目录中的 `RELEASE.CFG`，例如模块加载卡上的 `EXTENSIONS/U2/RELEASE.CFG`。AUTO、P、S、A、M 之间切换以及在普通档开机时，模块不设置释放模式。从普通档进入 U 档时，模块将当前释放模式记入顶层设置目录的 `RELEASE.CFG`。U 档之间切换不会改写这份记录。返回任一普通档时恢复进入 U 档前的释放模式。没有记录的 U 档沿用机身当前值。自拍使用机身当前的延时和拍摄张数。
 
 ## English
 
@@ -44,9 +44,14 @@ Pre-capture and pixel shift wait for the current capture to finish. RAW video, m
 
 Starting with v0.37.0, U1, U2, and U3 can each store Single frame, Continuous L, Continuous H, Continuous H (extended), or Self-timer. Select a release mode with the camera’s release-mode button, then save it to the desired slot with **Setup Menu → Save user settings**. To keep a release mode you selected while in a U mode, confirm **Save user settings** again.
 
-The slot stores its release mode on the module card in a file such as `EXTENSIONS/U2/RELEASE.CFG`. Regular modes and U slots without this file use the camera’s current release mode. Self-timer uses the camera’s current delay and shot count. Verified on a Z 7 II.
+The slot stores its release mode on the module card in a file such as `EXTENSIONS/U2/RELEASE.CFG`. The module leaves release mode alone at startup in AUTO, P, S, A, or M and when switching between these modes. Entering a U slot from a regular mode saves the current release mode in the top-level settings folder as `RELEASE.CFG`. Switching between U slots preserves that record. Returning to any regular mode restores the release mode in use before entering U. A U slot without a record keeps the current camera setting. Self-timer uses the camera’s current delay and shot count.
 
 ## 版本更新 / Version history
+
+### v0.38.0
+
+- 修复从 U 档返回普通档时释放模式被覆盖的问题。例如，M 档设为单张，切到已保存高速连拍的 U3，再回到 M 档时会恢复单张。普通档之间切换沿用机身行为。已通过 Z 7 II 实机验证。
+- Fixed release mode carrying over from a U slot to a regular mode. For example, if M uses single frame and U3 uses Continuous H, returning to M restores single frame. Switching between regular modes still follows the camera’s native behavior. Verified on a Z 7 II.
 
 ### v0.37.0
 

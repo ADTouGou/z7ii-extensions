@@ -56,6 +56,11 @@ The movie portrait layout, including the audio meters, WIDE indicator, and track
 
 ## 版本更新 / Version history
 
+### v0.38.0
+
+- 照片竖拍时，红色低电量图标现在与后屏左下角的电池轮廓对齐，不再遮挡 ISO 栏。已在 Z 7 II 实机验证。
+- In portrait photo live view, the red low-battery warning now aligns with the battery outline at the lower left of the rear screen and leaves the ISO display clear. Verified on a Z 7 II.
+
 ### v0.32.0
 
 - 修复照片 i 菜单 AF 区域选择页在竖拍时无法左右移动的问题。实机已确认两种竖持姿势下均可左右移动选中框，并按 OK 确认。

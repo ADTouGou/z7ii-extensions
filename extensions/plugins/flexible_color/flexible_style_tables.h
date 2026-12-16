@@ -48,8 +48,12 @@ struct z72_style_transaction {
 
 static inline int z72_style_ram(uintptr_t address, size_t size)
 {
-    return !(address & 3u) && address >= 0xb0000000u &&
-           address < 0xc0000000u && size <= 0xc0000000u - address;
+#ifdef Z72_STYLE_ON_SLAVE
+    const uintptr_t start=0xc1000000u,end=0xc8200000u;
+#else
+    const uintptr_t start=0xb0000000u,end=0xc0000000u;
+#endif
+    return !(address & 3u) && address >= start && address < end && size <= end-address;
 }
 
 static inline void z72_style_copy(void *destination, const void *source, size_t size)
@@ -117,10 +121,11 @@ static inline uint16_t z72_style_rgb(const uint16_t curve[129], uint16_t value)
 
 static inline int32_t z72_style_delta(const struct z72_style_state *state,
                                       const struct z72_style_fixed *style,
-                                      unsigned slot, unsigned node)
+                                      unsigned slot, unsigned node, int limit_paired)
 {
     int32_t delta = style->cpxs_delta[slot >> 1][node];
-#ifdef Z72_STYLE_LIMIT_PAIRED_DELTA
+    if (!limit_paired)
+        return delta;
     /* Use the common safe interval so both bank updates stay equal. */
     int32_t a = state->cpxs[slot & ~1u][node];
     int32_t b = state->cpxs[slot | 1u][node];
@@ -128,10 +133,6 @@ static inline int32_t z72_style_delta(const struct z72_style_state *state,
         return 0; /* The existing range check rejects this original pair. */
     int32_t low = -512 - (a < b ? a : b), high = 511 - (a > b ? a : b);
     return delta < low ? low : delta > high ? high : delta;
-#else
-    (void)state;
-    return delta;
-#endif
 }
 
 /* Prepare without changing authoritative state. Return -1 for invalid native
@@ -140,11 +141,12 @@ static inline int32_t z72_style_delta(const struct z72_style_state *state,
  * returned success. Its preflight failure must leave authoritative state alone.
  * No external payload pointer survives this synchronous transaction.
  */
-static inline int z72_style_prepare(const struct z72_style_state *state,
-                                     struct z72_style_transaction *transaction,
-                                     const uint32_t *root,
-                                     const struct z72_style_fixed *style,
-                                     unsigned enabled, enum z72_style_chroma_mode chroma_mode)
+static inline int z72_style_prepare_with_limit(const struct z72_style_state *state,
+                                                struct z72_style_transaction *transaction,
+                                                const uint32_t *root,
+                                                const struct z72_style_fixed *style,
+                                                unsigned enabled, enum z72_style_chroma_mode chroma_mode,
+                                                int limit_paired)
 {
     if (!state || !transaction || !z72_style_ram((uintptr_t)root, 53u * 4u))
         return -1;
@@ -233,7 +235,7 @@ static inline int z72_style_prepare(const struct z72_style_state *state,
             }
         for (unsigned i = clear_cpxs; i < 12; ++i)
             for (unsigned node = 0; node < 32; ++node) {
-                int32_t value = (int32_t)next->cpxs[i][node] + z72_style_delta(next, style, i, node);
+                int32_t value = (int32_t)next->cpxs[i][node] + z72_style_delta(next, style, i, node, limit_paired);
                 /* Restore/defer outside the supported coefficient range. */
                 if (value < -512 || value > 511)
                     ready = 0;
@@ -255,7 +257,7 @@ static inline int z72_style_prepare(const struct z72_style_state *state,
         for (unsigned i = 0; i < 12; ++i) {
             for (unsigned node = 0; node < 32; ++node)
                 transaction->cpxs[i][node] = i < clear_cpxs ? 0 : (int16_t)(
-                    (int32_t)next->cpxs[i][node] + z72_style_delta(next, style, i, node));
+                    (int32_t)next->cpxs[i][node] + z72_style_delta(next, style, i, node, limit_paired));
             transaction->cpxs_pointers[i] = (uint32_t)(uintptr_t)transaction->cpxs[i];
         }
         transaction->root[25] = (uint32_t)(uintptr_t)transaction->rgb_pointers;
@@ -290,6 +292,20 @@ static inline int z72_style_prepare(const struct z72_style_state *state,
     transaction->restored = !!(next->rgb_modified | next->cpxs_modified);
     next->rgb_modified = next->cpxs_modified = 0;
     return transaction->restored ? 1 : 0;
+}
+
+static inline int z72_style_prepare(const struct z72_style_state *state,
+                                     struct z72_style_transaction *transaction,
+                                     const uint32_t *root,
+                                     const struct z72_style_fixed *style,
+                                     unsigned enabled, enum z72_style_chroma_mode chroma_mode)
+{
+#ifdef Z72_STYLE_LIMIT_PAIRED_DELTA
+    const int limit_paired = 1;
+#else
+    const int limit_paired = 0;
+#endif
+    return z72_style_prepare_with_limit(state,transaction,root,style,enabled,chroma_mode,limit_paired);
 }
 
 static inline void z72_style_commit(struct z72_style_state *state,

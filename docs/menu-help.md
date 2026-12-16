@@ -47,3 +47,12 @@ Menu rows show the current pre-capture time, pixel-shift shot count and interval
 The module reuses the camera’s pictures where available. If a composed picture is unavailable, the value falls back to short text.
 
 Traditional Chinese help display and scrolling, as well as switching AF areas from the live-view i menu, were verified on a Z 7 II running C 1.70 with the R2 test build.
+
+## 版本更新 / Version history
+
+### v0.36.0
+
+- 陷阱对焦、预拍摄、像素变化拍摄、构图辅助和星光视图新增机内帮助。按 `?` 可查看说明，支持简体中文、繁体中文和英文。
+- Press `?` to view on-camera help for Trap focus, Pre-capture, Pixel shift shooting, Composition reference, and Starlight view in Simplified Chinese, Traditional Chinese, or English.
+- 预拍摄、陷阱对焦和像素变化拍摄等菜单的右侧数值改用原厂样式的图片。图片不可用时显示简短文字。
+- Menu values for Pre-capture, Trap focus, Pixel shift shooting, and other settings now use Nikon-style images. Short text appears when an image is unavailable.

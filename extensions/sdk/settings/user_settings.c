@@ -87,6 +87,8 @@ static void apply_slot(u32 slot,int refresh)
 {
     for (u32 i=0;i<profile_count;++i) {
         struct profile_state *state=&profiles[i];
+        /* A regular-mode boot must leave the native setting alone. */
+        if (!refresh && !slot && state->profile->snapshot) continue;
         const struct record *record=&state->saved[slot];
         int inherited=!record->count;
         if (inherited) record=&state->saved[0];
@@ -113,7 +115,22 @@ static u32 read_slot(void)
 static void update_slot(void)
 {
     u32 slot=read_slot();
-    if (slot!=current_slot) apply_slot(slot,1);
+    if (slot==current_slot) return;
+    /* All regular dial positions share slot zero. Capture the return value
+     * before the first U restore, never during U-to-U changes. */
+    if (!current_slot && !z72_photo_capture_owned(0)) {
+        for (u32 i=0;i<profile_count;++i) {
+            struct profile_state *state=&profiles[i];
+            const struct extension_settings_profile *profile=state->profile;
+            if (!profile->snapshot || state->pending) continue;
+            struct record *normal=&state->saved[0];
+            u32 words[Z72_SETTINGS_RECORD_WORDS];
+            if (!profile->snapshot(words,profile->count) || same_record(normal,words,profile->count)) continue;
+            copy_record(normal,words,profile->count);
+            extension_settings_write_slot(profile->file,words,profile->count,profile->valid,0);
+        }
+    }
+    apply_slot(slot,1);
 }
 
 static void restore_pending(void)

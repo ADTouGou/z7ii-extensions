@@ -74,10 +74,14 @@ FEATURES = {
     "z72_open_gate_playback": ("movie_open_gate/playback.c",),
     "z72_movie_bitrate": ("movie_bitrate/bitrate.c", "movie_bitrate/settings.c"),
     "z72_inverted_playback": ("inverted_playback/rotation.c", "inverted_playback/menu.c", "inverted_playback/draw.c"),
+    "z72_burst_playback": ("burst_playback/burst.c",),
     "z72_filtered_playback": ("filtered_playback/catalog.c", "filtered_playback/menu.c", "filtered_playback/settings.c"),
     "z72_portrait_display": ("portrait_display/layout.c", "portrait_display/draw.c",
                              "portrait_display/input.c", "portrait_display/menu.c"),
-    "z72_flexible_color": ("flexible_color/catalog.c", "flexible_color/menu.c", "flexible_color/render.c"),
+    "z72_flexible_color": (
+        "flexible_color/catalog.c", "flexible_color/menu.c", "flexible_color/render.c", "live_lut/isp_peer.c",
+        "live_lut/full_master.c",
+    ),
     "z72_starlight_view": ("starlight_view/boost.c", "starlight_view/menu.c"),
     "z72_pixel_merge": ("pixel_merge/job.c", "pixel_merge/gallery.c", "pixel_merge/menu.c", "pixel_merge/output.c"),
     "z72_release_mode": ("release_mode/settings.c",),
@@ -217,8 +221,12 @@ def build_slave(*, defines=("Z72_BIRD_S4",)):
         registry.write_text('#include "subject_af_peer.h"\n' + declarations +
                             "z72_subject_af_infer *const z72_subject_af_slave_models[Z72_SUBJECT_AF_MODEL_COUNT]={\n" +
                             entries + "};\n", encoding="ascii")
+        isp_sources = ()
+        if "z72_flexible_color" in FEATURES:
+            isp_sources = (plugins / "live_lut/direct_isp_slave.c", plugins / "live_lut/still_jpeg.c")
+            defines = (*defines, "Z72_ISP_SLAVE_SERVICE")
         return module.build(SDK / "core/subject_af_slave.c", *(plugins / path for _, path, _ in SLAVE_MODELS),
-                            registry, slave=True, sdk_dir=SDK, include_dirs=(SDK / "core",),
+                            registry, *isp_sources, slave=True, sdk_dir=SDK, include_dirs=(SDK / "core",),
                             defines=("Z72_SUBJECT_AF_SLAVE", *defines))
 
 
