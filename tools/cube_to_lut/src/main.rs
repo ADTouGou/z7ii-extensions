@@ -3,7 +3,7 @@ mod fit;
 use native_windows_gui as nwg;
 use std::{io::Write, path::Path};
 
-fn export(source: &str, destination: &str, percent: &str) -> Result<String, String> {
+fn export(source: &str, destination: &str) -> Result<String, String> {
     let input = Path::new(source.trim());
     let output = Path::new(destination.trim()).with_extension("LUT");
     let stem = output.file_stem().and_then(|s| s.to_str()).unwrap_or("");
@@ -15,14 +15,8 @@ fn export(source: &str, destination: &str, percent: &str) -> Result<String, Stri
     {
         return Err("输出名称请用 1–19 个英文字母、数字、空格、短横线或下划线".into());
     }
-    let strength = percent
-        .trim()
-        .parse::<u8>()
-        .ok()
-        .filter(|v| *v <= 100)
-        .ok_or("强度请输入 0–100 的整数")?;
     let text = std::fs::read_to_string(input).map_err(|e| format!("读取 .cube 失败，{e}"))?;
-    let (preview, table) = fit::convert(&text, strength as f64 / 100.)?;
+    let (preview, table) = fit::convert(&text)?;
     let dir = output
         .parent()
         .filter(|p| !p.as_os_str().is_empty())
@@ -42,8 +36,15 @@ fn export(source: &str, destination: &str, percent: &str) -> Result<String, Stri
         std::fs::remove_file(&companion).map_err(|e| format!("{error}。清理 Y3D 失败，{e}"))?;
         return Err(error);
     }
+    let note = if &table[..4] == b"Y3D4" {
+        "Y3D4 未压缩表为 48 MiB，需要 v0.39.0 或更新的配套主、副模块。"
+    } else if &table[..4] == b"Y3D3" {
+        "Y3D3 需要 v0.39.0 或更新的配套主、副模块。"
+    } else {
+        "Y3D2 格式。"
+    };
     Ok(format!(
-        "已导出 {stem}.LUT 和 {stem}.Y3D。请一起放入模块卡根目录的 LUT 文件夹并重启。"
+        "已导出 {stem}.LUT 和 {stem}.Y3D。{note}请一起放入模块卡根目录的 LUT 文件夹并重启。"
     ))
 }
 
@@ -61,7 +62,7 @@ fn run() -> Result<(), nwg::NwgError> {
     for (text, y) in [
         ("输入   ·   SDR 3D Cube", 16),
         ("输出   ·   .LUT + .Y3D", 90),
-        ("强度 (%)", 180),
+        ("原始配方 · 固定 100% 强度", 180),
     ] {
         let mut label = nwg::Label::default();
         nwg::Label::builder()
@@ -84,7 +85,6 @@ fn run() -> Result<(), nwg::NwgError> {
     };
     let source = field(20, 44, 425, "")?;
     let output = field(20, 118, 425, "")?;
-    let strength = field(98, 176, 65, "100")?;
     let button = |x, y, w, text: &str| -> Result<nwg::Button, nwg::NwgError> {
         let mut control = nwg::Button::default();
         nwg::Button::builder()
@@ -103,7 +103,7 @@ fn run() -> Result<(), nwg::NwgError> {
         .parent(&window)
         .position((20, 228))
         .size((540, 76))
-        .text("照片 3D LUT · 标准预览 + 256³ JPEG。同名文件需一起复制。")
+        .text("照片 3D LUT · 中性基底预览 + 256³ JPEG。同名文件需一起复制。")
         .build(&mut status)?;
     let mut load = nwg::FileDialog::default();
     nwg::FileDialog::builder()
@@ -126,8 +126,19 @@ fn run() -> Result<(), nwg::NwgError> {
             if let Ok(path) = load.get_selected_item() {
                 let path = Path::new(&path);
                 source.set_text(&path.to_string_lossy());
-                output.set_text(&path.with_extension("LUT").to_string_lossy());
-                status.set_text("确认输出路径和强度后点击生成。已有文件会保留。");
+                let stem = path.file_stem().unwrap_or_default().to_string_lossy();
+                let short: String = stem
+                    .chars()
+                    .filter(|c| c.is_ascii_alphanumeric() || " -_".contains(*c))
+                    .take(19)
+                    .collect();
+                let name = if short.trim().is_empty() {
+                    "COLOR"
+                } else {
+                    short.trim()
+                };
+                output.set_text(&path.with_file_name(format!("{name}.LUT")).to_string_lossy());
+                status.set_text("确认输出名称后点击生成。已有文件会保留。");
             }
         } else if handle == folder && directory.run(Some(&window)) {
             if let Ok(dir) = directory.get_selected_item() {
@@ -138,7 +149,7 @@ fn run() -> Result<(), nwg::NwgError> {
                 output.set_text(&Path::new(&dir).join(name).to_string_lossy());
             }
         } else if handle == save {
-            let message = export(&source.text(), &output.text(), &strength.text())
+            let message = export(&source.text(), &output.text())
                 .unwrap_or_else(|error| format!("转换失败，{error}"));
             status.set_text(&message);
         }

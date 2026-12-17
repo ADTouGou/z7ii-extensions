@@ -49,7 +49,7 @@ int z72_isp_peer_set(const struct z72_style_fixed *style,enum z72_style_chroma_m
     uint32_t enabled=style!=0, limit=limit_paired!=0;
     if (enabled==last.enabled && (!enabled ||
         (last.chroma==(uint32_t)chroma && last.limit_paired==limit && same_style(&last.style,style)))) return 1;
-    if (style && ((uint32_t)chroma>Z72_STYLE_CHROMA_LUMA_ONLY || !z72_style_valid(style))) return 0;
+    if (style && ((uint32_t)chroma>Z72_STYLE_LUT_BASE || !z72_style_valid(style))) return 0;
 
     uint32_t next=generation+1u;
     if (!next) next=2u; /* Zero is the initial OFF generation. */

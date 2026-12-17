@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: MIT */
 #include "features.h"
+#include "menu_font.h"
 #include "diagnostics.h"
 #include "flexible.h"
 #include "i_menu.h"
@@ -1184,11 +1185,12 @@ static u32 lut_label;
 
 static const unsigned short *lut_text(u32 language,u32 offset)
 {
-    (void)offset;
-    static const unsigned short *const text[]={
-        u"Applying 3D LUT...",u"正在应用 3D LUT...",u"正在套用 3D LUT..."
+    static const unsigned short *const text[][3]={
+        {u"Applying 3D LUT...",u"正在应用 3D LUT...",u"正在套用 3D LUT..."},
+        {u"Loading Y3D4...",u"正在加载 Y3D4...",u"正在載入 Y3D4..."},
+        {u"Y3D4 load failed",u"未能加载 Y3D4",u"未能載入 Y3D4"}
     };
-    return text[language];
+    return text[offset][language];
 }
 
 static void bind_lut_text(u32 first,u32 icon)
@@ -1197,7 +1199,33 @@ static void bind_lut_text(u32 first,u32 icon)
     lut_label=first;
 }
 
-static const struct z72_menu_resources lut_resources={.labels=1,.label=lut_text,.bind=bind_lut_text};
+/* C 1.70 Chinese message faces omit uppercase Y. Use the Latin
+ * outline for Y and keep the supplemental face local to these labels. */
+static const struct z72_menu_glyph lut_glyphs[]={
+    {0x0000,207,0x109f3a34u},
+    {0x0020,14,0x109f3b03u}, /* space */
+    {0x002e,36,0x109f3eb1u}, /* . */
+    {0x0033,172,0x109f4055u}, /* 3 */
+    {0x0034,80,0x109f4101u}, /* 4 */
+    {0x0044,108,0x109f470bu}, /* D */
+    {0x0059,60,0x10b72daeu}, /* Y */
+    {0x5165,151,0x10a17aa8u}, /* 入 */
+    {0x52a0,241,0x1098c752u}, /* 加 */
+    {0x5728,191,0x10a285c0u}, /* 在 */
+    {0x672a,237,0x1098da3au}, /* 未 */
+    {0x6b63,104,0x10a29f75u}, /* 正 */
+    {0x80fd,459,0x10a12eecu}, /* 能 */
+    {0x8f09,537,0x109b629du}, /* 載 */
+    {0x8f7d,468,0x10a2830cu}, /* 载 */
+};
+static const unsigned short lut_font_labels[]={1,2};
+static const struct z72_menu_font lut_font={
+    lut_glyphs,sizeof(lut_glyphs)/sizeof(*lut_glyphs),
+    lut_font_labels,sizeof(lut_font_labels)/sizeof(*lut_font_labels)
+};
+static const struct z72_menu_resources lut_resources={
+    .labels=3,.label=lut_text,.bind=bind_lut_text,.menu_font=&lut_font
+};
 
 /* Same non-modal display service as screenshots. Only the GUI task may
  * post or dismiss a panel. A native warning always takes precedence. */
@@ -1206,24 +1234,31 @@ static void cloud_after_live(void)
     static u32 panel[8],posted;
     cloud_restore_selection();
     if(!lut_label || z72_photo_powering_off()) return;
-    int grading=full_grading();
+    static u32 last_error;
+    u32 status=full_raw_status();
+    u32 now=FN(0x1062e59du,u32,void)();
+    if(status!=2) last_error=0;
+    int grading=full_grading() || status==1 || (status==2 && (!last_error || now-last_error<2000));
     if(!grading && !posted) return;
     u32 menu=CLOUD_BYTE(0xb1824f0cu),playback=CLOUD_BYTE(0xb1828174u);
     int show=grading && cloud_photo_mode() && !(menu>=1 && menu<=3) &&
              !(playback>=1 && playback<=3) && !cloud_picker_is_active();
     int visible=FN(0x10712c25u,u32,void)()!=0;
     if(posted) {
-        int own=visible && FN(0x1071259fu,u32,void)()==lut_label;
+        int own=visible && FN(0x1071259fu,u32,void)()==posted;
         if(own) {
-            if(!show) FN(0x107125a5u,void,void)();
-        } else if(!grading) posted=0;
+            if(!show || posted!=lut_label+status) {
+                FN(0x107125a5u,void,void)();
+                posted=0;
+            }
+        } else posted=0;
         return;
     }
     if(!show || visible || FN(0x106355a1u,u32,void)()) return;
     for(u32 i=0;i<8;++i) panel[i]=WORD(0x1094104cu+4*i);
-    panel[0]=lut_label;
-    posted=1;
-    FN(0x10711badu,void,u32,u32,const void *,u32,u32)(1,lut_label,panel,1,0);
+    if(status==2 && !last_error) last_error=now;
+    panel[0]=posted=lut_label+status;
+    FN(0x10711badu,void,u32,u32,const void *,u32,u32)(1,posted,panel,1,0);
 }
 
 static void cloud_diagnostics(struct z72_diagnostic_log *log)

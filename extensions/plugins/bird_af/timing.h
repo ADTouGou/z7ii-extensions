@@ -59,6 +59,16 @@ static void bird_collect_timing(struct z72_diagnostic_log *log)
     z72_diagnostics_u32(log,"slave_rows",LOAD(peer_work.rows));
     z72_diagnostics_u32(log,"slave_assist_rows",LOAD(peer_work.assisted));
     z72_diagnostics_u32(log,"applied",LOAD(eye_applied));
+    z72_diagnostics_u32(log,"accept_direct",LOAD(eye_gate.direct));
+    z72_diagnostics_u32(log,"accept_confirmed",LOAD(eye_gate.confirmed));
+    z72_diagnostics_u32(log,"reject_roi",LOAD(eye_gate.roi));
+    z72_diagnostics_u32(log,"reject_move",LOAD(eye_gate.move));
+    z72_diagnostics_u32(log,"reject_score",LOAD(eye_gate.score));
+    z72_diagnostics_u32(log,"reject_first",LOAD(eye_gate.first));
+    z72_diagnostics_u32(log,"reject_gap",LOAD(eye_gate.gap));
+    z72_diagnostics_u32(log,"reject_parent",LOAD(eye_gate.parent));
+    z72_diagnostics_u32(log,"reject_shift",LOAD(eye_gate.shift));
+    z72_diagnostics_u32(log,"reject_weak",LOAD(eye_gate.weak));
     z72_diagnostics_u32(log,"joint_hits",LOAD(joint_hits));
     z72_diagnostics_u32(log,"peer_timeouts",LOAD(peer_timeouts));
 #define DURATION(prefix,value) do { \

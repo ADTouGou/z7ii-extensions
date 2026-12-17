@@ -7,4 +7,5 @@
 int burst_snapshot(int allow);
 int burst_browsing(z72_u32 mode);
 int burst_visible(z72_u32 id);
+z72_u32 burst_next_hidden(z72_u32 directory, z72_u32 *cursor);
 #endif

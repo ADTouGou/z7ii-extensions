@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: MIT */
 #include "full_master.h"
+#include "photo_capture_state.h"
 #include "full_copy.h"
 #include "card_read.h"
 #include "../flexible_color/flexible.h"
@@ -7,39 +8,355 @@
 #include "extension_settings.h"
 #include "host_version.h"
 #include "full_pixels.h"
+#include "direct64.h"
 #include "slave_peer.h"
 #include "subject_af.h"
+#include "full_domain0.h"
+#include "full_unpack.h"
 
 static struct lut_peer *remote;
-static void *owner,*pending;
-static u32 *table,*candidate;
+/* One full-capacity master allocation for the life of the module.
+ * The idle slave retains the last committed payload until settings save. */
+static u32 *table,*remote_table;
+static u32 candidate_bytes;
 static u32 enabled,worker_mask,loaded,requested,changing,selected;
 
 static struct z72_subject_af_task workers[2];
 static _Alignas(64) unsigned char tiles[2][2*FULL_ROWS*FULL_WIDTH];
 
-static void assist(unsigned index)
+static u32 servicing,master_shot,heartbeat_ms;
+static void assist0(void *unused);
+static void assist1(void *unused);
+
+static void start_workers(void)
+{
+    if(!(worker_mask&2) && z72_subject_af_start_task(&workers[1],2,assist1)) worker_mask|=2;
+    if(!(worker_mask&1) && z72_subject_af_start_task(&workers[0],1,assist0)) worker_mask|=1;
+}
+
+/* The menu owns the initial transaction. Worker zero can reload the
+ * committed file after returning from another mode. Both use service_gate. */
+struct raw_source {
+    char path[7+CLOUD_FILENAME];
+    u32 seed,checksum;
+};
+static struct raw_source raw_saved,raw_candidate;
+static u32 service_gate,stream_id,preparing,raw_error;
+static u32 *stream_file;
+static unsigned char *stream_buffer;
+enum { STREAM_STRIDE=RAW_CHUNK+256, STREAM_COPY_FAILED=RAW_CHUNKS+1 };
+/* One outstanding job. A nonzero block number owns its input until the
+ * transfer worker publishes a result. The caller owns card I/O and hash. */
+static u32 stream_copy_job;
+
+static void stream_stop(void)
+{
+    if(!remote->stream.ticket) return;
+    remote->stream.ticket=0;
+    z72_slave_peer_clean(&remote->stream,sizeof(remote->stream));
+}
+
+static int stream_keep(void)
+{
+    return !z72_photo_powering_off() && (preparing || __atomic_load_n(&enabled,__ATOMIC_ACQUIRE));
+}
+
+static int stream_wait(u32 count,int ready)
+{
+    for(u32 i=0;i<3000 && stream_keep();++i) {
+        z72_slave_peer_invalidate(&remote->ack,sizeof(remote->ack));
+        if(remote->ack.ticket==stream_id) {
+            if(remote->ack.ready>=2) return 0;
+            if(remote->ack.received>=count && (!ready || remote->ack.ready==1)) return 1;
+        }
+        FN(0x103dc539u,void,u32)(1);
+    }
+    return 0;
+}
+
+static unsigned char *stream_input(u32 i)
+{
+    return stream_buffer+(i&1u)*STREAM_STRIDE;
+}
+
+static int stream_read(u32 i)
+{
+    unsigned char *input=stream_input(i);
+    for(u32 offset=0;offset<RAW_CHUNK;offset+=65536) {
+        int last=i+1==RAW_CHUNKS && offset+65536==RAW_CHUNK;
+        if(!stream_keep() || !card_read(stream_file,input+offset,65536+64,65536,last))
+            return 0;
+    }
+    return 1;
+}
+
+static int stream_copy(u32 i)
+{
+    /* When sending i, the peer must have finished reading i-2. */
+    if(!stream_wait(i ? i-1 : 0,0)) return 0;
+    unsigned char *dst=lut_packed_slot(remote,i),*src=stream_input(i);
+    int copied=lut_domain0_copy(dst,src);
+    if(copied==LUT_DMA_UNCONFIRMED) return 0;
+    if(copied==LUT_DMA_CPU) {
+        full_copy_aligned(dst,src,RAW_CHUNK);
+        full_tile_sync(dst,RAW_CHUNK,1);
+    }
+    remote->stream.sent=i+1;
+    z72_slave_peer_clean(&remote->stream,sizeof(remote->stream));
+    return 1;
+}
+
+static int service_stream_copy(void)
+{
+    u32 job=__atomic_load_n(&stream_copy_job,__ATOMIC_ACQUIRE);
+    if(!job || job==STREAM_COPY_FAILED) return 0;
+    int ok=stream_copy(job-1);
+    __atomic_store_n(&stream_copy_job,ok ? 0 : STREAM_COPY_FAILED,__ATOMIC_RELEASE);
+    return 1;
+}
+
+static int raw_expand(u32 *out)
+{
+    u32 hash=remote->stream.seed;
+    int async=worker_mask&2u;
+    if(!stream_read(0)) return 0;
+    for(u32 i=0;i<RAW_CHUNKS;++i) {
+        if(async) __atomic_store_n(&stream_copy_job,i+1,__ATOMIC_RELEASE);
+        else if(!stream_copy(i)) return 0;
+        int ok=i+1==RAW_CHUNKS || stream_read(i+1);
+        if(ok) hash=unpack_raw_main(out+i*(RAW_CHUNK/3),stream_input(i),hash);
+        if(async) {
+            /* Drain on card errors too, before closing the ticket or
+             * letting another load touch either pair of buffers. */
+            u32 job;
+            while((job=__atomic_load_n(&stream_copy_job,__ATOMIC_ACQUIRE)) &&
+                  job!=STREAM_COPY_FAILED)
+                FN(0x103dc539u,void,u32)(1);
+            if(job==STREAM_COPY_FAILED) ok=0;
+            __atomic_store_n(&stream_copy_job,0,__ATOMIC_RELEASE);
+        }
+        if(!ok) return 0;
+    }
+    return hash==remote->stream.checksum && stream_wait(RAW_CHUNKS,1);
+}
+
+static int stream_load(const struct raw_source *source)
+{
+    u32 file[10];
+    _Alignas(64) u32 header[16];
+    if(loan.lease || !lut_dma_drained()) return 0;
+    if(!stream_buffer) {
+        void *buf=Z72_CARD_CALL(0x1034fe31u,void *,u32,u32)(2*STREAM_STRIDE+255u,1u);
+        if(!buf) return 0;
+        stream_buffer=(void *)(((u32)buf+255u)&~255u);
+    }
+    if(!card_open(file,source->path)) return 0;
+    int ok=!file[7] && file[6]==RAW_BYTES+16 && card_read(file,header,64,16,0) &&
+           header[0]==0x34443359u && header[1]==source->checksum &&
+           header[2]==FULL_EDGE && header[3]==RAW_BYTES;
+    if(ok) {
+        if(!++stream_id) ++stream_id;
+        remote->stream.seed=source->seed;
+        remote->stream.checksum=source->checksum;
+        remote->stream.sent=0;
+        remote->stream.ticket=stream_id;
+        remote->heartbeat=stream_id;
+        z72_slave_peer_clean(&remote->heartbeat,4);
+        z72_slave_peer_clean(&remote->stream,sizeof(remote->stream));
+        __atomic_store_n(&stream_file,file,__ATOMIC_RELEASE);
+        direct_begin(0,RAW_BYTES,stream_keep);
+        __atomic_store_n(&stream_file,0,__ATOMIC_RELEASE);
+        ok=direct_state==9;
+    }
+    if(!card_close(file) || !ok) {
+        stream_stop();
+        direct_close();
+        return 0;
+    }
+    return 1;
+}
+
+static int renew_owner(void)
+{
+    u32 now=FN(0x1062e59du,u32,void)();
+    int live=__atomic_load_n(&enabled,__ATOMIC_ACQUIRE) && cloud_photo_mode() &&
+             !z72_photo_powering_off();
+    /* The native UI clock can pause. Keep the liveness signal moving
+     * while the worker continues to run, even with a frozen UI clock. */
+    static u32 polls;
+    if((live && (!remote->heartbeat || now-heartbeat_ms>=50 || ++polls>=16)) ||
+       (!live && remote->heartbeat)) {
+        polls=0;
+        heartbeat_ms=now;
+        u32 next=remote->heartbeat+1u;
+        remote->heartbeat=live ? (next ? next : 1u) : 0;
+        z72_slave_peer_clean(&remote->heartbeat,4);
+    }
+    return live;
+}
+
+/* Worker zero pins the selected generation before starting a build.
+ * Selection changes cancel it outside the color publication lock. */
+static void direct_service(void)
+{
+    static u32 attempted,retry_at;
+    z72_slave_peer_invalidate(&remote->busy,8);
+    u32 request=*(volatile u32 *)&remote->direct_request;
+    if(!renew_owner()) {
+        stream_stop();
+        if(servicing) direct_close();
+        __atomic_store_n(&servicing,0,__ATOMIC_RELEASE);
+        attempted=0;
+        return;
+    }
+    if(remote->control.bytes==RAW_BYTES) {
+        z72_slave_peer_invalidate(&remote->resident,sizeof(remote->resident));
+        if(servicing && remote->resident.held && (!request || request==master_shot || direct_valid())) {
+            if(request) master_shot=request;
+            return;
+        }
+        if(servicing) {
+            stream_stop();
+            direct_close();
+            __atomic_store_n(&servicing,0,__ATOMIC_RELEASE);
+            return;
+        }
+        /* Browsing may temporarily reselect the last committed slot.
+         * Only explicit confirmation or returning to live view needs I/O. */
+        if(cloud_picker_is_active() || request || remote->resident.held || attempted>=4 ||
+           (attempted && (int32_t)(heartbeat_ms-retry_at)<0)) return;
+        __atomic_store_n(&servicing,1,__ATOMIC_RELEASE);
+        if(stream_load(&raw_saved)) {
+            __atomic_store_n(&raw_error,0,__ATOMIC_RELEASE);
+            FN(0x103d5919u,void,u32 *)(cloud_style_mutex);
+            remote->control.ticket=stream_id;
+            z72_slave_peer_clean(&remote->control,sizeof(remote->control));
+            FN(0x103d58fbu,void,u32 *)(cloud_style_mutex);
+            attempted=0;
+        } else {
+            __atomic_store_n(&servicing,0,__ATOMIC_RELEASE);
+            if(!__atomic_load_n(&enabled,__ATOMIC_ACQUIRE) || cloud_picker_is_active()) {
+                attempted=0;
+                return;
+            }
+            retry_at=heartbeat_ms+250*++attempted;
+            if(attempted==4) __atomic_store_n(&raw_error,1,__ATOMIC_RELEASE);
+        }
+        return;
+    }
+    if(servicing) {
+        if(!request || request==master_shot) return;
+        if(direct_valid()) {
+            master_shot=request;
+            return;
+        }
+        direct_close();
+        __atomic_store_n(&servicing,0,__ATOMIC_RELEASE);
+    }
+    if(request || attempted>=4 || (attempted && (int32_t)(heartbeat_ms-retry_at)<0)) return;
+    FN(0x103d5919u,void,u32 *)(cloud_style_mutex);
+    if(enabled && !changing)
+        __atomic_store_n(&servicing,1,__ATOMIC_RELEASE);
+    FN(0x103d58fbu,void,u32 *)(cloud_style_mutex);
+    if(!servicing) return;
+    master_shot=request;
+    direct_begin(table,remote->control.bytes,renew_owner);
+    if(direct_state==9) attempted=0;
+    else {
+        ++attempted;
+        retry_at=FN(0x1062e59du,u32,void)()+250*attempted;
+    }
+    if(direct_state!=9) __atomic_store_n(&servicing,0,__ATOMIC_RELEASE);
+}
+
+/* Each worker owns its lane even when it interrupts a warm-up. A job
+ * arriving before publication uses the existing lossless decoder. */
+static int run_tile(unsigned index)
 {
     struct lut_lane *lane=&remote->lanes[index];
     unsigned char *tile=tiles[index];
-    u32 serial=0;
-    for(;;) {
-        z72_slave_peer_invalidate(&lane->job,sizeof(lane->job));
-        u32 next=*(volatile u32 *)&lane->job.serial;
-        u32 width=lane->job.width;
-        if(next==serial || !width || width>FULL_WIDTH || (width&3u)) {
-            Z72_CARD_CALL(0x103dc539u,void,u32)(__atomic_load_n(&enabled,__ATOMIC_ACQUIRE) ? 3 : 50);
-            continue;
-        }
-        u32 bytes=2*FULL_ROWS*width;
+    z72_slave_peer_invalidate(&lane->job,sizeof(lane->job));
+    u32 next=*(volatile u32 *)&lane->job.serial;
+    u32 width=lane->job.width,rows=lane->job.rows;
+    if(next==lane->completed || !lut_job_valid(width,rows)) return 0;
+    u32 bytes=2*rows*width;
+    u32 pinned=remote->control.bytes==RAW_BYTES ? pin_lookup() : 0;
+    lane->rejected=remote->control.bytes==RAW_BYTES && !pinned;
+    if(!lane->rejected) {
         full_tile_sync(lane->tile,bytes,0);
         full_copy_aligned(tile,lane->tile,bytes);
-        full_strip(tile,width,FULL_ROWS,table);
+        full_strip_pinned(tile,width,rows,table,pinned);
+        unpin_lookup(pinned);
         full_copy_aligned(lane->tile,tile,bytes);
         full_tile_sync(lane->tile,bytes,1);
-        serial=next;
-        lane->completed=serial;
-        z72_slave_peer_clean(&lane->completed,4);
+    }
+    lane->completed=next;
+    z72_slave_peer_clean(&lane->completed,4);
+    return 1;
+}
+
+/* Worker zero owns the lease. The low bits assign disjoint 32 KiB
+ * batches; the high bit pins the mapping while worker one writes. */
+enum { WARM_BATCH=32, WARM_END=65536, WARM_PIN=1u<<17 };
+static u32 warm_next=WARM_END;
+static u32 *warm_out;
+static const u32 *warm_source;
+static unsigned warm_bytes;
+
+static int help_expand(void)
+{
+    u32 first=__atomic_load_n(&warm_next,__ATOMIC_ACQUIRE);
+    if(first>=WARM_END || !direct_context()) return 0;
+    if(!__atomic_compare_exchange_n(&warm_next,&first,(first+WARM_BATCH)|WARM_PIN,
+                                    0,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE)) return first<WARM_END;
+    direct_columns(warm_out+256*first,warm_source,warm_bytes,first,first+WARM_BATCH);
+    __atomic_fetch_and(&warm_next,~WARM_PIN,__ATOMIC_RELEASE);
+    return 1;
+}
+
+static int master_expand(u32 *out,const u32 *source,unsigned bytes,int (*keep)(void))
+{
+    warm_out=out;
+    warm_source=source;
+    warm_bytes=bytes;
+    __atomic_store_n(&warm_next,0,__ATOMIC_RELEASE);
+    int live=1;
+    for(;;) {
+        u32 first=__atomic_fetch_add(&warm_next,WARM_BATCH,__ATOMIC_ACQ_REL)&~WARM_PIN;
+        if(first>=WARM_END) break;
+        if(!keep()) { live=0; break; }
+        run_tile(0);
+        direct_columns(out+256*first,source,bytes,first,first+WARM_BATCH);
+    }
+    /* Close admission before draining the last batch, even on cancellation.
+     * Only this background worker waits; the JPEG task never joins it. */
+    __atomic_fetch_or(&warm_next,WARM_END,__ATOMIC_ACQ_REL);
+    while(__atomic_load_n(&warm_next,__ATOMIC_ACQUIRE)&WARM_PIN)
+        Z72_CARD_CALL(0x103dc539u,void,u32)(1);
+    return live;
+}
+
+static void assist(unsigned index)
+{
+    u32 active_polls=0;
+    for(;;) {
+        if(index && service_stream_copy()) {
+            active_polls=12;
+            continue;
+        }
+        if(!index && !__atomic_exchange_n(&service_gate,1,__ATOMIC_ACQUIRE)) {
+            direct_service();
+            __atomic_store_n(&service_gate,0,__ATOMIC_RELEASE);
+        }
+        if(run_tile(index)) {
+            active_polls=12;
+            continue;
+        }
+        if(index && help_expand()) continue;
+        u32 delay=__atomic_load_n(&enabled,__ATOMIC_ACQUIRE) ? 3 : 50;
+        if(active_polls) { --active_polls; delay=1; }
+        if(index && __atomic_load_n(&stream_file,__ATOMIC_ACQUIRE)) delay=1;
+        Z72_CARD_CALL(0x103dc539u,void,u32)(delay);
     }
 }
 
@@ -66,7 +383,26 @@ static int connect_jpeg(void)
     return 1;
 }
 
-static int read_table(const char *filename,unsigned char *data,u32 preview_hash)
+/* Validate every variable-length reference before either E6 uses the
+ * hot lookup path. The pair checksum alone does not bound indices. */
+static int valid_wide(const u32 *data,u32 bytes)
+{
+    u32 count=data[0],parts=data[1];
+    if(!count || count>(1u<<19) || !parts || parts>(1u<<18) || data[2] || data[3] ||
+       WIDE_DIRECTORY+count*9+parts*8>bytes) return 0;
+    const full_pair *block=(const full_pair *)(data+4);
+    for(u32 i=0;i<65536*8;++i,block+=5)
+        for(u32 c=0;c<3;++c)
+            if(wide_id(block,c)>=count) return 0;
+    const full_pair *refs=(const full_pair *)(data+WIDE_DIRECTORY/4);
+    const unsigned char *high=(const unsigned char *)(refs+count*4);
+    for(u32 id=0;id<count;++id)
+        for(u32 k=0;k<4;++k)
+            if(wide_part(refs,high,id,k)>=parts) return 0;
+    return 1;
+}
+
+static int read_table(const char *filename,int load,u32 preview_hash)
 {
     char path[7+CLOUD_FILENAME]="?:\\LUT\\";
     path[0]=extension_settings_module_drive();
@@ -79,23 +415,43 @@ static int read_table(const char *filename,unsigned char *data,u32 preview_hash)
     u32 file[10];
     if(!card_open(file,path)) return 0;
     _Alignas(64) u32 info[16];
-    int ok=!file[7] && file[6]==16+FULL_BYTES && card_read(file,info,sizeof(info),16,0)
-        && info[0]==0x32443359u && info[2]==FULL_EDGE && info[3]==FULL_BYTES;
-    if(!data) return card_close(file) && ok;
-    for(u32 pos=0;ok && pos<FULL_BYTES;) {
-        u32 left=FULL_BYTES-pos;
+    int ok=!file[7] && file[6]>=16 && card_read(file,info,sizeof(info),16,0)
+        && info[2]==FULL_EDGE && info[3]==file[6]-16 &&
+        ((info[0]==0x34443359u && info[3]==RAW_BYTES) ||
+         (info[0]==0x32443359u && info[3]==FULL_BYTES) ||
+         (info[0]==0x33443359u && info[3]>FULL_BYTES && info[3]<=WIDE_LIMIT && !(info[3]&63u)));
+    if(!load || !ok) return card_close(file) && ok;
+    if(info[3]==RAW_BYTES) {
+        if(!card_close(file)) return 0;
+        candidate_bytes=RAW_BYTES;
+        start_workers();
+        if(!(worker_mask&1)) return 0;
+        for(u32 i=0;i<=n;++i) raw_candidate.path[i]=path[i];
+        raw_candidate.seed=preview_hash;
+        raw_candidate.checksum=info[1];
+        return stream_load(&raw_candidate);
+    }
+    if(!table) {
+        void *buffer=Z72_CARD_CALL(0x1034fe31u,void *,u32,u32)(WIDE_LIMIT+127u,1u);
+        if(!buffer) { card_close(file); return 0; }
+        table=(void *)(((u32)buffer+63u)&~63u);
+    }
+    candidate_bytes=info[3];
+    unsigned char *data=(void *)table;
+    for(u32 pos=0;ok && pos<candidate_bytes;) {
+        u32 left=candidate_bytes-pos;
         u32 bytes=left<65536 ? left : 65536;
         ok=card_read(file,data+pos,(bytes+64u)&~63u,bytes,bytes==left);
         pos+=bytes;
     }
     if(!card_close(file) || !ok) return 0;
-    for(u32 i=0;i<FULL_BYTES;++i) preview_hash=(preview_hash^data[i])*16777619u;
-    return preview_hash==info[1];
+    for(u32 i=0;i<candidate_bytes;++i) preview_hash=(preview_hash^data[i])*16777619u;
+    return preview_hash==info[1] && (candidate_bytes==FULL_BYTES || valid_wide(table,candidate_bytes));
 }
 
 int full_available(const char *filename)
 {
-    return connect_jpeg() && read_table(filename,0,0);
+    return connect_jpeg() && z72_isp_peer_connect() && read_table(filename,0,0);
 }
 
 /* The color publisher serializes control changes. Do not hold its mutex
@@ -117,10 +473,33 @@ int full_grading(void)
     return remote->busy==LUT_GRADING;
 }
 
+/* Wait outside the color mutex. A timeout leaves the previous selection
+ * untouched. If a reply arrives late, reuse its permanent allocation. */
+static int reserve_table(void)
+{
+    if(remote_table) return 1;
+    u32 sequence=remote->reserve+1;
+    if(!sequence) sequence=1;
+    remote->reserve=sequence;
+    z72_slave_peer_clean(&remote->reserve,4);
+    for(u32 i=0;i<100;++i) {
+        z72_slave_peer_invalidate(&remote->allocation,sizeof(remote->allocation));
+        u32 address=remote->allocation.address;
+        if(address) {
+            remote_table=z72_slave_peer_alias(address,WIDE_LIMIT);
+            return remote_table!=0;
+        }
+        if(remote->allocation.sequence==sequence) return 0;
+        FN(0x103dc539u,void,u32)(5);
+    }
+    return 0;
+}
+
 static int consumers_idle(void)
 {
     z72_slave_peer_invalidate(&remote->busy,4);
-    if(remote->busy) return 0;
+    z72_slave_peer_invalidate(&remote->resident,sizeof(remote->resident));
+    if(remote->busy || remote->resident.held || __atomic_load_n(&servicing,__ATOMIC_ACQUIRE)) return 0;
     z72_slave_peer_invalidate(remote->helper,sizeof(remote->helper));
     for(u32 i=0;i<2;++i) {
         struct lut_lane *lane=&remote->lanes[i];
@@ -135,16 +514,23 @@ int full_prepare(const char *filename,u32 hash,u32 slot)
     u32 empty=0;
     if(!remote || !__atomic_compare_exchange_n(&requested,&empty,slot,0,
                                                __ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE)) return 0;
-    if(loaded==slot) return 1;
-    pending=Z72_CARD_CALL(0x1034fe31u,void *,u32,u32)(FULL_BYTES+127u,1u);
-    candidate=(void *)(((u32)pending+63u)&~63u);
-    if(pending && read_table(filename,(void *)candidate,hash)) {
+    if(loaded==slot && remote->control.bytes!=RAW_BYTES) return 1;
+    if(reserve_table()) {
         FN(0x103d5919u,void,u32 *)(cloud_style_mutex);
         changing=1;
         full_enable(selected);
-        int idle=consumers_idle();
         FN(0x103d58fbu,void,u32 *)(cloud_style_mutex);
-        if(idle) return 1;
+        /* Stop all consumers before even the first card read can replace
+         * bytes in the active table. Never hold the UI lock across I/O. */
+        for(u32 retry=0;retry<80;++retry) {
+            if(consumers_idle() && !__atomic_exchange_n(&service_gate,1,__ATOMIC_ACQUIRE)) {
+                preparing=1;
+                if(!consumers_idle()) break;
+                if(!read_table(filename,1,hash)) break;
+                return 1;
+            }
+            FN(0x103dc539u,void,u32)(5);
+        }
     }
     full_finish(0);
     return 0;
@@ -152,28 +538,54 @@ int full_prepare(const char *filename,u32 hash,u32 slot)
 
 void full_finish(int saved)
 {
-    if(saved && pending) {
-        void *previous=owner;
-        owner=pending;
-        pending=previous;
-        table=candidate;
-        full_expand(table);
-        Z72_CARD_CALL(0x10360facu,void,void *,const void *,u32)(remote->table,table,FULL_BYTES);
-        z72_slave_peer_clean(remote->table,FULL_BYTES);
+    if(saved && candidate_bytes) {
         if(!loaded) {
-            if(z72_subject_af_start_task(&workers[1],2,assist1)) worker_mask|=2;
-            if(z72_subject_af_start_task(&workers[0],1,assist0)) worker_mask|=1;
+            reserve_columns();
         }
+        if(candidate_bytes==RAW_BYTES) {
+            z72_style_copy(&raw_saved,&raw_candidate,sizeof(raw_saved));
+            remote->control.ticket=stream_id;
+            __atomic_store_n(&servicing,1,__ATOMIC_RELEASE);
+        } else {
+            remote->control.ticket=0;
+            full_expand(table,candidate_bytes);
+            Z72_CARD_CALL(0x10360facu,void,void *,const void *,u32)(remote_table,table,candidate_bytes);
+            z72_slave_peer_clean(remote_table,candidate_bytes);
+        }
+        if(!loaded) start_workers();
+        remote->control.bytes=candidate_bytes;
         remote->control.workers=worker_mask;
         ++remote->control.generation;
         z72_slave_peer_clean(&remote->control,sizeof(remote->control));
+    } else if(candidate_bytes==RAW_BYTES) {
+        stream_stop();
+        direct_close();
+    } else if(candidate_bytes && loaded && remote->control.bytes!=RAW_BYTES) {
+        /* Failed read, hash or CFG write. No directory or generation was
+         * changed. Restore the bytes at the same addresses before enabling. */
+        u32 bytes=remote->control.bytes;
+        z72_slave_peer_invalidate(remote_table,bytes);
+        full_copy_aligned((void *)table,(const void *)remote_table,bytes);
     }
-    if(pending) Z72_CARD_CALL(0x1034fe7fu,void,void *)(pending);
-    pending=0;
+    if(saved || candidate_bytes==RAW_BYTES)
+        __atomic_store_n(&raw_error,!saved,__ATOMIC_RELEASE);
+    candidate_bytes=0;
     FN(0x103d5919u,void,u32 *)(cloud_style_mutex);
     if(saved) loaded=requested;
     changing=0;
     full_enable(selected);
     FN(0x103d58fbu,void,u32 *)(cloud_style_mutex);
+    if(preparing) {
+        preparing=0;
+        __atomic_store_n(&service_gate,0,__ATOMIC_RELEASE);
+    }
     __atomic_store_n(&requested,0,__ATOMIC_RELEASE);
+}
+
+unsigned full_raw_status(void)
+{
+    if(__atomic_load_n(&raw_error,__ATOMIC_ACQUIRE)) return 2;
+    if(!remote || !__atomic_load_n(&enabled,__ATOMIC_ACQUIRE) ||
+       remote->control.bytes!=RAW_BYTES) return 0;
+    return __atomic_load_n(&direct_ready,__ATOMIC_ACQUIRE) ? 0 : 1;
 }

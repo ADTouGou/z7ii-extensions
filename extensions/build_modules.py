@@ -90,6 +90,7 @@ FEATURES = {
     "z72_custom_disp": ("custom_disp/cycle.c", "custom_disp/menu.c", "custom_disp/settings.c"),
     "z72_photo_highlights": ("photo_highlights/display.c", "photo_highlights/menu.c", "photo_highlights/settings.c"),
     "z72_focal_length": ("focal_length/display.c", "focal_length/menu.c"),
+    "z72_focus_distance": ("focus_distance/display.c",),
     "z72_framing_grid": ("framing_grid/grid.c", "framing_grid/menu.c"),
     "z72_histogram_horizon": ("histogram_horizon/histogram.c", "histogram_horizon/rotation.c",
                               "histogram_horizon/waveform.c", "histogram_horizon/menu.c"),
@@ -116,6 +117,7 @@ FEATURES = {
     # Reacquisition consumes the live session published by subject_tracking.
     "z72_tracking_reacquire": ("tracking_reacquire/reacquire.c", "tracking_reacquire/menu.c"),
     "z72_people_af": ("people_af/people.c", "people_af/menu.c"),
+    "z72_subject_shield": ("subject_shield/menu.c",),
     "z72_custom_wide_af": ("custom_wide_af/presets.c", "custom_wide_af/geometry.c",
                            "custom_wide_af/display.c", "custom_wide_af/menu.c"),
     # Bird AF also supplies a subject option for the custom wide-area presets.

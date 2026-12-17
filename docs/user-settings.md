@@ -4,7 +4,7 @@
 
 | 菜单 | 随 U 档保存的设置 |
 | --- | --- |
-| 照片拍摄 | 预拍摄、像素变化拍摄、陷阱对焦、照片拍摄加亮显示、遮挡后找回主体、增强人脸识别、自定义宽区域 AF、独立鸟类／飞机／车辆／外接识别 AF、对象跟踪、构图辅助、静音拍摄快门声音、星光视图 |
+| 照片拍摄 | 预拍摄、像素变化拍摄、陷阱对焦、照片拍摄加亮显示、遮挡后找回主体、增强人脸识别、[主体识别 AF 防遮挡](subject-af-shield.md)、自定义宽区域 AF、独立鸟类／飞机／车辆／外接识别 AF、对象跟踪、构图辅助、静音拍摄快门声音、星光视图 |
 | 视频拍摄 | RAW 视频录制及其子项、视频慢门、提升视频码率、画面尺寸中的 Open Gate |
 | 设定 | 双击 ISO 快捷切换 |
 
@@ -28,7 +28,7 @@ Starting with v0.35.0, **Setup Menu → Save user settings** also saves extensio
 
 | Menu | Settings that follow U modes |
 | --- | --- |
-| Photo Shooting | Pre-capture, pixel shift shooting, trap focus, photo highlight display, reacquire after occlusion, enhanced face detection, custom wide-area AF, standalone bird, aircraft, vehicle and external recognition AF, subject tracking, composition reference, silent shutter sound, and Starlight view |
+| Photo Shooting | Pre-capture, pixel shift shooting, trap focus, photo highlight display, reacquire after occlusion, enhanced face detection, [Subject AF occlusion guard](subject-af-shield.md#english), custom wide-area AF, standalone bird, aircraft, vehicle and external recognition AF, subject tracking, composition reference, silent shutter sound, and Starlight view |
 | Movie Shooting | RAW video recording and its options, movie slow shutter, increased video bitrate, and Open Gate under frame size |
 | Setup | Double-press ISO shortcut |
 
@@ -47,6 +47,11 @@ Starting with v0.37.0, U1, U2, and U3 can each store Single frame, Continuous L,
 The slot stores its release mode on the module card in a file such as `EXTENSIONS/U2/RELEASE.CFG`. The module leaves release mode alone at startup in AUTO, P, S, A, or M and when switching between these modes. Entering a U slot from a regular mode saves the current release mode in the top-level settings folder as `RELEASE.CFG`. Switching between U slots preserves that record. Returning to any regular mode restores the release mode in use before entering U. A U slot without a record keeps the current camera setting. Self-timer uses the camera’s current delay and shot count.
 
 ## 版本更新 / Version history
+
+### v0.39.0
+
+- U1、U2、U3 现在可以分别保存和恢复[主体识别 AF 防遮挡](subject-af-shield.md)的开关状态。
+- U1, U2 and U3 now save and recall the [Subject AF occlusion guard](subject-af-shield.md#english) setting independently.
 
 ### v0.38.0
 

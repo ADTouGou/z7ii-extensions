@@ -58,12 +58,13 @@ Follow the feature links for menu locations, supported modes, and on-camera test
 | --- | --- |
 | [Bird AF](docs/bird-af.md#english) | Detects birds in auto-area and wide-area AF. Falls back to the head when eye detection is uncertain |
 | [Enhanced face detection](docs/enhanced-face-detection.md#english) | Supplements Nikon’s detection with head, face, and eye detection in people modes and C1/C2 |
+| [Subject AF occlusion guard](docs/subject-af-shield.md#english) | Compares phase samples within the subject in photo AF-S and AF-C to reduce interference from foreground objects. Off by default. |
 | [Aircraft AF](docs/aircraft-af.md#english) | Aircraft detection in photo AF-S and AF-C, with auto-area, wide-area, C1/C2, and offline evaluation results |
 | [Vehicle AF](docs/vehicle-af.md#english) | Vehicle detection in photo AF-S and AF-C, with auto-area, wide-area, C1/C2, and offline evaluation results |
 | [Custom wide-area AF (C1/C2)](docs/custom-wide-area-af.md#english) | Set width, height, and subject detection for two photo AF presets. Select them with the i menu, command dials, or button shortcuts |
 | [Subject tracking](docs/subject-tracking.md#english) | Start tracking with a half-press or AF-ON in photo AF-C. The targeting reticle returns after power-up |
 | [Reacquire after occlusion](docs/focus-improvements.md#reacquire-after-occlusion) | Helps reacquire a briefly occluded subject in photo AF-C. The Photo Shooting Menu switch is off by default. |
-| [AF-C focus confirmation](docs/afc-focus-feedback.md#english) | The focus box turns green in photo AF-C. Choose AF-S only, AF-C only, or both in the beep options |
+| [AF-C focus confirmation](docs/afc-focus-feedback.md#english) | The focus box turns green in photo AF-C. Choose AF-S only, AF-C only, or both. By default, AF-C beeps once per shutter half-press or AF-ON hold |
 | [USB external recognition](docs/usb-external-af.md#english) | ZBridge detects birds locally via USB OTG in photo AF-S and AF-C, with wide-area, auto-area, and C1/C2 support |
 
 ### Photography
@@ -91,6 +92,7 @@ Follow the feature links for menu locations, supported modes, and on-camera test
 | [Portrait display](docs/portrait-ui.md) | Rear-screen photo/video information, audio meters, i menu, and histogram rotate with the camera |
 | [Custom DISP pages](docs/custom-disp.md) | Photo LCD page selection, four presets, eight shooting-information controls, native scrolling lists, and the native information display |
 | [Focal length display](docs/focal-length.md) | Shows the current focal length for manual zoom lenses that report it electronically. Toggle it separately in DISP settings |
+| [Manual focus distance](docs/focus-distance.md#english) | Shows meters or `∞` above the stock focus scale, including focus-ring adjustments in MF, AF-S, and AF-C and rear-monitor portrait layouts |
 | [Battery percentage display](docs/battery-percent.md) | Transparent-background percentage inside the rear-screen battery icon in photo and movie modes. The global switch defaults to off. |
 | [Photo capture status icons](docs/photo-capture-status.md) | Shows pixel shift, pre-capture, and trap focus status in live view |
 
@@ -174,6 +176,8 @@ Merge the images in-camera to TIF, NEFX, JPEG, or DNG. On a computer, you can al
 ## Reporting issues
 
 If you can still use the menus, select **Setup Menu → Export log** just below **Custom firmware version** before turning off the camera. Check the result on the right, then look for the new `Z72DGnnn.LOG` file in the settings folder on the module card.
+
+If the camera freezes, export the log as soon as you can after restarting. Keep any `EXMASnnn.LOG` or `EXSLAnnn.LOG` files with the same number and check their UTC timestamps against the time of the failure.
 
 When opening a [GitHub issue](https://github.com/JKWTCN/z7ii-extensions/issues), include the module and host versions, which card supplied the module, the shooting mode, steps to reproduce the problem, and what you expected and observed. Review any log before sharing it publicly. See the [log field guide](docs/firmware-version.md#导出日志--export-log).
 

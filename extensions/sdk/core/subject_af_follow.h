@@ -29,15 +29,65 @@ static struct {
 /* Under result_lock. A body continuation cannot refresh its own anchor. */
 static struct { u32 epoch,tick,x,y; } bird_head;
 
-/* The full shutter switch can remain down across gaps longer than a
- * detection cycle. Only a live match may bridge a gap, never the overlay. */
+/* Keep the same subject through AF-ON, half-press and full press. Only a
+ * live match may bridge a detection gap, never the overlay. */
 enum { WIDE_SHUTTER_FULL=0xb18698e8u, WIDE_BURST_GRACE_MS=250u };
 static struct {
     struct z72_subject_af_hit hit;
     u32 epoch,source,tick;
 } burst_head;
 
-static int wide_burst_match(const unsigned char *pixels,u32 epoch,u32 tick,
+static int wide_afc_held(int af_on)
+{
+    return WORD(WIDE_SHUTTER_FULL) || af_on || NATIVE(0x1022cfa7u,u32,u32)(0x58u);
+}
+
+/* Mild motion blur lowers contrast without necessarily moving the
+ * structure. Only reconsider a near miss with residual texture and
+ * positive zero-mean correlation >= 0.90 against the original head. */
+static int wide_soft_match(const struct subject_patch *patch,const struct subject_patch_match *match)
+{
+    if (match->cost==2147483647 || match->error>12*SUBJECT_TRACK_POINTS) return 0;
+    int a=0,b=0,aa=0,bb=0,ab=0;
+    for (unsigned i=0;i<SUBJECT_TRACK_POINTS;++i) {
+        int x=patch->pixels[i],y=match->pixels[i];
+        a+=x; b+=y; aa+=x*x; bb+=y*y; ab+=x*y;
+    }
+    aa=aa*SUBJECT_TRACK_POINTS-a*a;
+    bb=bb*SUBJECT_TRACK_POINTS-b*b;
+    ab=ab*SUBJECT_TRACK_POINTS-a*b;
+    if (bb<16*16*SUBJECT_TRACK_POINTS*SUBJECT_TRACK_POINTS ||
+        bb>=aa || 4*bb<aa || ab<=0) return 0;
+    return 100ull*(u32)ab*(u32)ab>=81ull*(u32)aa*(u32)bb;
+}
+
+/* The inference slot can be busy for several recognition jobs. On a
+ * failed direct check, cache just the 24-pixel head plus the search
+ * margin and 2x2 sample border. Never borrow the worker's buffer. */
+static int wide_live_search(const unsigned char *image,struct subject_patch *patch,
+                            int cached,struct subject_patch_match *match)
+{
+    if (cached) return subject_patch_track(image,patch,0,0,0,6,match) || wide_soft_match(patch,match);
+    enum { SIDE=40 };
+    static _Alignas(64) u32 crop[SIDE*SIDE/4];
+    static u32 busy;
+    if (patch->side>24 || __atomic_exchange_n(&busy,1,__ATOMIC_ACQUIRE)) return 0;
+    int left=subject_patch_limit(patch->x-18,0,FACE_WIDTH-SIDE)&~3;
+    int top=subject_patch_limit(patch->y-20,0,FACE_HEIGHT-SIDE);
+    for (int y=0;y<SIDE;++y) {
+        const volatile u32 *row=(const volatile u32 *)(image+(top+y)*FACE_WIDTH+left);
+        for (int i=0;i<SIDE/4;++i) crop[y*(SIDE/4)+i]=row[i];
+    }
+    const struct subject_plane view={(const unsigned char *)crop,SIDE,SIDE};
+    patch->x-=left;
+    patch->y-=top;
+    int found=subject_patch_track_in(&view,patch,0,0,0,6,match) || wide_soft_match(patch,match);
+    STORE(busy,0);
+    if (found) { match->x+=left; match->y+=top; }
+    return found;
+}
+
+static int wide_burst_match(const unsigned char *pixels,int cached,u32 epoch,u32 tick,
                             const struct z72_subject_af_roi *roi,struct z72_subject_af_hit *hit,
                             struct z72_subject_af_eye *eye)
 {
@@ -54,11 +104,12 @@ static int wide_burst_match(const unsigned char *pixels,u32 epoch,u32 tick,
     struct z72_subject_af_eye point=follow_seed.eye;
     STORE(result_lock,0);
 
-    /* Search the cached current image, without updating the reference
-     * patch or its timestamp. A new inference always supersedes this one. */
+    /* Keep the original reference and timestamp. A new inference wins. */
+    u32 frame=WORD(RECOGNITION_FRAME);
     struct subject_patch_match match;
-    if (!subject_patch_track(pixels,&patch,0,0,0,6,&match) ||
-        !z72_subject_af_contains(roi,match.x,match.y)) return 0;
+    if (!wide_live_search(pixels,&patch,cached,&match) ||
+        !z72_subject_af_contains(roi,match.x,match.y) ||
+        frame!=WORD(RECOGNITION_FRAME) || z72_subject_af_tick()-source>MAX_SOURCE_MS) return 0;
     head.x=z72_subject_af_fraction(match.x,FACE_WIDTH);
     head.y=z72_subject_af_fraction(match.y,FACE_HEIGHT);
     if (__atomic_exchange_n(&result_lock,1,__ATOMIC_ACQUIRE)) return 0;
@@ -222,7 +273,8 @@ static int subject_follow_read(const struct z72_subject_af_detector *detector,u3
 {
 #ifdef Z72_BIRD_S4
     int burst=(epoch&AREA_MASK)==Z72_SUBJECT_AF_WIDE && detector->peer_model==Z72_SUBJECT_AF_BIRD &&
-        WORD(WIDE_SHUTTER_FULL) && property(Z72_SUBJECT_AF_FOCUS)==2u;
+        property(Z72_SUBJECT_AF_FOCUS)==2u &&
+        wide_afc_held(NATIVE(0x1022cfa7u,u32,u32)(0x5au)!=0);
 #endif
     if (__atomic_exchange_n(&result_lock,1,__ATOMIC_ACQUIRE)) return 0;
     if (epoch!=LOAD(generation)) {

@@ -50,14 +50,18 @@ static u32 property(u32 id)
     return NATIVE(0x1063c7d5u,u32,u32)(id);
 }
 
-static int subject_mode(u32 epoch)
+static int subject_photo(u32 area,u32 focus)
 {
-    u32 area=epoch&AREA_MASK;
     u32 menu=BYTE(0xb1824f0cu),playback=BYTE(0xb1828174u);
     return area && !WORD(0xb25519b8u) && !(menu>=1u && menu<=3u) &&
         !(playback>=1u && playback<=3u) && !HALF(0xb202c016u) &&
-        z72_subject_af_focus_supported(property(Z72_SUBJECT_AF_FOCUS)) &&
-        property(Z72_SUBJECT_AF_AREA)==area &&
+        z72_subject_af_focus_supported(focus) && property(Z72_SUBJECT_AF_AREA)==area;
+}
+
+static int subject_mode(u32 epoch)
+{
+    u32 area=epoch&AREA_MASK;
+    return area && subject_photo(area,property(Z72_SUBJECT_AF_FOCUS)) &&
         property(area==Z72_SUBJECT_AF_WIDE ? Z72_SUBJECT_AF_WIDE_SUBJECT : Z72_SUBJECT_AF_AUTO_SUBJECT)==
             Z72_SUBJECT_AF_BACKING;
 }
@@ -279,20 +283,45 @@ static int subject_read(const struct z72_subject_af_detector *detector,u32 epoch
     return subject_follow_read(detector,epoch,tick,image,roi,hit,eye);
 }
 
-static void subject_apply(u32 job,u32 epoch)
+static u32 subject_image(u32 job,u32 area)
 {
-    u32 id=WORD(WORD(job+0x0cu)+4u),area=epoch&AREA_MASK;
-    if (id!=0x200u && id!=0x203u) return;
+    u32 id=WORD(WORD(job+0x0cu)+4u);
+    if (id!=0x200u && id!=0x203u) return 0;
     if (WORD(job+4u) || WORD(job+0x80u) || (WORD(job+0x1cu)&0x21u)!=0x21u ||
         BYTE(job+0x178u)!=area || HALF(job+0xbau)!=FACE_WIDTH ||
-        HALF(job+0xbcu)!=FACE_HEIGHT || HALF(job+0xacu)!=FACE_WIDTH) return;
+        HALF(job+0xbcu)!=FACE_HEIGHT || HALF(job+0xacu)!=FACE_WIDTH) return 0;
     u32 frame=WORD(job+0x180u),image=WORD(job+0xdcu),orientation=WORD(job+0x1b8u);
     if (!frame || WORD(job+0x184u) || WORD(RECOGNITION_FRAME)!=frame ||
         !(WORD(frame+0x14cu)&4u) || WORD(frame+8u)!=WORD(job) ||
         image-FACE_RING>=4u*FACE_SLOT || (image-FACE_RING)%FACE_SLOT ||
-        orientation>=8u || WORD(0xb186acc0u+4u*orientation)) return;
+        orientation>=8u || WORD(0xb186acc0u+4u*orientation)) return 0;
     u32 descriptor=WORD(frame+0x7cu);
-    if (!descriptor || WORD(descriptor+0x44u)!=image) return;
+    return descriptor && WORD(descriptor+0x44u)==image ? image : 0;
+}
+
+#if defined(Z72_BIRD_S4) && !defined(Z72_AF_SELECTION_TRIAL)
+static int associate_hook(void);
+/* Only the settings owner writes this generation. A fast OFF/ON must
+ * invalidate old observations without restarting the subject detector. */
+static u32 meter_session;
+
+int z72_subject_af_meter_enabled(void) { return LOAD(meter_session)&1u; }
+
+void z72_subject_af_meter_set(u32 enabled)
+{
+    if (!!enabled!=z72_subject_af_meter_enabled())
+        __atomic_add_fetch(&meter_session,1u,__ATOMIC_RELEASE);
+}
+
+#include "subject_af_timing.h"
+#include "subject_af_meter.h"
+#endif
+
+static void subject_apply(u32 job,u32 epoch)
+{
+    u32 area=epoch&AREA_MASK,image=subject_image(job,area);
+    if (!image) return;
+    u32 id=WORD(WORD(job+0x0cu)+4u);
     struct z72_subject_af_roi roi;
     if (!z72_subject_af_roi_get(area,&roi)) return;
     if (area==Z72_SUBJECT_AF_WIDE && !z72_subject_af_contains(&roi,HALF(job+0x19au),HALF(job+0x19cu))) return;
@@ -305,16 +334,23 @@ static void subject_apply(u32 job,u32 epoch)
     int af_on=NATIVE(0x1022cfa7u,u32,u32)(0x5au)!=0;
     struct z72_subject_af_eye eye={0};
     int valid=0;
+#ifdef Z72_BIRD_S4
+    int wide_afc=bird && area==Z72_SUBJECT_AF_WIDE &&
+        (captured ? sample.focus : property(Z72_SUBJECT_AF_FOCUS))==2u && wide_afc_held(af_on);
+#endif
     if (captured) {
 #ifdef Z72_BIRD_S4
         /* The slot is still INPUT_FILLING. Search only the cached copy,
          * and publish it to the worker before any possible early return. */
-        if (bird && area==Z72_SUBJECT_AF_WIDE && sample.focus==2u && WORD(WIDE_SHUTTER_FULL))
-            valid=wide_burst_match(captured,epoch,tick,&roi,&hit,&eye);
+        if (wide_afc) valid=wide_burst_match(captured,1,epoch,tick,&roi,&hit,&eye);
 #endif
         subject_publish(bird);
     }
     if (!valid) valid=subject_read(detector,epoch,tick,(const unsigned char *)image,&roi,&hit,&source_tick,&eye);
+#ifdef Z72_BIRD_S4
+    if (!valid && wide_afc && !captured)
+        valid=wide_burst_match((const unsigned char *)image,0,epoch,tick,&roi,&hit,&eye);
+#endif
     if (!z72_subject_af_current(epoch)) return;
     /* Only the selected detector publishes candidates on this backing mode. */
     WORD(job+0x1c4u)=0;
@@ -338,9 +374,8 @@ static void subject_apply(u32 job,u32 epoch)
             if (detector->candidate_applied) detector->candidate_applied(id,tick,source_tick,af_on);
         }
     }
-#ifdef Z72_BIRD_S4
-    if (area==Z72_SUBJECT_AF_WIDE && detector->wide_candidate)
-        detector->wide_candidate(epoch,tick,job,&eye);
+#if defined(Z72_BIRD_S4) && !defined(Z72_AF_SELECTION_TRIAL)
+    subject_meter_offer(epoch,tick,job,&eye);
 #endif
     /* Update the candidate table before copying another inference frame. */
     if (pipeline && subject_capture(image,epoch,tick,roi,valid ? CAPTURE_INTERVAL_MS : BIRD_SEARCH_INTERVAL_MS))
@@ -351,6 +386,9 @@ static u32 subject_associate(u32 job)
 {
     u32 epoch=LOAD(generation);
     if (LOAD(installed) && subject_mode(epoch)) subject_apply(job,epoch);
+#if defined(Z72_BIRD_S4) && !defined(Z72_AF_SELECTION_TRIAL)
+    if (z72_subject_af_meter_enabled()) meter_capture(job);
+#endif
     /* Candidates are final here: Nikon's, or the module detector's above. */
     void (*watch)(u32)=LOAD(observer);
     if (watch) watch(job);

@@ -7,4 +7,5 @@ int full_prepare(const char *filename,uint32_t hash,uint32_t slot);
 void full_finish(int saved);
 void full_enable(uint32_t slot);
 int full_grading(void);
+unsigned full_raw_status(void);
 #endif

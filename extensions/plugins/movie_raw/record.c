@@ -120,6 +120,16 @@ static u32 load(const u32 *word) { return __atomic_load_n(word,__ATOMIC_ACQUIRE)
 static void publish(u32 *word,u32 value) { __atomic_store_n(word,value,__ATOMIC_RELEASE); }
 static int movie_selected(void) { return WORD(RAW_SHOOTING_MODE)==1u; }
 
+/* C 1.70 movie properties, before the encoder publishes a frame rate.
+ * FX only. Rates 0..6 are 120, 100, 60, 50, 30, 25 and 24p. */
+static int raw_format_supported(void)
+{
+    u32 (*setting)(u32)=(void *)0x1063c7d5u;
+    if (setting(0xc3du)!=4u || setting(0xc03u)) return 0;
+    const u32 size=setting(0xc01u),rate=setting(0xc02u);
+    return rate<=6u && ((size==1u && rate>=2u) || (size==2u && rate>=4u));
+}
+
 static int raw_start_ready(u32 progress)
 {
     if (progress>=START_DELAY_MS) return 1;
@@ -148,6 +158,13 @@ static int waiting_for_rec(u32 phase)
 #define HALF(a) (*(const volatile unsigned short *)(a))
 enum { PRIMARY=0x20069800u, PREVIEW_CONFIG=CONFIG };
 #include "movie_raw_mode_profile.h"
+static u32 raw_irq(u32 a,u32 b,u32 c,u32 d);
+
+int raw_irq_installed(void)
+{
+    return WORD(RAW_IRQ_SLOT)==(u32)raw_irq;
+}
+
 #include "movie_raw_diagnostics.h"
 static u32 profile_busy;
 static char clip_path[]=RECORD_PATH;
@@ -1165,7 +1182,7 @@ static int nef_restart_clip(void)
     const u32 encoder=BYTE(RECORDER_PHASE);
     if (!RECORD_ONLY() || load(&stop_requested) || BYTE(MOVIE_PHASE)!=1u ||
         (encoder!=1u && encoder!=2u) || load(&mov_sink_state)!=MOV_SINK_ACTIVE ||
-        z72_mode!=&z72_uhd || !nef_owner || frame_capacity!=2u || !z72_raw_profile_matches()) return 0;
+        z72_mode!=&z72_uhd || !nef_owner || frame_capacity!=2u || !raw_format_supported() || !z72_raw_profile_matches()) return 0;
     if (!z72_movie_hook_replace(RAW_IRQ_SLOT,RAW_IRQ_NATIVE,(u32)raw_irq)) return 0;
     begin_clip_session(1);
     return 1;
@@ -1610,11 +1627,23 @@ static void card_worker(void *arg)
 {
     (void)arg;
     publish(&writer_stack_anchor,stack_pointer());
+    u32 last_check=0;
     for (;;) {
-        if (load(&state)==IDLE && !BYTE(MOVIE_PHASE) && !BYTE(RECORDER_PHASE) &&
-            load(&mov_sink_state)!=MOV_SINK_ACTIVE) {
-            if (movie_selected() && raw_enabled()) arm_mode();
-            else mov_sink_uninstall();
+        const u32 phase=load(&state);
+        if ((phase==IDLE || (phase==WAIT_PROFILE && !movie_started && tick()-last_check>=20u)) &&
+            !BYTE(MOVIE_PHASE) && !BYTE(RECORDER_PHASE) && load(&mov_sink_state)!=MOV_SINK_ACTIVE) {
+            last_check=tick();
+            const int enabled=movie_selected() && raw_enabled();
+            if (enabled && raw_format_supported()) {
+                if (phase==IDLE) arm_mode();
+            } else {
+                if (phase==WAIT_PROFILE) {
+                    prepare_error="RAW: standby cancelled";
+                    finish(NATIVE_STOP);
+                }
+                mov_sink_uninstall();
+                RAW_TRACE(arm_status,enabled ? RAW_ARM_UNSUPPORTED : RAW_ARM_NOT_ATTEMPTED);
+            }
         }
         const u32 before=load(&consumed);
         if (load(&state)==ARMED) pcm_poll(PCM_LIMIT);
@@ -1687,18 +1716,18 @@ static void arm_mode(void)
  * Keep the user's saved Nikon property and the native capacity checks. */
 void raw_movie_ui(u32 events,void (*next)(u32))
 {
-    if (!movie_selected()) {
+    if (!movie_selected() || !raw_enabled() || !raw_format_supported()) {
         next(events);
         return;
     }
     const u32 settings=load(&raw_settings);
     /* C 1.70 handles REC start on bit 4 in 0x104584ce. */
-    if (!(settings&1u) && (events&0x10u)) raw_trace_request();
+    if (events&0x10u) raw_trace_request();
 
     /* The factory recorder still runs when its MOV handle is virtual.
      * Give that session the slot that actually receives the RAW clip. */
     const u32 dest=(settings&16u) ? ((settings>>2)&1u) : settings>>6;
-    if ((settings&1u) || dest==2) {
+    if (dest==2) {
 
         next(events);
         return;

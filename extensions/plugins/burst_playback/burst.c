@@ -126,10 +126,11 @@ static int player_active(void)
 
 int burst_browsing(u32 mode)
 {
-    /* Keep full-frame playback (1/11) unfiltered, including its ordinal. */
+    /* The zoom renderer publishes mode 7/15 until playback has reopened
+     * the selected image. Fold only thumbnail requests. */
     if (!mode) mode=*(volatile unsigned char *)0xb188b57bu;
     if (mode==2 || mode==12) return 1;
-    return (mode==4 || mode==7 || mode==13 || mode==15) && player_active();
+    return (mode==4 || mode==13) && player_active();
 }
 
 static u32 photo_group(u32 id)
@@ -143,6 +144,18 @@ int burst_visible(u32 id)
 {
     u32 g=photo_group(id);
     return !g || LOAD(groups[g].cover)==(id&~31u);
+}
+
+/* Use the de-duplicated image-control index. Each key represents one DCF
+ * number even if more than one file was recorded for that exposure. */
+u32 burst_next_hidden(u32 directory,u32 *cursor)
+{
+    while (*cursor<SLOTS) {
+        u32 i=(*cursor)++,key=LOAD(photos[i].key);
+        if (key && (key&~0x7ffffu)==directory && key!=LOAD(groups[photos[i].group].cover))
+            return key;
+    }
+    return 0;
 }
 
 /* Re-enter the grid on the cover even from the middle of a burst. */

@@ -32,12 +32,19 @@ static struct {
 } previous_eye;
 static struct z72_subject_af_eye_output bird_eye_output;
 static int previous_low;
+/* One terminal result per eye inference, before the FD handoff. */
+static struct {
+    u32 roi,move,score,first,gap,parent,shift,weak,direct,confirmed;
+} eye_gate;
 
 static void bird_eye_reset(void) { previous_eye.side=0; }
 
 static int bird_eye_consistent(int x,int y,int side,const int eye[3],int in_roi,int within_move,u32 tick)
 {
     if (!in_roi || !within_move || eye[2]<-128) {
+        if (!in_roi) ++eye_gate.roi;
+        else if (!within_move) ++eye_gate.move;
+        else ++eye_gate.score;
         bird_eye_reset();
         return 0;
     }
@@ -49,23 +56,26 @@ static int bird_eye_consistent(int x,int y,int side,const int eye[3],int in_roi,
     int extra=low || previous_low;
     if (extra) radius=2;
     /* Compare offsets relative to the head, allowing the whole subject to move. */
-    int confirmed=previous_eye.side && tick-previous_eye.tick<=250u &&
-        previous_eye.side*2>=side && previous_eye.side<=side*2 &&
-        __builtin_abs(x-previous_eye.x)<=side && __builtin_abs(y-previous_eye.y)<=side &&
-        __builtin_abs(dx-previous_eye.dx)<=radius && __builtin_abs(dy-previous_eye.dy)<=radius;
-    if (extra && confirmed)
-        confirmed=__builtin_abs(dx)<=side/4 && __builtin_abs(dy)<=side/4 &&
-            __builtin_abs(previous_eye.dx)<=previous_eye.side/4 &&
-            __builtin_abs(previous_eye.dy)<=previous_eye.side/4;
+    int accept=0;
+    if (eye[2]>=BIRD_EYE_GATE) { ++eye_gate.direct; accept=1; }
+    else if (!previous_eye.side) ++eye_gate.first;
+    else if (tick-previous_eye.tick>250u) ++eye_gate.gap;
+    else if (previous_eye.side*2<side || previous_eye.side>side*2 ||
+             __builtin_abs(x-previous_eye.x)>side || __builtin_abs(y-previous_eye.y)>side)
+        ++eye_gate.parent;
+    else if (__builtin_abs(dx-previous_eye.dx)>radius || __builtin_abs(dy-previous_eye.dy)>radius)
+        ++eye_gate.shift;
+    else if (extra && (__builtin_abs(dx)>side/4 || __builtin_abs(dy)>side/4 ||
+             __builtin_abs(previous_eye.dx)>previous_eye.side/4 ||
+             __builtin_abs(previous_eye.dy)>previous_eye.side/4))
+        ++eye_gate.weak;
+    else { ++eye_gate.confirmed; accept=1; }
     previous_low=low;
     previous_eye=(__typeof__(previous_eye)){x,y,dx,dy,side,tick};
-    return eye[2]>=BIRD_EYE_GATE || confirmed;
+    return accept;
 }
 
 #include "timing.h"
-#ifndef Z72_AF_SELECTION_TRIAL
-#include "wide_phase.h"
-#endif
 #endif
 
 static void bird_refine_eye(const unsigned char *frame,const struct z72_subject_af_roi *roi,
@@ -118,18 +128,12 @@ const struct z72_subject_af_detector bird_detector={
     .reset=bird_eye_reset,
     .eye=&bird_eye_output,.preview_candidates=1,
     .timing=bird_record_detection,
-#ifndef Z72_AF_SELECTION_TRIAL
-    .wide_candidate=bird_wide_offer,
-#endif
 #endif
 };
 
 int bird_af_prepare(void)
 {
     if (!z72_subject_af_prepare()) return 0;
-#if defined(Z72_BIRD_S4) && !defined(Z72_AF_SELECTION_TRIAL)
-    bird_wide_prepare();
-#endif
 #ifndef Z72_BIRD_S4
     if (!LOAD(bird_assist_enabled)) {
         if ((int)bird_assist_event<=0) NATIVE(0x10361083u,void,u32 *)(&bird_assist_event);

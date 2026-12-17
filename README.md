@@ -59,12 +59,13 @@ Z7II Extensions 是基于尼康原厂 **C 1.70** 的开源扩展项目。相机�
 | --- | --- |
 | [鸟类 AF](docs/bird-af.md) | 在自动区域或宽区域搜索鸟身、鸟头和鸟眼，眼点不可靠时沿用鸟头位置 |
 | [增强人脸识别](docs/enhanced-face-detection.md) | 在原厂识别基础上补检人头、人脸和眼点，支持人物自动区域、宽区域和 C1／C2 |
+| [主体识别 AF 防遮挡](docs/subject-af-shield.md) | 照片 AF-S、AF-C 核对主体内部的测距点，减少树枝等前景干扰，默认关闭 |
 | [飞机 AF](docs/aircraft-af.md) | 照片 AF-S／AF-C 飞机识别，支持自动区域、宽区域及 C1／C2，附离线评估数据 |
 | [车辆 AF](docs/vehicle-af.md) | 照片 AF-S／AF-C 车辆识别，支持自动区域、宽区域及 C1／C2，附离线评估数据 |
 | [自定义宽区域 AF（C1/C2）](docs/custom-wide-area-af.md) | 独立调整两个照片 AF 区域的宽度、高度和主体识别，支持 i 菜单、波轮与按键快捷切换 |
 | [主体跟踪](docs/subject-tracking.md) | 照片 AF-C 下直接用半按快门或 AF-ON 开始跟踪，重启自动恢复瞄准框 |
 | [遮挡后找回主体](docs/focus-improvements.md) | 主体短暂遮挡后辅助找回，照片拍摄菜单提供开关，默认关闭 |
-| [AF-C 合焦反馈](docs/afc-focus-feedback.md) | 照片 AF-C 合焦时对焦框变绿，可在原厂蜂鸣音选项选择仅 AF-S、仅 AF-C 或全部 |
+| [AF-C 合焦反馈](docs/afc-focus-feedback.md) | 照片 AF-C 合焦时对焦框变绿。蜂鸣音可按 AF-S 或 AF-C 筛选，AF-C 默认每次半按快门或按住 AF-ON 只响一次 |
 | [USB 外接识别](docs/usb-external-af.md) | ZBridge 通过 USB OTG 本地识鸟，支持照片 AF-S／AF-C 的宽区域、自动区域及 C1／C2 |
 
 ### 照片拍摄
@@ -92,6 +93,7 @@ Z7II Extensions 是基于尼康原厂 **C 1.70** 的开源扩展项目。相机�
 | [后屏竖拍界面](docs/portrait-ui.md) | 照片／视频拍摄信息、音频电平、i 菜单和直方图随相机方向转正 |
 | [自定义 DISP 页面](docs/custom-disp.md) | 照片 LCD 页面开关、四套预设、八项拍摄信息、原厂滚动列表及参数信息页 |
 | [焦距显示](docs/focal-length.md) | 手动变焦镜头的实时焦距（需电子通信），支持独立 DISP 开关 |
+| [手动对焦距离](docs/focus-distance.md) | 跟随原厂距离条显示米数或 `∞`，支持 MF、AF-S、AF-C 转环和后屏竖拍 |
 | [电量百分比显示](docs/battery-percent.md) | 照片及视频 LCD 电池框内透明底百分比，全局开关默认关闭 |
 | [照片拍摄状态图标](docs/photo-capture-status.md) | 在取景中显示像素变化拍摄、预拍摄和陷阱对焦状态 |
 
@@ -175,6 +177,8 @@ Z7II Extensions 是基于尼康原厂 **C 1.70** 的开源扩展项目。相机�
 ## 反馈问题
 
 如果问题发生后仍能操作菜单，请在关机前选择 「设定菜单 → 导出日志」（位于「自定义固件版本」下方），查看右侧的保存结果。到加载卡的配置目录中找到本次生成的 `Z72DGnnn.LOG`。
+
+如果相机无响应，请在重新开机后尽早导出。若原厂保存了异常记录，请一并保留同编号的 `EXMASnnn.LOG` 和 `EXSLAnnn.LOG`（如有），并核对记录中的 UTC 时间。
 
 在 [GitHub Issues](https://github.com/JKWTCN/z7ii-extensions/issues) 反馈时，建议附上模块和宿主版本、加载卡、拍摄模式、复现步骤、预期和实际表现。若有日志，请先检查内容再公开上传。[日志字段说明](docs/firmware-version.md#导出日志--export-log)
 

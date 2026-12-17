@@ -20,6 +20,20 @@ Bird AF finds the body and head, then looks for an eye near the head. It keeps t
 
 The dedicated bird AF area is saved in `EXTENSIONS/BIRDDEV.CFG` on the module card. C1/C2 dimensions and subject choices use `EXTENSIONS/WIDEAF.CFG`. f2 mappings use `EXTENSIONS/AFAREA.CFG`.
 
+## v0.39.0
+
+照片拍摄菜单新增[主体识别 AF 防遮挡](subject-af-shield.md)，默认关闭。在 `1.70-r5` 上开启后，AF-S 与 AF-C 会核对主体内部的测距格，降低前景枝条干扰对焦的机会。
+
+宽区域 AF-C（含鸟类 C1／C2）从按住 AF-ON 或半按快门开始复核鸟头，在全按拍摄时继续复核。两次识别之间，推理缓存繁忙时可从当前画面局部搜索，轻微模糊时会检查纹理相关性。这项复核独立于防遮挡开关。离开区域或匹配失败时仍可能退回大框。
+
+在双鸟图片翻拍测试中，两轮照片分别有 2/5 和 12/12 记录了小框。曝光间隔中位数分别为 710 和 330 毫秒。两轮条件不同，记录小框不代表照片一定合焦。
+
+[Subject AF occlusion guard](subject-af-shield.md#english) is off by default in the Photo Shooting Menu. When enabled on host `1.70-r5`, AF-S and AF-C compare phase samples within the subject to help reduce interference from foreground objects such as branches.
+
+Wide-area AF-C for birds, including C1/C2, now checks the head while you hold AF-ON, half-press the shutter or take a picture. Between detections, it can search a small region of the current image and check texture under mild blur. These checks remain active when the guard is off. If the bird leaves the area or matching fails, the full area box can return.
+
+In two runs photographing a two-bird image on a screen, 2 of 5 shots and 12 of 12 shots recorded a small box. Median exposure intervals differed at 710 and 330 ms. The box records the AF area and does not establish image sharpness.
+
 ## v0.37.0
 
 ### 宽区域对焦与小鸟识别 / Wide-area focus and small birds
@@ -132,6 +146,11 @@ These four photos show live-view detection boxes from an earlier version while t
 | ![自动区域 AF 下，枝叶间的鸟头出现红框 / Red box on a bird’s head among branches in auto-area AF](images/bird-af/z72s0034.png) | ![宽区域 AF 下，船边的鸟出现黄色识别框 / Yellow detection box on a bird by a boat in wide-area AF](images/bird-af/z72s0035.png) |
 
 ## 版本更新 / Version history
+
+### v0.39.0
+
+- 宽区域鸟类 AF-C 在半按快门、按住 AF-ON 和拍摄期间持续复核鸟头，减少退回大框的情况。此项改进无需开启[主体识别 AF 防遮挡](subject-af-shield.md)。[实测数据](#v0381)
+- Wide-area bird AF-C now rechecks the head during shutter half-press, AF-ON and capture to reduce fallback to the full area box. This works even with [Subject AF occlusion guard](subject-af-shield.md#english) off. [Test results](#v0381)
 
 ### v0.37.0 宽区域与跟随 / Wide-area AF and tracking
 

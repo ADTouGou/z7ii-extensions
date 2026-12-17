@@ -10,7 +10,9 @@
 
 ## 查看照片
 
-选中封面按 **OK** 进入全屏，直接逐张查看，无需打开 **i** 菜单。在组内任意一张按 **W** 返回缩略图，焦点回到该组封面。
+选中封面按 **OK** 进入全屏，即可逐张查看。在组内任意一张都可以按 **X** 放大、按 **W** 缩小。全屏未放大时按 **W** 返回缩略图，焦点回到该组封面。
+
+从全屏进入四宫格时，模块用原厂目录总数和当前文件夹的连拍索引计算缩略图总数。照片较多的文件夹也能更快打开四宫格。
 
 | 操作 | 效果 |
 | --- | --- |
@@ -36,7 +38,9 @@ In the [camera screenshot](images/burst-playback/grid.png), the yellow selection
 
 ### Browse photos
 
-Select a cover and press **OK** to browse individual shots full frame. Press **W** from any shot in the burst to return to its cover. No **i** menu action is needed.
+Select a cover and press **OK** to browse individual shots full frame. Press **X** to zoom in and **W** to zoom out on any shot in the burst. From the unzoomed full-frame view, press **W** to return to the burst cover in the grid.
+
+The four-image grid opens faster in large folders by calculating the thumbnail total from the camera's folder count and the burst index for that folder.
 
 | Control | Action |
 | --- | --- |
@@ -55,6 +59,11 @@ Select a cover and press **OK** to browse individual shots full frame. Press **W
 - The index holds up to 2,048 recent photo records, including single shots. Older records expire, and a burst cut by the limit is omitted. Matching uses the card slot, folder and file number. Deleting photos, swapping cards or reusing numbers can affect covers and counts.
 
 ## 版本更新 / Version history
+
+### v0.39.0
+
+- 全屏回放时按 **W** 可更快进入四宫格。连拍组内任意一张照片都可放大和缩小。
+- Pressing **W** in full-frame playback opens the four-image grid faster. You can now zoom in and out on any shot in a burst.
 
 ### v0.38.0
 

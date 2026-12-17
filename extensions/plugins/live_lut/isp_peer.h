@@ -5,15 +5,7 @@
 #include "slave_peer.h"
 #include "../flexible_color/flexible_style_tables.h"
 
-enum { ISP_PEER_PROTOCOL=0x49535037u, ISP_PEER_VERSION=2u, ISP_PEER_READY=0x4953504fu,
-       ISP_PEER_DIRECTORY_MAGIC=0x49535044u };
-
-/* Keep the AF descriptor first for existing companion clients. */
-struct z72_isp_peer_directory {
-    struct z72_slave_peer_header subject_af;
-    uint32_t marker;
-    struct z72_slave_peer_header isp,jpeg;
-};
+enum { ISP_PEER_PROTOCOL=0x49535037u, ISP_PEER_VERSION=6u, ISP_PEER_READY=0x4953504fu };
 
 struct z72_isp_capture_stats {
     uint32_t applied[2],restored[2],deferred[2];

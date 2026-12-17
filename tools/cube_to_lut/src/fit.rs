@@ -1,12 +1,122 @@
 use std::array::from_fn;
 
 type Color = [f64; 3];
-const STAGE: [[f64; 5]; 3] = [
-    [0.239843, 0.331296, 0.400057, 0.472137, 0.562284],
-    [0.118729, 0.214534, 0.307203, 0.404471, 0.511949],
-    [0.150815, 0.199588, 0.235375, 0.276303, 0.343614],
+// Z 7II C 1.70, sRGB. Map the 24 gray patches in DSC_6220–6224
+// through the L-slot Q12 gains. Endpoints anchor black and white.
+const STAGE: [[f64; 26]; 3] = [
+    [
+        0.239843,
+        0.26240714489411765,
+        0.2636781622745098,
+        0.26739725094117645,
+        0.2721219639686274,
+        0.2778601914196078,
+        0.2833330258509804,
+        0.28686060117647055,
+        0.2984188258196078,
+        0.31260085496470585,
+        0.33640858258823525,
+        0.3501079309960784,
+        0.37277371380392155,
+        0.38966572981960784,
+        0.4110125946666667,
+        0.43278075466666666,
+        0.45309261599999995,
+        0.4697789946666666,
+        0.4870674643058823,
+        0.4999475262588235,
+        0.5125433600235294,
+        0.5220770239294117,
+        0.5278945103294118,
+        0.5336313947058824,
+        0.5383770156,
+        0.562284,
+    ],
+    [
+        0.118729,
+        0.14236691129411766,
+        0.14369841294117647,
+        0.14759448294117647,
+        0.1525440322352941,
+        0.15855532635294117,
+        0.16428859811764707,
+        0.1679840411764706,
+        0.1800922903529412,
+        0.19494920376470587,
+        0.22142421270588236,
+        0.23988678476862746,
+        0.27043339443137254,
+        0.29319871535686276,
+        0.32198697311372554,
+        0.35136190911372556,
+        0.3787716500705882,
+        0.4012890013490196,
+        0.42227188569411767,
+        0.43762817374117646,
+        0.45264558997647064,
+        0.46401212607058817,
+        0.47094803967058824,
+        0.47778785529411766,
+        0.4834458344,
+        0.511949,
+    ],
+    [
+        0.150815,
+        0.1628487336,
+        0.16352658266666667,
+        0.165510018,
+        0.16802976506666667,
+        0.17109003173333334,
+        0.17400876106666666,
+        0.17589006,
+        0.18205420213333334,
+        0.1896176512,
+        0.20224886870588235,
+        0.2093787618352941,
+        0.22117527976470588,
+        0.2299668124235294,
+        0.24159573499607845,
+        0.25395599099607846,
+        0.26548934089411763,
+        0.27496409264313726,
+        0.28745128538823533,
+        0.29706857548235294,
+        0.3064736379529412,
+        0.3135922381411764,
+        0.3179360413411765,
+        0.32221966058823526,
+        0.32576312279999997,
+        0.343614,
+    ],
 ];
-const JPEG: [f64; 5] = [0., 0.25, 0.5, 0.75, 1.];
+const JPEG: [f64; 26] = [
+    0.0,
+    0.12769659175956963,
+    0.13340947952971813,
+    0.14530482381782248,
+    0.16139180393959052,
+    0.17919645103746154,
+    0.1968204043366734,
+    0.20567511038765135,
+    0.23429947412407484,
+    0.26688507515667054,
+    0.31387860466452205,
+    0.34418050685121104,
+    0.39106379061094293,
+    0.42486980719074396,
+    0.4699662106055363,
+    0.5169219425702856,
+    0.5715141872733144,
+    0.6195074866788014,
+    0.6697275583616578,
+    0.7124208278598076,
+    0.7563573607111448,
+    0.7915726331095913,
+    0.8182000526400304,
+    0.8454561308019302,
+    0.8753918552210689,
+    1.0,
+];
 const SLOTS: [usize; 32] = [
     24, 25, 26, 27, 28, 29, 30, 31, 23, 22, 21, 20, 19, 18, 17, 16, 0, 1, 2, 3, 4, 5, 6, 7, 15, 14,
     13, 12, 11, 10, 9, 8,
@@ -84,7 +194,7 @@ impl Cube {
         })
     }
 
-    fn sample(&self, rgb: Color, strength: f64) -> Color {
+    fn sample(&self, rgb: Color) -> Color {
         let n = self.size;
         let pos: Color = from_fn(|i| {
             ((rgb[i] - self.low[i]) / (self.high[i] - self.low[i])).clamp(0., 1.) * (n - 1) as f64
@@ -103,7 +213,7 @@ impl Cube {
                 }
             }
         }
-        from_fn(|i| (rgb[i] + (out[i] - rgb[i]) * strength).clamp(0., 1.))
+        out.map(|value| value.clamp(0., 1.))
     }
 }
 
@@ -182,21 +292,75 @@ fn grid(steps: usize, offset: f64) -> impl Iterator<Item = Color> {
     })
 }
 
-pub fn convert(text: &str, strength: f64) -> Result<(Vec<u8>, Vec<u8>), String> {
+// Pool adjacent decreasing samples before projecting a reversing gray ramp
+// onto the monotone ISP curves. This never changes the JPEG lookup.
+fn monotone(values: &mut [Color]) {
+    for c in 0..3 {
+        let mut runs: Vec<(f64, usize)> = Vec::new();
+        for v in values.iter() {
+            runs.push((v[c], 1));
+            while runs.len() > 1 {
+                let n = runs.len();
+                let (x, a) = runs[n - 2];
+                let (y, b) = runs[n - 1];
+                if x / a as f64 <= y / b as f64 {
+                    break;
+                }
+                runs.truncate(n - 2);
+                runs.push((x + y, a + b));
+            }
+        }
+        let mut i = 0;
+        for (sum, count) in runs {
+            for v in &mut values[i..i + count] {
+                v[c] = sum / count as f64;
+            }
+            i += count;
+        }
+    }
+}
+
+pub fn convert(text: &str) -> Result<(Vec<u8>, Vec<u8>), String> {
     let cube = Cube::parse(text)?;
     let knots: [f64; 129] = from_fn(|i| (32 * i).min(4095) as f64 / 4095.);
-    let neutral = knots.map(|v| cube.sample([v; 3], strength));
+    let neutral = knots.map(|v| cube.sample([v; 3]));
     let mut payload = Vec::new();
     let mut curves = [[0.; 129]; 3];
+    let mut pooled = neutral;
+    monotone(&mut pooled);
+    let reversing = neutral
+        .iter()
+        .flatten()
+        .zip(pooled.iter().flatten())
+        .any(|(a, b)| (a - b).abs() > 1. / 255.);
     for c in 0..3 {
         let stage = knots.map(|x| interp(x, &JPEG, &STAGE[c]));
-        let delta: [f64; 129] = from_fn(|i| interp(neutral[i][c], &JPEG, &STAGE[c]) - stage[i]);
-        let mut last = 0u16;
-        for (i, x) in knots.into_iter().enumerate() {
-            let value = (x + interp(x, &stage, &delta)).clamp(0., 1.);
-            last = last.max((value * 4095.).round_ties_even() as u16);
-            payload.extend(last.to_le_bytes());
-            curves[c][i] = last as f64 / 4095.;
+        let project = |ramp: &[Color; 129]| {
+            let delta: [f64; 129] = from_fn(|i| interp(ramp[i][c], &JPEG, &STAGE[c]) - stage[i]);
+            let mut last = 0.0_f64;
+            knots.map(|x| {
+                let value = (x + interp(x, &stage, &delta)).clamp(0., 1.);
+                last = last.max((value * 4095.).round_ties_even());
+                last
+            })
+        };
+        let original = project(&neutral);
+        let smooth = project(&pooled);
+        for i in 0..129 {
+            // Blend the two monotone fits used in the on-camera chart trial.
+            let value = if reversing {
+                (0.75 * smooth[i] + 0.25 * original[i]).round_ties_even()
+            } else {
+                original[i]
+            };
+            payload.extend((value as u16).to_le_bytes());
+            curves[c][i] = value / 4095.;
+        }
+        if reversing {
+            // Live view samples every other node of the 129-entry file.
+            for i in (1..128).step_by(2) {
+                curves[c][i] = (curves[c][i - 1] + curves[c][i + 1]) * 0.5;
+            }
         }
     }
     let base = |rgb: Color| -> Color {
@@ -209,7 +373,7 @@ pub fn convert(text: &str, strength: f64) -> Result<(Vec<u8>, Vec<u8>), String> 
     let mut rhs = [[0.; 3]; 64];
     for rgb in grid(17, 0.) {
         let source = ycc(base(rgb));
-        let target = ycc(cube.sample(rgb, strength));
+        let target = ycc(cube.sample(rgb));
         let weights = features(source);
         for (i, w) in weights {
             for (j, v) in weights {
@@ -225,7 +389,7 @@ pub fn convert(text: &str, strength: f64) -> Result<(Vec<u8>, Vec<u8>), String> 
     let mut improvement = 0.;
     for rgb in grid(16, 0.5) {
         let original = base(rgb);
-        let target = cube.sample(rgb, strength);
+        let target = cube.sample(rgb);
         let mut corrected = ycc(original);
         for (i, w) in features(corrected) {
             for c in 0..3 {
@@ -264,16 +428,13 @@ pub fn convert(text: &str, strength: f64) -> Result<(Vec<u8>, Vec<u8>), String> 
     output.extend(hash.to_le_bytes());
     output.resize(16, 0);
     output.extend(payload);
-    let table = jpeg_table(&cube, strength, &output)?;
+    let table = jpeg_table(&cube, &output)?;
     Ok((output, table))
 }
 
-// Y3D2 addresses every 8-bit (Cr, Cb, Y) triplet. Keep the original
+// The JPEG table addresses every 8-bit (Cr, Cb, Y) triplet. Keep the original
 // codes as the baseline so identity also preserves out-of-gamut input.
-fn jpeg_table(cube: &Cube, strength: f64, preview: &[u8]) -> Result<Vec<u8>, String> {
-    use std::collections::BTreeMap;
-    const LIMITS: [usize; 3] = [4096, 16384, 16384];
-    let mut dictionaries: [BTreeMap<[u8; 32], usize>; 3] = from_fn(|_| BTreeMap::new());
+fn jpeg_table(cube: &Cube, preview: &[u8]) -> Result<Vec<u8>, String> {
     let mut blocks = Vec::with_capacity(256 * 256 * 8);
     for cr in -128..128 {
         for cb in -128..128 {
@@ -289,7 +450,7 @@ fn jpeg_table(cube: &Cube, strength: f64, preview: &[u8]) -> Result<Vec<u8>, Str
                 for i in 0..32 {
                     let y = (block * 32 + i) as f64;
                     let rgb = offsets.map(|x| ((y + x) / 255.).clamp(0., 1.));
-                    let mapped = cube.sample(rgb, strength);
+                    let mapped = cube.sample(rgb);
                     let change = ycc(from_fn(|c| mapped[c] - rgb[c]));
                     for c in 0..3 {
                         let code = ([y, u, v][c] + 255. * change[c] + [0., 128., 128.][c])
@@ -301,23 +462,47 @@ fn jpeg_table(cube: &Cube, strength: f64, preview: &[u8]) -> Result<Vec<u8>, Str
                         delta[c][i] = code.wrapping_sub(base[c]);
                     }
                 }
-                let mut word = u32::from_le_bytes([base[0], base[1], base[2], 0]) as u64;
-                for c in 0..3 {
-                    let dict = &mut dictionaries[c];
-                    let next = dict.len();
-                    let index = *dict.entry(delta[c]).or_insert(next);
-                    if index >= LIMITS[c] {
-                        return Err(format!(
-                            "{} 通道超过 {} 种差分，无法无损压缩。请降低强度或更换 LUT。",
-                            ["Y", "Cb", "Cr"][c],
-                            LIMITS[c]
-                        ));
-                    }
-                    word |= (index as u64) << [24, 36, 50][c];
-                }
-                blocks.push(word);
+                blocks.push(Block { base, delta });
             }
         }
+    }
+    let mut output = match compact(&blocks) {
+        Some(data) => data,
+        None => extended(&blocks).unwrap_or_else(|| uncompressed(&blocks)),
+    };
+    let hash = preview
+        .iter()
+        .chain(&output[16..])
+        .fold(2166136261u32, |h, &b| (h ^ b as u32).wrapping_mul(16777619));
+    let len = (output.len() - 16) as u32;
+    output[4..8].copy_from_slice(&hash.to_le_bytes());
+    output[8..12].copy_from_slice(&256u32.to_le_bytes());
+    output[12..16].copy_from_slice(&len.to_le_bytes());
+    Ok(output)
+}
+
+struct Block {
+    base: [u8; 3],
+    delta: [[u8; 32]; 3],
+}
+
+fn compact(input: &[Block]) -> Option<Vec<u8>> {
+    use std::collections::BTreeMap;
+    const LIMITS: [usize; 3] = [4096, 16384, 16384];
+    let mut dictionaries: [BTreeMap<[u8; 32], usize>; 3] = from_fn(|_| BTreeMap::new());
+    let mut blocks = Vec::with_capacity(input.len());
+    for &Block { base, delta } in input {
+        let mut word = u32::from_le_bytes([base[0], base[1], base[2], 0]) as u64;
+        for c in 0..3 {
+            let dict = &mut dictionaries[c];
+            let next = dict.len();
+            let index = *dict.entry(delta[c]).or_insert(next);
+            if index >= LIMITS[c] {
+                return None;
+            }
+            word |= (index as u64) << [24, 36, 50][c];
+        }
+        blocks.push(word);
     }
     // Canonical pattern order matches the R16 reference encoder.
     let mut remap: [Vec<u64>; 3] = from_fn(|c| vec![0; dictionaries[c].len()]);
@@ -337,14 +522,84 @@ fn jpeg_table(cube: &Cube, strength: f64, preview: &[u8]) -> Result<Vec<u8>, Str
         }
         dst.copy_from_slice(&packed.to_le_bytes());
     }
-    let hash = preview
-        .iter()
-        .chain(&output[16..])
-        .fold(2166136261u32, |h, &b| (h ^ b as u32).wrapping_mul(16777619));
-    let len = (output.len() - 16) as u32;
+
     output[..4].copy_from_slice(b"Y3D2");
-    output[4..8].copy_from_slice(&hash.to_le_bytes());
-    output[8..12].copy_from_slice(&256u32.to_le_bytes());
-    output[12..16].copy_from_slice(&len.to_le_bytes());
-    Ok(output)
+    Some(output)
+}
+
+// Y3D3 shares patterns across channels. Each 32-byte pattern references
+// four 8-byte sequences. IDs follow first occurrence, independent of map order.
+fn extended(blocks: &[Block]) -> Option<Vec<u8>> {
+    use std::collections::HashMap;
+    const CAPACITY: usize = 8 * 1024 * 1024 + 640 * 1024;
+    let mut patterns = HashMap::<[u8; 32], u32>::new();
+    let mut parts = HashMap::<[u8; 8], u32>::new();
+    let mut refs = Vec::new();
+    let mut upper = Vec::new();
+    let mut samples = Vec::new();
+    let mut out = vec![0; 32 + blocks.len() * 10];
+    out[..4].copy_from_slice(b"Y3D3");
+    // Assign Y first so its 18-bit IDs occupy the low end of the shared
+    // dictionary. Cb and Cr can use the entire 19-bit address space.
+    for c in 0..3 {
+        for (b, dst) in blocks.iter().zip(out[32..].chunks_exact_mut(10)) {
+            let next = patterns.len() as u32;
+            let id = *patterns.entry(b.delta[c]).or_insert(next);
+            if id >= (1 << [18, 19, 19][c]) {
+                return None;
+            }
+            if id == next {
+                let mut high = 0u8;
+                for (i, seq) in b.delta[c].chunks_exact(8).enumerate() {
+                    let n = parts.len() as u32;
+                    let idx = *parts.entry(<[u8; 8]>::try_from(seq).unwrap()).or_insert(n);
+                    if idx >= 1 << 18 {
+                        return None;
+                    }
+                    if idx == n {
+                        samples.extend_from_slice(seq);
+                    }
+                    refs.extend((idx as u16).to_le_bytes());
+                    high |= ((idx >> 16) as u8) << (2 * i);
+                }
+                upper.push(high);
+                if out_len(blocks.len(), patterns.len(), parts.len()) > CAPACITY {
+                    return None;
+                }
+            }
+            dst[c] = b.base[c];
+            dst[3] |= ((id >> 16) as u8) << [0, 2, 5][c];
+            dst[4 + 2 * c..6 + 2 * c].copy_from_slice(&(id as u16).to_le_bytes());
+        }
+    }
+    out[16..20].copy_from_slice(&(patterns.len() as u32).to_le_bytes());
+    out[20..24].copy_from_slice(&(parts.len() as u32).to_le_bytes());
+    out.extend(refs);
+    out.extend(upper);
+    out.extend(samples);
+    out.resize(16 + out_len(blocks.len(), patterns.len(), parts.len()), 0);
+    Some(out)
+}
+
+// Same Cr/Cb/Y traversal as the camera. Store three bytes per entry;
+// the two E6s add the alignment byte as each chunk arrives.
+fn uncompressed(blocks: &[Block]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(16 + blocks.len() * 96);
+    out.resize(16, 0);
+    out[..4].copy_from_slice(b"Y3D4");
+    for block in blocks {
+        for i in 0..32 {
+            for c in 0..3 {
+                out.push(block.base[c].wrapping_add(block.delta[c][i]));
+            }
+        }
+    }
+    out
+}
+
+fn out_len(blocks: usize, patterns: usize, parts: usize) -> usize {
+    // The camera uses the compact payload length to select Y3D2.
+    (16 + blocks * 10 + patterns * 9 + parts * 8)
+        .next_multiple_of(64)
+        .max(5_373_952 + 64)
 }

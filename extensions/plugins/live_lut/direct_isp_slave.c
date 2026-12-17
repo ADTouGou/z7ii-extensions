@@ -77,7 +77,9 @@ static u32 apply(u32 handle,const u32 *root,u32 a,u32 b)
     const struct isp_peer_selection *selection=&capture->selection[capture->current];
     int active=selection->enabled!=0;
     struct z72_style_state *originals=&capture->originals;
-    if (!active && !originals->rgb_modified && !originals->cpxs_modified) {
+    if (!active && !originals->rgb_modified && !originals->cpxs_modified && !originals->tone_modified) {
+        /* An untracked stock upload supersedes any cached gain pair. */
+        if (root[30]) originals->tone_valid=0;
         if (!current) {
             __atomic_add_fetch(&stats->deferred[target],1,__ATOMIC_RELAXED);
             z72_slave_peer_clean(&shared->capture,sizeof(shared->capture));

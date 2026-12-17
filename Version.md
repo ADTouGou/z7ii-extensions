@@ -8,19 +8,47 @@
 
 建议更新到 `1.70-r5`宿主, `1.70-r5`增加了对另外一颗 e6 的控制. [快速开始](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md)
 
-当前 v0.38.0 主模块支持 `1.70-r4` 和 `1.70-r5` 宿主。要使用照片 3D LUT，或让鸟类、飞机、车辆 AF 和增强人脸识别使用副 E6，需使用 `1.70-r5`，并在同一卡根目录放置配对的 `Z72APP.BIN` 和 `Z72SLV.BIN`。 [快速开始](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md)
+当前 v0.39.0 主模块支持 `1.70-r4` 和 `1.70-r5` 宿主。要使用照片 3D LUT，或让鸟类、飞机、车辆 AF 和增强人脸识别使用副 E6，需使用 `1.70-r5`，并在同一卡根目录放置配对的 `Z72APP.BIN` 和 `Z72SLV.BIN`。 [快速开始](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md)
 
 USB 外接识别请下载 ZBridge。 [下载与连接说明](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/usb-external-af.md)
 
 We recommend updating to host firmware `1.70-r5`, which adds support for controlling the second EXPEED 6 processor. [Quick Start](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md#english)
 
-The v0.38.0 main module supports host firmware `1.70-r4` and `1.70-r5`. To use photo 3D LUTs or enable the second EXPEED 6 for Bird, Aircraft, Vehicle AF, or Enhanced face detection, use `1.70-r5` and place matching `Z72APP.BIN` and `Z72SLV.BIN` files in the root of the same card. [Quick Start](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md#english)
+The v0.39.0 main module supports host firmware `1.70-r4` and `1.70-r5`. To use photo 3D LUTs or enable the second EXPEED 6 for Bird, Aircraft, Vehicle AF, or Enhanced face detection, use `1.70-r5` and place matching `Z72APP.BIN` and `Z72SLV.BIN` files in the root of the same card. [Quick Start](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md#english)
 
 For USB external recognition, install ZBridge. [Download and setup](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/usb-external-af.md#english)
 
 <!-- release-compatibility:end -->
 
 <!-- 将新版本放在宿主固件要求下方、已有版本上方，使用 `## vX.Y.Z` 或 `## vX.Y.Z-preview.N` 作为标题。 -->
+
+## v0.39.0
+
+- 原厂「蜂鸣音选项」新增「AF-C 仅响一次」，默认开启。半按快门或按住 AF-ON 时，仅首次合焦播放提示音。已通过 Z 7 II 实机验证。 [使用说明与菜单截图](docs/afc-focus-feedback.md#af-c-仅响一次--af-c-beep-once)
+- Added **AF-C beep once** to **Beep options**, enabled by default. Only the first focus confirmation beeps while half-pressing the shutter button or holding AF-ON. Verified on a Z 7 II. [Guide and on-camera screenshot](docs/afc-focus-feedback.md#english)
+
+- [手动对焦距离](docs/focus-distance.md)跟随原厂距离条显示米数或 `∞`。开启自动旋转信息显示后，后屏竖拍时距离条和读数一起转正。照片 MF、AF-S、AF-C 转环、两侧竖拍和横竖切换均已通过 Z 7II 实机验证。
+- [Manual focus distance](docs/focus-distance.md#english) shows meters or `∞` above the stock focus scale. With Auto rotate info display enabled, the scale and readout rotate together on the rear monitor. Photo MF, AF-S, and AF-C ring updates, both portrait orientations, and switching between portrait and landscape were verified on a Z 7II.
+
+- [照片 3D LUT](docs/3d-lut.md) 的 Y3D4 载入使用域 0 优先的双缓冲与主侧成组解包。同卡同表的菜单载入实测由 2.948 秒缩短至 2.719 秒。
+- [Photo 3D LUTs](docs/3d-lut.md#english) now load Y3D4 with double buffering, preferred domain 0 transfers, and batched unpacking on the main processor. The same LUT loaded from the same card through the menu in 2.719 s, down from 2.948 s.
+
+- [导出日志](docs/firmware-version.md#导出日志--export-log) 新增双 E6 原厂异常记录。相机无响应时，可在重新开机后导出已保存的记录。副 E6 需使用 1.70-r5 和本版配对模块。
+- [Export log](docs/firmware-version.md#导出日志--export-log) now includes saved crash reports from both EXPEED 6 processors. If the camera freezes, export after restarting. Reports from the second processor require host 1.70-r5 and both module files from this release.
+
+- 照片拍摄菜单新增[主体识别 AF 防遮挡](docs/subject-af-shield.md)，默认关闭。在 `1.70-r5` 上开启后，AF-S 和 AF-C 可核对主体内的测距点。改进[宽区域鸟类 AF-C](docs/bird-af.md) 在半按、AF-ON 和拍摄期间的鸟头复核，减少退回大框的情况。
+- Added [Subject AF occlusion guard](docs/subject-af-shield.md#english) to the Photo Shooting Menu, off by default. When enabled on host `1.70-r5`, AF-S and AF-C compare phase samples within the subject. [Wide-area bird AF-C](docs/bird-af.md#english) now checks the head during half-press, AF-ON and capture to reduce fallback to the full area box.
+
+- [照片 3D LUT](docs/3d-lut.md) 的 L 槽改用中性基底，共用取景与 JPEG 的 sRGB 灰阶标定。双 EXPEED 6 四核并行，实测四张全尺寸 JPEG 平均套色约 0.965 秒。修复连续切换大配方后仍使用上一配方的问题。
+- [Windows 转换器](releases/cube-to-lut.exe) 固定使用原配方 100% 强度，新增 Y3D3 无损压缩。超出两种压缩格式的容量时，自动生成 48 MiB 的 Y3D4 未压缩表。请同时更新主、副模块，建议用新版转换器重新导出并成对替换文件。
+- [Photo 3D LUTs](docs/3d-lut.md#english) now use a neutral L-slot base and shared sRGB gray calibration for live view and JPEGs. Four cores across two EXPEED 6 processors averaged 0.965 s for LUT processing on four full-size JPEGs. Fixed large LUT switches reverting to the previous recipe.
+- The [Windows converter](releases/cube-to-lut.exe) uses 100% strength and adds lossless Y3D3 support. When neither compressed format fits, it automatically writes a 48 MiB uncompressed Y3D4 table. Update both camera modules together. We recommend re-exporting both files with the new converter.
+- 修复 1080/100p、120p 等不支持 RAW 的规格仍挂接 RAW 中断的问题。 [RAW 视频录制](docs/movie-raw.md)
+- Fixed RAW interrupt hooks remaining active in unsupported formats such as 1080/100p and 120p. [RAW video recording](docs/movie-raw.md#english)
+- 加快从全屏按 **W** 进入四宫格的速度，支持在连拍组内任意一张放大和缩小。已通过 Z 7 II 实机验证。 [连拍分组回放](docs/burst-playback.md)
+- The four-image grid opens faster when pressing **W** from full-frame playback. Zoom works on any shot in a burst. Verified on a Z 7 II. [Burst playback](docs/burst-playback.md#english)
+- 加快按保护状态和拍摄日期筛选的速度，支持继续叠加评级条件。已通过 Z 7 II 实机验证。 [筛选的播放](docs/filtered-playback.md)
+- Faster filtering by protection status and shooting date, with support for combining these criteria with ratings. Verified on a Z 7 II. [Filtered playback](docs/filtered-playback.md)
 
 ## v0.38.0
 

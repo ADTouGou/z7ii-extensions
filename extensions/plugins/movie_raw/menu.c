@@ -120,7 +120,7 @@ static void bind_status_icons(u32 first_label,u32 first_icon)
 
 static u32 status_icon(void)
 {
-    return raw_enabled() ? status_icon_base+(raw_recording() ? RAW_RECORDING_ICON : RAW_STANDBY_ICON) : 0;
+    return raw_enabled() && raw_irq_installed() ? status_icon_base+(raw_recording() ? RAW_RECORDING_ICON : RAW_STANDBY_ICON) : 0;
 }
 
 static const struct z72_icon_resource status_images[]={

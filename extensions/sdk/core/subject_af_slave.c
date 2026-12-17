@@ -21,11 +21,13 @@ void z72_subject_af_report_work(const struct z72_subject_af_work *work)
 #ifdef Z72_ISP_SLAVE_SERVICE
 #include "../../plugins/live_lut/isp_peer.h"
 #include "../../plugins/live_lut/lut_peer.h"
+#include "../../plugins/diagnostics/exception.h"
 __attribute__((used,section(".z72_peer"))) static const struct z72_isp_peer_directory peer={
     .subject_af={Z72_SUBJECT_AF_PEER_PROTOCOL,Z72_SUBJECT_AF_PEER_VERSION,sizeof(mailbox),&mailbox},
     .marker=ISP_PEER_DIRECTORY_MAGIC,
     .isp={ISP_PEER_PROTOCOL,ISP_PEER_VERSION,sizeof(z72_isp_slave_mailbox),&z72_isp_slave_mailbox},
-    .jpeg={LUT_PEER_PROTOCOL,LUT_PEER_VERSION,sizeof(z72_jpeg_mailbox),&z72_jpeg_mailbox}
+    .jpeg={LUT_PEER_PROTOCOL,LUT_PEER_VERSION,sizeof(z72_jpeg_mailbox),&z72_jpeg_mailbox},
+    .exception_magic=EXCEPTION_MAGIC,.exception=exception_snapshot
 };
 #else
 __attribute__((used,section(".z72_peer"))) static const struct z72_slave_peer_header peer={
@@ -62,6 +64,9 @@ static void worker(void)
 {
     for (;;) {
         process_frame();
+#ifdef Z72_ISP_SLAVE_SERVICE
+        z72_jpeg_reserve();
+#endif
         CALL(0x10036009u,int,u32)(5u);
     }
 }
@@ -83,6 +88,7 @@ u32 z72_main(const struct z72_slave_api *api)
     if (api->abi!=Z72_SLAVE_ABI || api->size<sizeof(*api) || api->target!=Z72_SLAVE_TARGET) return 1;
     z72_slave_peer_clean(&mailbox,sizeof(mailbox));
 #ifdef Z72_ISP_SLAVE_SERVICE
+    publish_exception();
     z72_isp_slave_start();
     z72_jpeg_start();
 #endif

@@ -7,6 +7,7 @@
 #define RAW_DEFAULT_OPTIONS 0x01010085u
 
 int raw_enabled(void);
+int raw_irq_installed(void);
 int raw_recording(void);
 z72_u32 raw_options(void);
 int raw_apply_options(z72_u32 options,int persist);

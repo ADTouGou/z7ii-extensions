@@ -41,7 +41,7 @@ static int mov_sink_open(const void *context,u32 mode)
 {
     /* The muxer's open wrapper tail-calls this slot. Other open callers pass through. */
     const u32 caller=(u32)__builtin_return_address(0)&~1u;
-    const int movie_open=caller==MOV_OPEN_RETURN && mode==1u && movie_selected();
+    const int movie_open=caller==MOV_OPEN_RETURN && mode==1u && movie_selected() && raw_format_supported();
     if (movie_open && waiting_for_rec(load(&state)) && raw_enabled())
         raw_latch_orientation();
     if (movie_open &&

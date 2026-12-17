@@ -140,13 +140,14 @@ static u32 cloud_publish(u32 handle,const u32 *root,u32 a,u32 b)
             u32 base=WORD(CLOUD_PC_EFFECTIVE_BASE);
             if(cloud_publish_base[target]!=base) {
                 cloud_publish_base[target]=base;
-                state->rgb_valid=state->cpxs_valid=state->matrix_valid=0;
+                state->rgb_valid=state->cpxs_valid=state->matrix_valid=state->tone_valid=0;
             }
             int lut=cloud_active_lut();
             int active=cloud_style_enabled && base==cloud_native_base(cloud_active);
-            if(target==1 && lut) active=0;
+            enum z72_style_chroma_mode mode=cloud_active_chroma();
+            if(lut) mode=target ? Z72_STYLE_LUT_BASE : Z72_STYLE_LUT_PREVIEW;
             prepared=z72_style_prepare_with_limit(state,&cloud_style->transaction,root,
-                cloud_active_style(),active,cloud_active_chroma(),!lut);
+                cloud_active_style(),active,mode,!lut);
         }
     }
     const u32 *forward=prepared==1 ? cloud_style->transaction.root : root;
@@ -245,12 +246,13 @@ static void cloud_refresh_selection(void)
     int enabled=cloud_software_style(selected);
     int ready=enabled && WORD(CLOUD_PC_EFFECTIVE_BASE)==cloud_native_base(selected);
     u32 slot=ready ? cloud_lut_slot(selected) : 0;
-    const struct cloud_profile *profile=ready && !slot ? &cloud_catalog->profiles[selected-1u] : 0;
-    int isp=z72_isp_peer_set(profile ? &profile->style : 0,
-                             profile ? profile->chroma : Z72_STYLE_CHROMA_NORMAL,profile!=0);
-    int peer_ready=slot || isp;
-    u32 policy=slot ? 2u : (ready && !isp);
-    if(cloud_set_capture_policy(policy)) {
+    const struct cloud_profile *profile=ready ? &cloud_catalog->profiles[selected-1u] : 0;
+    enum z72_style_chroma_mode mode=profile ? profile->chroma : Z72_STYLE_CHROMA_NORMAL;
+    if(slot) mode=Z72_STYLE_LUT_BASE;
+    int peer_ready=z72_isp_peer_set(profile ? &profile->style : 0,mode,profile && !slot);
+    u32 policy=slot ? (peer_ready ? 2u : 0u) : (ready && !peer_ready);
+    if(cloud_set_capture_policy(policy) || (slot && !peer_ready)) {
+        z72_isp_peer_set(0,Z72_STYLE_CHROMA_NORMAL,0);
         selected=0;
         enabled=0;
         peer_ready=0;

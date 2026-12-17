@@ -426,12 +426,63 @@ static u32 consume_draw(volatile u32 *message)
     return 1;
 }
 
+static u32 overlay_draw(volatile u32 *message,u32 command,const struct z72_lcd_overlay_layout *layout)
+{
+    u32 words;
+    switch (command) {
+    case 0x13: words=8; break;
+    case 0x16: case 0x17: words=7; break;
+    case 0x19: words=19; break;
+    case 0x1a: words=25; break;
+    default: return 0;
+    }
+    if (message[3]!=Z72_GRAPHICS_COMPLETE || !ram_words(message[5],words)) return 0;
+    const volatile u32 *source=(const volatile u32 *)message[5];
+    struct z72_lcd_box box;
+    u32 image=command==0x19 || command==0x1a,payload[25];
+    for (u32 i=0;i<words;++i) payload[i]=source[i];
+    if (image) {
+        int x=(short)payload[6],y=(short)(payload[6]>>16);
+        int w=(short)payload[7]-x,h=(short)(payload[7]>>16)-y;
+        int sw=(short)payload[5]-(short)payload[4],sh=(short)(payload[5]>>16)-(short)(payload[4]>>16);
+        if (payload[0]>1 || sw<=0 || sh<=0 || sw>LCD_W || sh>LCD_H) return 0;
+        if (payload[0]==1) { w=sw; h=sh; }
+        box=(struct z72_lcd_box){x+layout->dx,y+layout->dy,w,h};
+        box=z72_lcd_rotate_box(box,layout->orientation);
+        u32 angle=(draw_rotation(layout->orientation)+(payload[16]&0xffffu))%360u;
+        if (command==0x19 && (angle==90 || angle==270)) box=quarter_turn_image_box(box,sw,sh,angle);
+        payload[0]=0;
+        payload[6]=(u32)(unsigned short)box.x|((u32)(unsigned short)box.y<<16);
+        payload[7]=(u32)(unsigned short)(box.x+box.w)|((u32)(unsigned short)(box.y+box.h)<<16);
+        payload[16]=(payload[16]&0xffff0000u)|angle;
+    } else {
+        box=(struct z72_lcd_box){(int)payload[0]+layout->dx,
+            LCD_H-(int)payload[1]-(int)payload[3]+layout->dy,(int)payload[2],(int)payload[3]};
+        box=z72_lcd_rotate_box(box,layout->orientation);
+        payload[0]=box.x;
+        payload[1]=LCD_H-box.y-box.h;
+        payload[2]=box.w;
+        payload[3]=box.h;
+    }
+    u32 local[7];
+    for (u32 i=0;i<7;++i) local[i]=message[i];
+    local[3]=(u32)z72_graphics_defer_completion;
+    local[5]=(u32)payload;
+    z72_graphics_draw_content(local);
+    message[6]=local[6];
+    CALL(Z72_GRAPHICS_COMPLETE,void,u32,u32)(0x42010062u,local[6]);
+    return 1;
+}
+
 u32 portrait_draw(volatile u32 *message)
 {
     u32 command=message[4]-Z72_GRAPHICS_FAMILY;
     if (command>=Z72_GRAPHICS_CODE_COUNT) return 0;
     u32 lcd=(WORD(DISPLAY_OUTPUTS)&7u)==Z72_LCD_OUTPUT && z72_active_live_output()==Z72_LCD_OUTPUT;
     u32 target=BYTE(DRAW_TARGET),words;
+    const struct z72_lcd_overlay_layout *overlay=z72_graphics_overlay_layout();
+    if (overlay && lcd && target==2)
+        return overlay->orientation ? overlay_draw(message,command,overlay) : 0;
     enum page page=lcd ? current_page() : OTHER;
     u32 live_canvas=page==LIVE && target==2;
     if (page!=NATIVE_SCREEN && !rotation_enabled()) page=OTHER;
