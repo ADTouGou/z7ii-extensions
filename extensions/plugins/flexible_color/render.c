@@ -44,6 +44,7 @@ enum { CLOUD_POLICY_PEER=4u, CLOUD_POLICY_CHANGING=8u };
 static u32 cloud_capture_policy_owner;
 static u32 cloud_active;
 static u32 cloud_style_enabled;
+static u32 cloud_lut_preview;
 static u32 cloud_isp_peer_active;
 static u32 cloud_publish_base[2]={UINT32_MAX,UINT32_MAX};
 static u32 cloud_applied[2],cloud_deferred[2];
@@ -145,7 +146,10 @@ static u32 cloud_publish(u32 handle,const u32 *root,u32 a,u32 b)
             int lut=cloud_active_lut();
             int active=cloud_style_enabled && base==cloud_native_base(cloud_active);
             enum z72_style_chroma_mode mode=cloud_active_chroma();
-            if(lut) mode=target ? Z72_STYLE_LUT_BASE : Z72_STYLE_LUT_PREVIEW;
+            if(lut) {
+                mode=target ? Z72_STYLE_LUT_BASE : Z72_STYLE_LUT_PREVIEW;
+                active=active && (target || cloud_lut_preview_enabled());
+            }
             prepared=z72_style_prepare_with_limit(state,&cloud_style->transaction,root,
                 cloud_active_style(),active,mode,!lut);
         }
@@ -201,6 +205,26 @@ static u32 cloud_boot_first_generated,cloud_boot_updates;
 u32 cloud_confirmed,cloud_restore_pending,cloud_restore_last_attempt;
 static u32 cloud_restore_refreshes;
 
+u32 cloud_lut_preview_enabled(void)
+{
+    return __atomic_load_n(&cloud_lut_preview,__ATOMIC_ACQUIRE);
+}
+
+void cloud_set_lut_preview(u32 enabled)
+{
+    int running=__atomic_load_n(&cloud_publisher_active,__ATOMIC_ACQUIRE)!=0;
+    if(running) FN(0x103d5919u,void,u32 *)(cloud_style_mutex);
+    __atomic_store_n(&cloud_lut_preview,enabled,__ATOMIC_RELEASE);
+    if(running) {
+        if(cloud_active_lut()) {
+            /* Let the existing live refresh retry publish the new state. */
+            __atomic_store_n(&cloud_live_ready,0,__ATOMIC_RELEASE);
+            cloud_restore_refreshes=0;
+        }
+        FN(0x103d58fbu,void,u32 *)(cloud_style_mutex);
+    }
+}
+
 u32 cloud_photo_mode(void)
 {
     return z72_color_photo_mode();
@@ -217,7 +241,7 @@ u32 cloud_requested_profile(void)
     return id;
 }
 
-static u32 cloud_selected_profile(void)
+u32 cloud_selected_profile(void)
 {
     u32 id=cloud_requested_profile();
     if(!id)
@@ -349,11 +373,14 @@ static void cloud_live_published(const u32 *root,const struct z72_style_transact
     if(!cloud_active)
         return;
     u32 base=cloud_native_base(cloud_active);
-    /* Native Red needs its own color data. Rejected transactions cannot
-     * acknowledge a preset even if the native uploader succeeds. */
-    if(WORD(CLOUD_PC_EFFECTIVE_BASE)==base &&
-       (cloud_software_style(cloud_active) ? applied :
-        (transaction && !transaction->deferred && root[25] && root[26])))
+    if(WORD(CLOUD_PC_EFFECTIVE_BASE)!=base || !transaction || transaction->deferred)
+        return;
+    /* A disabled LUT preview acknowledges the native tables after a
+     * successful publication, including any cached tables we restored. */
+    int ready=cloud_software_style(cloud_active) ?
+        applied || (cloud_active_lut() && !cloud_lut_preview_enabled()) :
+        root[25] && root[26];
+    if(ready)
         __atomic_store_n(&cloud_live_ready,cloud_active,__ATOMIC_RELEASE);
 }
 

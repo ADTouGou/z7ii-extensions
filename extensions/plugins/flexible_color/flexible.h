@@ -83,8 +83,11 @@ void cloud_restore_selection(void);
 struct z72_diagnostic_log;
 void cloud_isp_diagnostics(struct z72_diagnostic_log *log);
 u32 cloud_requested_profile(void);
+u32 cloud_selected_profile(void);
 u32 cloud_native_base(u32 index);
 void cloud_preview(u32 index);
+u32 cloud_lut_preview_enabled(void);
+void cloud_set_lut_preview(u32 enabled);
 void cloud_ensure_catalog(void);
 
 #endif

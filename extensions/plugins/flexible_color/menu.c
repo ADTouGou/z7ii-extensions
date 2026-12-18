@@ -5,6 +5,11 @@
 #include "flexible.h"
 #include "i_menu.h"
 #include "photo_capture_state.h"
+#include "color_publisher.h"
+#include "display_state.h"
+#include "extension_settings.h"
+#include "photo_menu.h"
+#include "setup_switch.h"
 #include "../live_lut/full_master.h"
 
 /* C 1.70 photo carousel. B and L pages reuse the five stock card widgets. The
@@ -128,6 +133,58 @@ static char *cloud_slot_label(char *label,u32 index)
     *label++='B';
     *label++='-';
     return cloud_number(label,cloud_profile_number(index));
+}
+
+/* C 1.70 Picture Control HUD. Each base has a normal and an edited
+ * glyph, with separate foreground and outline bitmaps. */
+static const struct z72_inline_site cloud_picture_hud_site={
+    .site=0x10525c7eu,.original=0xfe3df7fdu,.continuation=0x48b4bdf8u,.island=0x100ffe28u
+};
+enum { CLOUD_HUD_WIDGET=26u, CLOUD_HUD_DESCRIPTOR=0xb181f51cu, CLOUD_HUD_CONTROL=0xb181f45cu,
+       CLOUD_HUD_UPDATE=0x10525c01u, CLOUD_HUD_IMAGES=0x1094a6f6u, CLOUD_HUD_OUTLINES=0x1094a7aeu };
+static u32 cloud_picture_hud_ready;
+
+static void cloud_picture_hud_draw(u32 widget,u32 foreground,u32 outline,u32 image,u32 shadow)
+{
+    FN(0x105238fdu,void,u32,u32,u32,u32,u32)(widget,foreground,outline,image,shadow);
+    if(widget!=CLOUD_HUD_WIDGET || foreground!=1 || outline ||
+       cloud_browse || !z72_color_photo_ready() ||
+       !WORD(0xb20287b4u+CLOUD_PAGE_TEXT*12u+4u))
+        return;
+    u32 index=cloud_selected_profile();
+    if(!index) return;
+    u32 offset=4u*cloud_native_base(index);
+    if(image==CLOUD_HALF(CLOUD_HUD_IMAGES+offset+2u)) offset+=2u;
+    if(image!=CLOUD_HALF(CLOUD_HUD_IMAGES+offset) || shadow!=CLOUD_HALF(CLOUD_HUD_OUTLINES+offset))
+        return;
+    u32 object=WORD(CLOUD_HUD_CONTROL+0x54u);
+    if(!CLOUD_BYTE(CLOUD_HUD_CONTROL+0x31u) || !z72_style_ram(object,0x120) || !WORD(object+0x28))
+        return;
+    char label[5];
+    cloud_slot_label(label,index);
+    /* The carousel and live HUD are exclusive. Borrow its backed text
+     * slot for this native text update, then restore the layout byte. */
+    volatile unsigned char *slot=(void *)(CLOUD_HUD_CONTROL+0x5cu);
+    unsigned char original=*slot;
+    *slot=CLOUD_PAGE_TEXT;
+    u32 palette=CLOUD_BYTE(0xb181da91u)==2 ? 0x2f8u : 1u;
+    FN(0x10523b8du,void,u32,u32,u32,const char *,u32)(2,widget,foreground,label,palette);
+    *slot=original;
+    FN(0x1052278du,void,u32,u32,u32)(widget,outline,0x2edu);
+}
+
+static void cloud_picture_hud_refresh(void)
+{
+    static u32 previous,output;
+    if(!__atomic_load_n(&cloud_picture_hud_ready,__ATOMIC_ACQUIRE) || !z72_color_photo_ready())
+        return;
+    u32 current=cloud_selected_profile();
+    u32 target=z72_active_photo_output();
+    if(!target || z72_display_work_pending()) return;
+    if((current!=previous || target!=output) && (current || previous))
+        FN(CLOUD_HUD_UPDATE,void,void)();
+    previous=current;
+    output=target;
 }
 
 static void cloud_widget_content(u32 widget,u32 slot,u32 kind)
@@ -1181,6 +1238,61 @@ static const struct z72_photo_i_client photo_i={
     .consume_input=cloud_i_consume,.notify=cloud_i_notify,.consume_picture_key=cloud_picture_key
 };
 
+enum { LUT_PREVIEW_ENABLE_ID=0x3680u };
+static int lut_preview_valid(u32 value) { return value<=1u; }
+static struct extension_settings_file lut_preview_config=
+    Z72_EXTENSION_SETTINGS("LUTVIEW",0x3156504cu,lut_preview_valid);
+static struct setup_switch_menu lut_preview_choice;
+static z72_open_setup_choice lut_preview_opener;
+static const struct z72_feature_setup lut_preview_menu;
+
+static void lut_preview_load(void)
+{
+    /* A missing setting defaults to ON. Preserve an explicitly saved OFF. */
+    cloud_set_lut_preview(extension_settings_select(&lut_preview_config)!=0);
+}
+
+static u32 lut_preview_status(void) { return cloud_lut_preview_enabled() ? 0xd2u : 0xd1u; }
+
+static void lut_preview_init(const u32 *page)
+{
+    setup_switch_page_init(page,lut_preview_choice.title[0],LUT_PREVIEW_ENABLE_ID+!cloud_lut_preview_enabled());
+}
+
+static u32 lut_preview_open(u32 a,u32 b,u32 c,u32 d)
+{
+    (void)a;(void)b;(void)c;(void)d;
+    return lut_preview_opener(lut_preview_choice.header,lut_preview_choice.callbacks);
+}
+
+static u32 lut_preview_save(u32 value)
+{
+    if(value==cloud_lut_preview_enabled()) return 0;
+    if(!extension_settings_save(&lut_preview_config,value)) return 1;
+    cloud_set_lut_preview(value);
+    z72_photo_menu_refresh_status(&lut_preview_menu);
+    return 0;
+}
+
+static u32 lut_preview_on(u32 a,u32 b,u32 c,u32 d) { (void)a;(void)b;(void)c;(void)d;return lut_preview_save(1); }
+static u32 lut_preview_off(u32 a,u32 b,u32 c,u32 d) { (void)a;(void)b;(void)c;(void)d;return lut_preview_save(0); }
+
+static const struct setup_switch_menu *lut_preview_prepare(u32 label,u32 *cell,u32 row,z72_open_setup_choice opener)
+{
+    (void)cell;(void)row;
+    const z72_menu_callback actions[]={lut_preview_on,lut_preview_off};
+    setup_switch_prepare(&lut_preview_choice,LUT_PREVIEW_ENABLE_ID,actions,lut_preview_init);
+    lut_preview_choice.title[0]=label;
+    lut_preview_choice.title[1]=1;
+    lut_preview_opener=opener;
+    return &lut_preview_choice;
+}
+
+static const struct z72_feature_setup lut_preview_menu={
+    .group=Z72_PHOTO_GROUP,.labels={u"3D LUT live preview",u"3D LUT 取景预览",u"3D LUT 取景預覽"},
+    .open=lut_preview_open,.value=lut_preview_status,.prepare=lut_preview_prepare
+};
+
 static u32 lut_label;
 
 static const unsigned short *lut_text(u32 language,u32 offset)
@@ -1232,7 +1344,16 @@ static const struct z72_menu_resources lut_resources={
 static void cloud_after_live(void)
 {
     static u32 panel[8],posted;
+    static enum z72_inline_result hud_hook=Z72_INLINE_BUSY;
+    if(hud_hook==Z72_INLINE_BUSY && cloud_picker_ready() && z72_color_photo_ready() &&
+       WORD(0x1094aa8cu)==CLOUD_HUD_DESCRIPTOR && WORD(0x10949b98u)==CLOUD_HUD_UPDATE &&
+       WORD(CLOUD_HUD_DESCRIPTOR+0x2cu)==CLOUD_HUD_CONTROL) {
+        hud_hook=z72_inline_call_install(&cloud_picture_hud_site,(u32)cloud_picture_hud_draw);
+        if(hud_hook==Z72_INLINE_READY)
+            __atomic_store_n(&cloud_picture_hud_ready,1,__ATOMIC_RELEASE);
+    }
     cloud_restore_selection();
+    cloud_picture_hud_refresh();
     if(!lut_label || z72_photo_powering_off()) return;
     static u32 last_error;
     u32 status=full_raw_status();
@@ -1276,6 +1397,8 @@ static const struct z72_diagnostics_source diagnostics={
 };
 
 __attribute__((visibility("hidden"))) const struct z72_feature z72_flexible_color={
+    .setup=&lut_preview_menu,
+    .load_settings=lut_preview_load,
     .resources=&lut_resources,
     .photo_i=&photo_i,
     .diagnostics=&diagnostics,

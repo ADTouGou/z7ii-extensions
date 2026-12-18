@@ -8,19 +8,30 @@
 
 建议更新到 `1.70-r5`宿主, `1.70-r5`增加了对另外一颗 e6 的控制. [快速开始](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md)
 
-当前 v0.39.0 主模块支持 `1.70-r4` 和 `1.70-r5` 宿主。要使用照片 3D LUT，或让鸟类、飞机、车辆 AF 和增强人脸识别使用副 E6，需使用 `1.70-r5`，并在同一卡根目录放置配对的 `Z72APP.BIN` 和 `Z72SLV.BIN`。 [快速开始](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md)
+当前 v0.39.1 主模块支持 `1.70-r4` 和 `1.70-r5` 宿主。要使用照片 3D LUT，或让鸟类、飞机、车辆 AF 和增强人脸识别使用副 E6，需使用 `1.70-r5`，并在同一卡根目录放置配对的 `Z72APP.BIN` 和 `Z72SLV.BIN`。 [快速开始](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md)
 
 USB 外接识别请下载 ZBridge。 [下载与连接说明](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/usb-external-af.md)
 
 We recommend updating to host firmware `1.70-r5`, which adds support for controlling the second EXPEED 6 processor. [Quick Start](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md#english)
 
-The v0.39.0 main module supports host firmware `1.70-r4` and `1.70-r5`. To use photo 3D LUTs or enable the second EXPEED 6 for Bird, Aircraft, Vehicle AF, or Enhanced face detection, use `1.70-r5` and place matching `Z72APP.BIN` and `Z72SLV.BIN` files in the root of the same card. [Quick Start](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md#english)
+The v0.39.1 main module supports host firmware `1.70-r4` and `1.70-r5`. To use photo 3D LUTs or enable the second EXPEED 6 for Bird, Aircraft, Vehicle AF, or Enhanced face detection, use `1.70-r5` and place matching `Z72APP.BIN` and `Z72SLV.BIN` files in the root of the same card. [Quick Start](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md#english)
 
 For USB external recognition, install ZBridge. [Download and setup](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/usb-external-af.md#english)
 
 <!-- release-compatibility:end -->
 
 <!-- 将新版本放在宿主固件要求下方、已有版本上方，使用 `## vX.Y.Z` 或 `## vX.Y.Z-preview.N` 作为标题。 -->
+
+## v0.39.1
+
+- 修正风味灵活色彩 B 槽和照片 3D LUT L 槽的取景标识，显示实际槽号。照片拍摄菜单新增「3D LUT 取景预览」，默认开启，关闭预览后拍摄的 JPEG 仍应用所选 LUT。 [风味灵活色彩](docs/flexible-color.md) · [照片 3D LUT](docs/3d-lut.md#v0391)
+- Photo live view shows the active Flexible Color B slot or 3D LUT L slot. The Photo Shooting Menu adds **3D LUT live preview**, enabled by default. Captured JPEGs still use the selected LUT with preview off. [Flexible Color](docs/flexible-color.md#english) · [Photo 3D LUT](docs/3d-lut.md#english)
+
+- 修复竖拍 i 菜单左右跨行。行末按右进入下一行首项，行首按左进入上一行末项。已在 Z 7II 实机验证。 [后屏竖拍界面](docs/portrait-ui.md#v0391)
+- Fixed left/right navigation across rows in the portrait i menu. Right at the end of a row moves to the first item of the next row. Left at the start of a row moves to the last item of the previous row. Verified on a Z 7II. [Portrait display](docs/portrait-ui.md#v0391)
+
+- 修复眼感应器切到取景器再切回后屏时，i 菜单变回横屏的问题。已在 Z 7II 实机确认切回后仍为竖屏，左右键可跨行。 [后屏竖拍界面](docs/portrait-ui.md#v0391)
+- Fixed the portrait i menu reverting to landscape after the eye sensor switched to the viewfinder and back to the rear monitor. Verified on a Z 7II that the portrait layout and left/right navigation across rows are preserved. [Portrait display](docs/portrait-ui.md#v0391)
 
 ## v0.39.0
 

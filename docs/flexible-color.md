@@ -10,6 +10,8 @@
 
 从 v0.31.0 起，也可在照片模式下通过「f2 自定义控制」为 Fn1、Fn2 或录像按钮分配「设定优化校准」。回到取景后，按住指定按钮转动指令拨盘。B 槽排在原厂档位和机内 C 槽之后。松开按钮并回到取景后会保存选择，照片 i 菜单会显示同一份配方。
 
+v0.39.1 起，取景顶部显示实际的 B 槽编号，例如 `B-13`。切回原厂优化校准时恢复对应图标。
+
 ## 实拍对比
 
 SD 卡根目录 `CUSTOMPC` 版已于 2026-11-27 通过 Z 7II 实机验证。以下是加入 SD 卡校准前的首轮对照。
@@ -59,6 +61,8 @@ Browse with the multi selector, touch screen, or command dial to preview presets
 
 Starting with v0.31.0, you can assign **Set Picture Control** to Fn1, Fn2, or the movie-record button under **f2 Custom controls** in photo mode. In live view, hold the assigned button and rotate a command dial. B slots follow the stock Picture Controls and the camera's C slots. Release the button to return to live view and save your selection. The photo i menu shows the same preset.
 
+In v0.39.1, photo live view shows the active B-slot number, such as `B-13`. Selecting a Nikon Picture Control restores its stock icon.
+
 ### Camera JPEG and NX Studio comparison
 
 The SD-root `CUSTOMPC` build was verified on a Nikon Z 7II on November 27, 2026. The following comparisons are from the first round, before SD calibration was added.
@@ -93,6 +97,13 @@ Use `tools/np3_calibrate.py fit` with a local NX Studio installation, the NP3 re
 | Output             | Uses a shared algorithm for compatible presets. The effect appears in preview and camera JPEGs. The original NEF sensor data is retained.                                                     | Reapplies and permits editing the full preset when developing the NEF.                                                          |
 
 ## 版本更新 / Version history
+
+### v0.39.1
+
+- 照片取景顶部显示当前风味灵活色彩的 B 槽编号。
+- Photo live view shows the active Flexible Color B-slot number.
+
+![风味灵活色彩实机取景显示 B-13 / Flexible Color B-13 in live view](images/z7ii-flexible-color-b-slot-live-view.png)
 
 ### v0.36.0
 

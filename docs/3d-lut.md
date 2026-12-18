@@ -90,7 +90,9 @@ Z 7II、1.70-r5，FX JPEG L（8256 × 5504）。以下为发布前 Y3D2、Y3D3 �
 
 ## 预览和成片
 
-- L 槽沿用原厂「标准」描述符和基础显色矩阵，替换 RGB 曲线、分色相系数及亮度和色度增益。取景与静照共用中性基底。中间调按约 +⅔ EV 的渲染增益拟合 sRGB 灰阶，高光逐渐收敛。无需再为此额外加曝光补偿。该增益不改变快门、光圈和 ISO。
+v0.39.1 起，取景顶部显示当前的 L 槽编号。「照片拍摄菜单 → 3D LUT 取景预览」默认开启。关闭后恢复原厂取景色彩，JPEG 仍应用所选 3D LUT。设置保存在加载卡的 `EXTENSIONS/LUTVIEW.CFG`，已保存的 ON/OFF 会继续生效。
+
+- L 槽沿用原厂「标准」描述符和基础显色矩阵，替换 RGB 曲线、分色相系数及亮度和色度增益。开启 3D LUT 取景预览时，取景与静照共用中性基底。中间调按约 +⅔ EV 的渲染增益拟合 sRGB 灰阶，高光逐渐收敛。无需再为此额外加曝光补偿。该增益不改变快门、光圈和 ISO。
 - `.LUT` 是取景 ISP 的近似预览。强烈的局部色相变化和非单调曲线可能有明显偏差，建议用实拍 JPEG 判断效果。无需逐个拍色卡。
 - `.Y3D` 保存 256³ 个 8 位 YCbCr 输入对应的结果。双 EXPEED 6 在静态 JPEG 编码前分块查表。无损压缩针对已量化的查表数据，JPEG 编码本身仍有损。高分辨率照片需要额外处理时间。
 - 该功能面向照片 JPEG，拍摄 RAW + JPEG 时请用 JPEG 对照。不会把 LUT 烘焙进 NEF 原始像素，也不用于视频。
@@ -177,6 +179,8 @@ During v0.39.0 development, each test build completed one measured menu load usi
 
 Batched main-side unpacking saved **341.7 ms (19.5%)** in unpacking and verification and **228.4 ms (7.7%)** in total load time. Stage times are cumulative and can overlap.
 
+In v0.39.1, photo live view shows the active L-slot number. **Photo Shooting Menu → 3D LUT live preview** defaults to ON. When disabled, live view uses Nikon colors and captured JPEGs still use the selected 3D LUT.
+
 ### Troubleshooting
 
 If L slots are missing, check the host version and both modules. Make sure the `LUT/` folder on the module card contains a `.LUT` and a `.Y3D` with the same base name. If selection fails, wait for processing to finish and verify both files came from the same export. If Y3D4 loading fails, check the paired v0.39.0 modules, wait for card activity to stop and select the recipe again. Both image pools need enough free space. If the secondary table becomes unavailable at capture time, that JPEG skips grading. [NP3 B slots](flexible-color.md#english) still use `CUSTOMPC/`.
@@ -197,6 +201,15 @@ We thank the [Wonder Lantern Z30](https://github.com/WonderLantern/wonder-lanter
 - [Dual-channel DMA](../extensions/plugins/live_lut/jpeg_dma.h) moves luma and chroma while the JPEG task grades independent rows. Main E6 workers can process embedded previews early. The aligned direct lookup processes four pixels at a time in Thumb-2.
 
 ## 版本更新 / Version history
+
+### v0.39.1
+
+- 取景顶部显示实际 L 槽编号。照片拍摄菜单新增默认开启的「3D LUT 取景预览」。
+- Photo live view shows the active L-slot number. The Photo Shooting Menu adds **3D LUT live preview**, enabled by default.
+
+![3D LUT 实机取景显示 L01 / L01 in live view](images/3d-lut/l-slot-live-view.png)
+
+![照片拍摄菜单的 3D LUT 取景预览显示 ON / 3D LUT live preview enabled](images/3d-lut/live-preview-menu.png)
 
 ### v0.39.0
 
