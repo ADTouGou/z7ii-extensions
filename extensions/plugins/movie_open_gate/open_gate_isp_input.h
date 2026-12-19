@@ -50,7 +50,7 @@ static int isp_fx_hd_capture(u32 capture)
 {
     return known_ram(capture,0x2796u) && BYTE(capture)==1u && !BYTE(capture+1u) &&
         BYTE(capture+0x168au)==11u && BYTE(capture+0x4d4u)==4u &&
-        BYTE(capture+0x4d5u)==1u && BYTE(capture+0x4d6u)==5u;
+        BYTE(capture+0x4d5u)==1u && BYTE(capture+0x4d6u)==og_active_rate()->sensor;
 }
 
 /* The calibration builder reads its own dimensions, copied from the

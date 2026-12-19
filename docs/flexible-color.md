@@ -12,6 +12,8 @@
 
 v0.39.1 起，取景顶部显示实际的 B 槽编号，例如 `B-13`。切回原厂优化校准时恢复对应图标。
 
+从 v0.39.2 起，也可按实体 MENU，进入「照片拍摄菜单 → 设定优化校准」选择 B 槽。父菜单右侧显示已确认的槽号，再次进入会定位到该槽。此处与照片 i 菜单共用选择。[实机界面](3d-lut.md#v0392)
+
 ## 实拍对比
 
 SD 卡根目录 `CUSTOMPC` 版已于 2026-11-27 通过 Z 7II 实机验证。以下是加入 SD 卡校准前的首轮对照。
@@ -63,6 +65,8 @@ Starting with v0.31.0, you can assign **Set Picture Control** to Fn1, Fn2, or th
 
 In v0.39.1, photo live view shows the active B-slot number, such as `B-13`. Selecting a Nikon Picture Control restores its stock icon.
 
+Starting with v0.39.2, B slots are also available under **MENU → Photo Shooting Menu → Set Picture Control**. The parent menu shows the confirmed slot number, and reopening the list highlights it. Both menus share the same selection. [Camera screenshot](3d-lut.md#v0392)
+
 ### Camera JPEG and NX Studio comparison
 
 The SD-root `CUSTOMPC` build was verified on a Nikon Z 7II on November 27, 2026. The following comparisons are from the first round, before SD calibration was added.
@@ -97,6 +101,11 @@ Use `tools/np3_calibrate.py fit` with a local NX Studio installation, the NP3 re
 | Output             | Uses a shared algorithm for compatible presets. The effect appears in preview and camera JPEGs. The original NEF sensor data is retained.                                                     | Reapplies and permits editing the full preset when developing the NEF.                                                          |
 
 ## 版本更新 / Version history
+
+### v0.39.2
+
+- 照片拍摄菜单支持选择 B 槽，显示当前槽号并在重新进入时定位到该槽。已通过 Z 7II 实机验证。 [实机界面](3d-lut.md#v0392)
+- B slots can be selected from the Photo Shooting Menu. The current slot is shown in the parent menu and highlighted when you reopen the list. Verified on a Z 7II. [Camera screenshot](3d-lut.md#v0392)
 
 ### v0.39.1
 

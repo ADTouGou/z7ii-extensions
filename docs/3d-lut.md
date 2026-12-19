@@ -4,6 +4,8 @@
 
 v0.38.0 首次支持照片 3D LUT。v0.39.0 起，在照片 i 菜单「设定优化校准」中选择 L01–L16，即可使用独立的中性基底。切回原厂「标准」即可关闭 LUT。
 
+从 v0.39.2 起，也可按实体 MENU，在「照片拍摄菜单 → 设定优化校准」选择 L 槽。父菜单右侧显示已确认的槽号，再次进入会定位到该槽。照片 i 菜单与此处共用选择。[实机界面](#v0392)
+
 **从 v0.38.0 升级时**，请同时替换主、副模块。已有 Y3D2 文件对仍可读取。新基底会改变成片效果，建议用原始 Cube 重新导出，更新取景预览。转换器不会覆盖原文件，请先导出到空目录，再成对替换。
 
 ## v0.38.0 与 v0.39.0 对比
@@ -23,7 +25,7 @@ v0.38.0 首次支持照片 3D LUT。v0.39.0 起，在照片 i 菜单「设定优
 1. 在「设定菜单 → 自定义固件版本」确认宿主为 `1.70-r5`。按[快速开始](quick-start.md)安装同一版本的主、副模块。
 2. 在 Windows x64 打开 [cube-to-lut.exe](../releases/cube-to-lut.exe)，选择 2–65 阶 SDR 3D `.cube`。建议使用适合 sRGB 照片的配方。输出名用 1–19 个英文字母、数字、空格、短横线或下划线。
 3. 点击「生成 .LUT + .Y3D」。转换器固定使用 100% 强度。将同名文件对复制到实际加载模块的卡根目录下的 `LUT/`，按文件名排序，最多显示 16 组。
-4. 完整关机再开机，进入照片 i 菜单并确认 L 槽。压缩表在后台预热，刚切换时拍摄可能耗时更长。看到「正在加载 Y3D4...」时，请等提示消失、取景恢复后再拍摄。
+4. 完整关机再开机，在照片 i 菜单或 v0.39.2 的照片拍摄菜单中进入「设定优化校准」并确认 L 槽。压缩表在后台预热，刚切换时拍摄可能耗时更长。看到「正在加载 Y3D4...」时，请等提示消失、取景恢复后再拍摄。
 
 ```text
 /
@@ -125,7 +127,7 @@ On host `1.70-r5`, install matching v0.39.0 main and secondary modules on the sa
 
 1. Open the [Windows x64 converter](../releases/cube-to-lut.exe) and select an SDR 3D Cube of size 2–65 suitable for sRGB photos. Use 1–19 ASCII letters, digits, spaces, hyphens or underscores for the name.
 2. Click **生成 .LUT + .Y3D**. Conversion uses 100% strength. Copy the pair to `LUT/` at the root of the module card and power-cycle the camera.
-3. Choose **Photo i → Set Picture Control → L01–L16**. Slots follow filename order. Compressed tables warm up in the background. Wait for the Y3D4 loading message to clear and live view to return before shooting. Select Nikon Standard to turn the LUT off. [View the Y3D4 loading screenshot](images/3d-lut/loading-y3d4.png).
+3. Choose L01–L16 under **Photo i → Set Picture Control**. Starting with v0.39.2, you can also use **MENU → Photo Shooting Menu → Set Picture Control**. The parent menu shows the active L-slot number, and reopening the list highlights that slot. Slots follow filename order. Compressed tables warm up in the background. Wait for the Y3D4 loading message to clear and live view to return before shooting. Select Nikon Standard to turn the LUT off. [View the Y3D4 loading screenshot](images/3d-lut/loading-y3d4.png).
 
 All three formats use the `.Y3D` extension and preserve every quantized lookup entry. The converter tries Y3D2 (5.125 MiB), then Y3D3 (up to 8.625 MiB), then uncompressed Y3D4 (48 MiB). Y3D4 loads in 64 chunks of 768 KiB. Double buffering overlaps card reads, transfers that prefer domain 0, and unpacking. Each EXPEED 6 verifies the data and expands three-byte entries into a 64 MiB aligned table. The main processor unpacks four entries at a time. The menu may pause during loading. Leave the camera on and the card in place.
 
@@ -201,6 +203,13 @@ We thank the [Wonder Lantern Z30](https://github.com/WonderLantern/wonder-lanter
 - [Dual-channel DMA](../extensions/plugins/live_lut/jpeg_dma.h) moves luma and chroma while the JPEG task grades independent rows. Main E6 workers can process embedded previews early. The aligned direct lookup processes four pixels at a time in Thumb-2.
 
 ## 版本更新 / Version history
+
+### v0.39.2
+
+- 实体 MENU 的「照片拍摄菜单 → 设定优化校准」增加 B/L 槽。父菜单显示已确认的槽号，再次进入列表时自动滚动到该槽。已通过 Z 7II 实机验证。
+- The Photo Shooting Menu’s **Set Picture Control** now lists B and L slots. The parent menu shows the confirmed slot number, and reopening the list scrolls to that slot. Verified on a Z 7II.
+
+![Z 7II 照片拍摄菜单的设定优化校准列表，显示 B-13 并高亮 L01 Acros / Set Picture Control with B-13 visible and L01 Acros highlighted](images/3d-lut/picture-control-shooting-menu.png)
 
 ### v0.39.1
 

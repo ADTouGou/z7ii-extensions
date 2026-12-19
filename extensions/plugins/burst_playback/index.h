@@ -30,7 +30,7 @@ static u32 checksum(const struct burst_index *data)
 
 static int valid_index(const struct burst_index *data,u32 bytes)
 {
-    if (data->magic!=INDEX_MAGIC || !data->generation || !data->count || data->count>HISTORY ||
+    if (data->magic!=INDEX_MAGIC || !data->generation || data->count>HISTORY ||
         bytes!=16+data->count*sizeof(struct burst_record) || data->hash!=checksum(data)) return 0;
     for (u32 i=0;i<data->count;++i) {
         u32 key=data->entries[i].key,batch=data->entries[i].press;
@@ -73,10 +73,10 @@ static void load_index(void)
     if (!data->generation) return;
     for (u32 i=0;i<data->count;++i) {
         notices[i]=data->entries[i];
-        confirmed[i]=1;
+        confirmed[i]=BURST_CONFIRMED;
         if (press<notices[i].press) press=notices[i].press;
     }
-    used=data->count;
+    restored=used=data->count;
 }
 
 /* Collect only confirmed registrations. Compact the press numbers so
@@ -92,7 +92,7 @@ static u32 pack_index(struct burst_index *data,u32 generation)
     }
     u32 count=0,last=0,batch=0;
     for (u32 i=start;i<end;++i) {
-        if (!LOAD(confirmed[i])) continue;
+        if (LOAD(confirmed[i])!=BURST_CONFIRMED) continue;
         u32 current=notices[i].press;
         if (current!=last) { ++batch; last=current; }
         data->entries[count++]=(struct burst_record){notices[i].key,batch};
@@ -130,7 +130,7 @@ static int save_index(void)
     if (old==-1 || buffers[bank].data.generation>=generation) return 0;
     struct burst_index *data=&buffers[bank].data;
     u32 bytes=pack_index(data,generation),hash=data->hash,actual=0;
-    if (!data->count || z72_photo_powering_off() || LOAD(down)) return 0;
+    if (z72_photo_powering_off() || LOAD(down)) return 0;
     char temp[Z72_SETTINGS_PATH_BYTES];
     int file=open_temp(temp);
     if (file<0) return 0;

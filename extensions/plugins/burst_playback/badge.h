@@ -46,10 +46,8 @@ static u32 cover_count(u32 tile)
 {
     const u32 *image=CALL(0x1070b7b1u,const u32 *,u32)(tile);
     if (!LOAD(grouping) || !image || (*image&15)>3) return 0;
-    u32 key=*image&~31u,i=slot(key);
-    if (!key || LOAD(photos[i].key)!=key) return 0;
-    u32 g=photos[i].group;
-    if (LOAD(groups[g].cover)!=key) return 0;
+    u32 g=photo_group(*image);
+    if (!g || LOAD(groups[g].cover)!=(*image&~31u)) return 0;
     return LOAD(groups[g].count);
 }
 

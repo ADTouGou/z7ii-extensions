@@ -13,6 +13,7 @@ enum {
 };
 static struct {u32 owner,y,uses,pending,repeated;} og_record_frames[OG_RECORD_SLOTS];
 static u32 og_record_count,og_record_timeout,og_record_busy,og_record_latest;
+static u32 og_record_retired_owner;
 static u32 og_record_last_request,og_record_notice_slot,og_record_mode,og_record_mode_changed;
 static u32 og_record_drain_pending;
 /* A preview job borrows one already-copied recorder input until its read ends. */
@@ -21,11 +22,30 @@ static void og_full_offer(u32 slot);
 
 static void og_record_discard(void)
 {
+    const u32 pending=load(&og_record_timeout);
     for (u32 i=0;i<og_record_count;++i) {
-        if (i+1u==og_record_timeout) continue;
+        if (i+1u==pending) {
+            og_record_retired_owner=og_record_frames[i].owner;
+            continue;
+        }
         CALL(0x1034fe7fu,void,u32)(og_record_frames[i].owner);
     }
     og_record_count=0;
+}
+
+/* Own og_record_busy while consuming a late terminal reply. Its frame is
+ * discarded even on success. Only the next work item can provide fresh pixels. */
+static int og_record_reap_copy(void)
+{
+    if (!load(&og_record_timeout)) return 1;
+    if (!raster_wait(1u)) return 0;
+    if (og_record_retired_owner) {
+        CALL(0x1034fe7fu,void,u32)(og_record_retired_owner);
+        og_record_retired_owner=0u;
+    }
+    __atomic_fetch_add(&og_record_trace[OG_REC_COPY_RECOVERED],1u,__ATOMIC_RELAXED);
+    store(&og_record_timeout,0u);
+    return 1;
 }
 
 static void og_record_neutral(u32 y)
@@ -96,7 +116,7 @@ static void og_record_task(u32 events)
         !load(&return_stopped) && !load(&og_record_mode_changed) &&
         !BYTE(RAW_ENCODER_PHASE) && !WORD(PENDING_STOP) && !BYTE(OG_RECORD_ARGS+0x58u) &&
         !BYTE(OG_RECORD_ARGS+0x64u) && BYTE(OG_RECORD_ARGS+0x65u)==1u &&
-        BYTE(OG_RECORD_ARGS+0x66u)==1u && BYTE(OG_RECORD_ARGS+0x67u)==3u &&
+        BYTE(OG_RECORD_ARGS+0x66u)==1u && BYTE(OG_RECORD_ARGS+0x67u)==og_active_rate()->codec &&
         !WORD(OG_RECORD_ARGS+0x70u) && og_record_ready()) {
         BYTE(OG_RECORD_ARGS+0x65u)=0;
         store(&og_record_mode_changed,1u);
@@ -258,7 +278,7 @@ static u32 og_record_plane(u32 source,u32 dest,u32 rows)
 
 static int og_record_copy(u32 slot,u32 source)
 {
-    if (og_record_timeout || !raster_ready()) return 0;
+    if (!og_record_reap_copy() || !raster_ready()) return 0;
     if (BYTE(RASTER_MODE)==1u) {
         if ((int)WORD(RASTER_GATE)<=0 || !CALL(0x10360f2fu,int,u32,u32)(RASTER_GATE,1u)) {
             return 0;
@@ -274,8 +294,8 @@ static int og_record_copy(u32 slot,u32 source)
         og_record_plane(source+MIPU_PITCH*MIPU_HEIGHT,y+NATIVE_2K_UV,MIPU_HEIGHT/2u) : 2u;
     CALL(0x10360f13u,void,u32)(RASTER_LOCK);
     if (!event) {
-        og_record_timeout=slot+1u;
-        store(&og_record_trace[OG_REC_COPY_TIMEOUT],1u);
+        store(&og_record_timeout,slot+1u);
+        __atomic_fetch_add(&og_record_trace[OG_REC_COPY_TIMEOUT],1u,__ATOMIC_RELAXED);
     }
     return event==1u;
 }
@@ -286,13 +306,9 @@ static u32 og_record_frame(u32 work,u32 request)
         return OG_RECORD_NO_SLOT;
     }
     const u32 desc=WORD(work+0x94u);
-    if (!known_ram(desc,MIPU_PAYLOAD) || !mipu_stock_slot(desc,mipu_base)) {
-        return OG_RECORD_NO_SLOT;
-    }
+    if (!known_ram(desc,MIPU_PAYLOAD) || !mipu_stock_slot(desc,mipu_base)) return OG_RECORD_NO_SLOT;
     const u32 source=WORD(desc+0x2cu);
-    if (!z72_raw_identity_span(source,3u*MIPU_PITCH*MIPU_HEIGHT/2u)) {
-        return OG_RECORD_NO_SLOT;
-    }
+    if (!z72_raw_identity_span(source,3u*MIPU_PITCH*MIPU_HEIGHT/2u)) return OG_RECORD_NO_SLOT;
     const u32 slot=og_record_slot();
     if (slot==OG_RECORD_NO_SLOT) {
         __atomic_fetch_add(&og_record_trace[OG_REC_NO_SLOT],1u,__ATOMIC_RELAXED);
@@ -302,7 +318,7 @@ static u32 og_record_frame(u32 work,u32 request)
         __atomic_fetch_add(&og_record_trace[OG_REC_COPY_FAILED],1u,__ATOMIC_RELAXED);
         return OG_RECORD_NO_SLOT;
     }
-    if (!og_band_correct(og_record_frames[slot].y)) {
+    if (load(&og_active_choice)!=OG_50 && !og_band_correct(og_record_frames[slot].y)) {
         __atomic_fetch_add(&og_record_trace[OG_REC_BAND_TIMEOUT],1u,__ATOMIC_RELAXED);
         return OG_RECORD_NO_SLOT;
     }

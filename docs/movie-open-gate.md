@@ -1,24 +1,32 @@
 # Open Gate 视频
 
-Open Gate 在 Nikon Z 7II C 1.70 的 FX 视频模式下提供 **2058 × 1372、25p、3:2** 的机内录像。原厂菜单和取景画面以 **OG 25** 标识这个档位。
+Open Gate 在 Nikon Z 7II C 1.70 的 FX 视频模式下提供 **2058 × 1372、3:2** 的机内录像。**1372P** 图标右下角显示帧率，可选 **25、30、50**。30 档实际为 29.97 fps。
 
-## 选择 OG 25
+## 选择 1372P 档位
 
-1. 切换到视频模式。在「视频拍摄菜单 → 选择影像区域」选 **FX**，将「视频文件类型」设为 **MP4**。
+1. 切换到视频模式。在「视频拍摄菜单 → 选择影像区域」选 **FX**。
 2. 关闭扩展里的 RAW 视频和视频慢门。这两项功能与 Open Gate 共用视频处理资源，切换前先退出当前录像。
-3. 打开「视频拍摄菜单 → 画面尺寸／帧频」，选 **2058×1372；25p**。该项在原厂 1920×1080；25p 的下一行。按 **OK** 确认，返回取景。
+3. 打开「视频拍摄菜单 → 画面尺寸／帧频」，在列表末尾选 **2058×1372；25p、30p 或 50p**。按 **OK** 确认，返回取景。
+
+![画面尺寸／帧频菜单中，1372P 25 紧接在原厂慢动作档位之后](images/movie-open-gate/frame-size-1372p-25.png)
+
+![继续向下滚动，1372P 30 和 1372P 50 紧接在 25 档之后](images/movie-open-gate/frame-size-1372p-30-50.png)
+
+下图为早期版本的视频拍摄菜单。
 
 ![视频拍摄菜单的画面尺寸／帧频显示 OG 25](images/movie-open-gate/video-menu.jpg)
 
-![画面尺寸／帧频列表中的 OG 25（2058×1372，25p）](images/movie-open-gate/frame-size.jpg)
-
-也可在 i 菜单高亮「画面尺寸／帧频」，用指令拨盘切到 **OG 25** 后按 **OK**。进入 i 子页时，在最后一组的 **1080×5 24** 往右一格选中 **OG 25**，再按 **OK**。确认后检查取景右上角是否显示 **OG 25**。
+也可在 i 菜单高亮「画面尺寸／帧频」，用指令拨盘选择所需的 **1372P** 档位后按 **OK**。打开 i 子页时，从最后一个原厂帧率向右进入 1372P 档位。重新进入页面会定位到当前档位。
 
 ## 取景与录制
 
-在后屏看到 **OG 25** 后，用机身录像键开始或停止录制。停录后可以在电脑播放器里查看实际输出的画面尺寸和帧率。
+后屏显示所选的 **1372P** 档位后，用机身录像键开始或停止录制。三个档位的高画质录像均支持[提升视频码率](movie-bitrate.md)。
 
-OG 档位保存在加载卡上的 `EXTENSIONS/OPENGATE.CFG`。开机进入兼容的视频取景后会自动恢复。退出 i 菜单或主菜单后会恢复 **OG 25** 取景。将「电子减震」从开启切到关闭后，仍可使用 **OG 25** 录制。要退出 Open Gate，在「画面尺寸／帧频」中选择原厂档位。
+档位保存在加载卡上的 `EXTENSIONS/OPENGATE.CFG`。开机进入兼容的视频取景后会恢复上次选择。要退出 Open Gate，在「画面尺寸／帧频」选择原厂档位。
+
+### 50p 已知问题
+
+开始录制后横向摇摄时，录制取景和成片都可能在固定位置出现竖向错位。码率提升打开和关闭时均可复现。需要避免该问题时使用 25p 或 30p。
 
 ![待机取景右上角显示 OG 25](images/movie-open-gate/live-view.jpg)
 
@@ -32,17 +40,19 @@ OG 档位保存在加载卡上的 `EXTENSIONS/OPENGATE.CFG`。开机进入兼容
 
 ## English
 
-Open Gate adds in-camera **2058 × 1372 at 25p** with a **3:2** aspect ratio on the Nikon Z 7II C 1.70. The camera identifies the mode as **OG 25**.
+Open Gate adds in-camera **2058 × 1372, 3:2** recording in FX movie mode on the Nikon Z 7II C 1.70. The lower-right corner of the **1372P** icon shows **25, 30, or 50**. The 30 setting records at 29.97 fps.
 
-1. Enter movie mode and select **FX** and **MP4** in the Movie Shooting Menu.
-2. Stop any recording and turn off the RAW video and extended shutter speed extensions before switching to Open Gate. They share movie processing resources.
-3. In **Movie Shooting Menu → Frame size/frame rate**, choose **2058×1372; 25p**, directly below the stock **1920×1080; 25p** option. Press **OK** and return to live view.
+1. Enter movie mode and select **FX** in the Movie Shooting Menu.
+2. Stop recording and turn off RAW video and movie slow shutter before switching to Open Gate.
+3. Under **Movie Shooting Menu → Frame size/frame rate**, choose 25p, 30p, or 50p from the 2058×1372 group at the end of the list.
 
-For quick access, highlight **Frame size and rate/Image quality** in the **i** menu. Turn the command dial to **OG 25** and press **OK**, or open the settings page, move right once from **1080×5 24** on the last frame-rate page, and press **OK** on **OG 25**.
+In the **i** menu, highlight **Frame size and rate/Image quality**, turn the command dial to the desired **1372P** rate, and press **OK**. On its settings page, move right from the last stock frame rate to reach the 1372P choices. Reopening the page highlights the selected rate.
 
-The module saves your Open Gate selection to `EXTENSIONS/OPENGATE.CFG` on the card that loads it. The camera restores the selection when it enters compatible movie live view after power-on. **OG 25** live view resumes after you leave the **i** menu or the main menu. Turning off **Electronic VR** preserves **OG 25** recording.
+The module saves the choice in `EXTENSIONS/OPENGATE.CFG` on the card that loaded it and restores it when compatible movie live view starts. Use the movie-record button as usual once the 1372P icon appears. All three rates support the [bitrate boost](movie-bitrate.md#english) in high quality.
 
-Once **OG 25** appears in rear-screen live view, use the movie-record button as usual. Select a stock frame size and rate to return to standard movie recording.
+### Known issue at 50p
+
+Horizontal pans after recording starts can show fixed vertical seams in both recording live view and the recorded file. This can happen with the bitrate boost on or off. Use 25p or 30p to avoid the issue.
 
 ### In-camera playback
 
@@ -51,6 +61,12 @@ Starting with v0.35.0, the camera can play Open Gate MP4 movies at **2058×1372 
 Movies without Nikon preview data show a gray **OG 3:2** thumbnail. The recorded picture appears when playback starts. The original file on the card stays intact.
 
 ## 版本更新 / Version history
+
+### v0.39.2
+
+- 新增 30p（29.97 fps）和 50p。三个档位在主菜单中连续排列，i 菜单重新进入时定位当前档位。图标使用 **1372P**，右下角显示帧率。
+- Added 30p (29.97 fps) and 50p. All three rates are grouped in the Movie Shooting Menu, and the i menu highlights the current rate when reopened. The **1372P** icon shows the frame rate in the lower-right corner.
+- Known issue at 50p. Horizontal pans during recording can show vertical seams in both live view and the recorded file with the bitrate boost on or off.
 
 ### v0.36.0
 

@@ -8,19 +8,34 @@
 
 建议更新到 `1.70-r5`宿主, `1.70-r5`增加了对另外一颗 e6 的控制. [快速开始](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md)
 
-当前 v0.39.1 主模块支持 `1.70-r4` 和 `1.70-r5` 宿主。要使用照片 3D LUT，或让鸟类、飞机、车辆 AF 和增强人脸识别使用副 E6，需使用 `1.70-r5`，并在同一卡根目录放置配对的 `Z72APP.BIN` 和 `Z72SLV.BIN`。 [快速开始](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md)
+当前 v0.39.2 主模块支持 `1.70-r4` 和 `1.70-r5` 宿主。要使用照片 3D LUT，或让鸟类、飞机、车辆 AF 和增强人脸识别使用副 E6，需使用 `1.70-r5`，并在同一卡根目录放置配对的 `Z72APP.BIN` 和 `Z72SLV.BIN`。 [快速开始](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md)
 
 USB 外接识别请下载 ZBridge。 [下载与连接说明](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/usb-external-af.md)
 
 We recommend updating to host firmware `1.70-r5`, which adds support for controlling the second EXPEED 6 processor. [Quick Start](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md#english)
 
-The v0.39.1 main module supports host firmware `1.70-r4` and `1.70-r5`. To use photo 3D LUTs or enable the second EXPEED 6 for Bird, Aircraft, Vehicle AF, or Enhanced face detection, use `1.70-r5` and place matching `Z72APP.BIN` and `Z72SLV.BIN` files in the root of the same card. [Quick Start](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md#english)
+The v0.39.2 main module supports host firmware `1.70-r4` and `1.70-r5`. To use photo 3D LUTs or enable the second EXPEED 6 for Bird, Aircraft, Vehicle AF, or Enhanced face detection, use `1.70-r5` and place matching `Z72APP.BIN` and `Z72SLV.BIN` files in the root of the same card. [Quick Start](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md#english)
 
 For USB external recognition, install ZBridge. [Download and setup](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/usb-external-af.md#english)
 
 <!-- release-compatibility:end -->
 
 <!-- 将新版本放在宿主固件要求下方、已有版本上方，使用 `## vX.Y.Z` 或 `## vX.Y.Z-preview.N` 作为标题。 -->
+
+## v0.39.2
+
+- 实体 MENU 的「照片拍摄菜单 → 设定优化校准」可选择风味灵活色彩 B 槽和 3D LUT L 槽。父菜单右侧显示已确认的槽号，再次打开时自动定位。已通过 Z 7II 实机验证。 [风味灵活色彩](docs/flexible-color.md#v0392) · [照片 3D LUT 与实机截图](docs/3d-lut.md#v0392)
+- The Photo Shooting Menu’s **Set Picture Control** adds Flexible Color B slots and 3D LUT L slots. The parent menu shows the confirmed slot number, and reopening the list highlights that slot. Verified on a Z 7II. [Flexible Color](docs/flexible-color.md#v0392) · [Photo 3D LUTs and camera screenshot](docs/3d-lut.md#v0392)
+- 预拍摄新增 RAW 类型。预拍帧和全按后的续拍帧均只保存为 `.NEF`。已通过 Z 7II 实机验证。 [预拍摄](docs/jpeg-pre-capture.md#v0392)
+- Added RAW-only pre-capture. Buffered frames and the burst after a full press are saved as `.NEF` files only. Verified on a Z 7II. [Pre-capture](docs/jpeg-pre-capture.md#v0392)
+
+- 连拍分组回放支持批量删除组内未保护的照片。选中四宫格或九宫格的分组封面后，按垃圾桶键查看待删和保留张数，再按一次确认。已通过 Z 7 II 实机验证。 [连拍分组回放与实机截图](docs/burst-playback.md#删除组内未保护的照片)
+- Burst playback can now delete the unprotected photos in a burst. Select its cover in the four- or nine-image grid, press delete to see the counts, and press delete again to confirm. Verified on a Z 7 II. [Burst playback and camera screenshot](docs/burst-playback.md#delete-unprotected-photos-in-a-burst)
+- 减少连拍分组回放中按 **W** 返回缩略图及滚动列表时的重复计数。 [连拍分组回放](docs/burst-playback.md#v0392)
+- Reduced repeated burst counts when pressing **W** to return to the thumbnail grid or scrolling through it. [Burst playback](docs/burst-playback.md#v0392)
+
+- Open Gate 新增 30p（29.97 fps）和 50p。画面尺寸／帧频菜单将三档连续排列，取景使用 **1372P** 帧率图标。高画质录像支持「提升视频码率」。 [Open Gate](docs/movie-open-gate.md) · [提升视频码率](docs/movie-bitrate.md)
+- Open Gate adds 30p (29.97 fps) and 50p. All three rates are grouped in the frame-rate menu and use **1372P** live-view icons. High-quality recording supports the bitrate boost.  [Open Gate](docs/movie-open-gate.md#english) · [Increase video bitrate](docs/movie-bitrate.md#english)
 
 ## v0.39.1
 

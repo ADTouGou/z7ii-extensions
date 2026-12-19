@@ -80,7 +80,7 @@ FEATURES = {
                              "portrait_display/input.c", "portrait_display/menu.c"),
     "z72_flexible_color": (
         "flexible_color/catalog.c", "flexible_color/menu.c", "flexible_color/render.c", "live_lut/isp_peer.c",
-        "live_lut/full_master.c",
+        "flexible_color/shooting_menu.c", "live_lut/full_master.c",
     ),
     "z72_starlight_view": ("starlight_view/boost.c", "starlight_view/menu.c"),
     "z72_pixel_merge": ("pixel_merge/job.c", "pixel_merge/gallery.c", "pixel_merge/menu.c", "pixel_merge/output.c"),

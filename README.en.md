@@ -71,7 +71,7 @@ Follow the feature links for menu locations, supported modes, and on-camera test
 
 | Feature | Description |
 | --- | --- |
-| [Pre-capture](docs/jpeg-pre-capture.md) | Half-press the shutter or press AF-ON to buffer 0.3, 0.5, 0.7, or 1 second of JPEG or RAW+JPEG images before a full press |
+| [Pre-capture](docs/jpeg-pre-capture.md) | Half-press the shutter or press AF-ON to buffer 0.3, 0.5, 0.7, or 1 second of JPEG, RAW+JPEG, or RAW images before a full press |
 | [Trap focus](docs/trap-focus.md#english) | Releases on camera-confirmed focus, with button or continuous detection and a selectable shot count |
 | [Auto capture](docs/auto-capture.md#english) | Focus and shoot a burst based on subject size or motion direction and speed. Set the target area, shot count, and interval |
 | [Pixel shift shooting](docs/pixel-shift.md#english) | Capture 4, 8, 16, or 32 uncompressed 14-bit NEFs using sensor shift. Merge in-camera or in NX Studio |
@@ -100,11 +100,11 @@ Follow the feature links for menu locations, supported modes, and on-camera test
 
 | Feature | Description |
 | --- | --- |
-| [Open Gate video](docs/movie-open-gate.md#english) | In-camera 2058×1372, 25p, 3:2 FX video. Select from the Movie Shooting Menu or the i menu. |
+| [Open Gate video](docs/movie-open-gate.md#english) | In-camera 2058×1372, 3:2 FX video at 25, 29.97, or 50 fps. Select 1372P in the Movie Shooting Menu or the i menu. |
 | [RAW video recording](docs/movie-raw.md#english) | In-camera RAW12 ZRV, with optional simultaneous standard video recording, file splitting, and CinemaDNG export |
 | [Movie slow shutter](docs/movie-slow-shutter.md#english) | Extends shutter speeds up to one second in movie mode M for supported FX 1080p and 4K settings |
 | [Extended movie recording](docs/movie-recording-limit.md) | Record beyond 29:59. On-camera testing reached 38:52 of continuous recording at 1080/60p |
-| [Increase video bitrate](docs/movie-bitrate.md#english) | The Movie Shooting Menu offers higher bitrates for eight stock high-quality modes. A 1080p60 motion clip went from 50.11 to 62.45 Mbps. |
+| [Increase video bitrate](docs/movie-bitrate.md#english) | The Movie Shooting Menu offers higher bitrates for eight stock high-quality modes and all three 1372P rates. |
 | [Automatic video orientation](docs/video-rotation.md#english) | Locks orientation when each MOV or MP4 file opens and writes it to the video track |
 
 ### Controls and menus
@@ -164,7 +164,7 @@ Merge the images in-camera to TIF, NEFX, JPEG, or DNG. On a computer, you can al
 
 ### What are the video recording and playback limits?
 
-- **Open Gate** requires FX and MP4. Stop recording, disable RAW video and movie slow shutter, then select 2058 × 1372 at 25p under **Frame size/frame rate**. The camera supports [playback with AAC audio](docs/movie-open-gate.md#in-camera-playback).
+- **Open Gate** uses FX. Stop recording, disable RAW video and movie slow shutter, then select a 1372P rate under **Frame size/frame rate**. [Known issue at 50p](docs/movie-open-gate.md#known-issue-at-50p) · [In-camera playback for 25p MP4](docs/movie-open-gate.md#in-camera-playback)
 - **RAW video** depends on scene complexity and sustained card write speed. By default, the camera repeats the previous frame on timeout. Drag the first `.ZRV` segment into the [Windows converter](releases/ZRV-CinemaDNG.exe) to join the segments and export CinemaDNG.
 - **Slow-shutter footage** may play too fast in-camera at 4K. At 1080p it plays at the intended speed. The camera also ignores orientation metadata during playback. Use an external player that supports [video orientation](docs/video-rotation.md#english).
 - **Extended recording** can still stop if the camera overheats, and the camera may shut down. Review the [recording precautions](docs/movie-recording-limit.md) before shooting.

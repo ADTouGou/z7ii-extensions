@@ -121,7 +121,8 @@ static z72_u32 continue_held(void)
 }
 static z72_u32 pre_capture_format(void)
 {
-    return LOAD(pre_capture_type)==PRE_TYPE_RAW_JPEG ? 0u : 3u;
+    static const unsigned char formats[]={0,3,1};
+    return formats[LOAD(pre_capture_type)];
 }
 #include "pre_capture_af_sdk.h"
 #include "pre_capture_body_queue_route.h"
@@ -996,7 +997,7 @@ void pre_capture_apply_options(z72_u32 options)
 {
     STORE(duration_index,options&3u);
     STORE(jpeg_start_mode,(options>>2)&3u);
-    STORE(pre_capture_type,(options>>PRE_TYPE_SHIFT)&1u);
+    STORE(pre_capture_type,pre_capture_option_type(options));
 }
 
 static int pre_capture_owns_photo(void)

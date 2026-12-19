@@ -15,10 +15,15 @@ typedef z72_u32 u32;
 #define LOAD(x) __atomic_load_n(&(x),__ATOMIC_ACQUIRE)
 #define STORE(x,v) __atomic_store_n(&(x),v,__ATOMIC_RELEASE)
 enum { HISTORY=2048, LIMIT=2*HISTORY, SLOTS=2*LIMIT };
-static u32 press,used;
+enum { BURST_CONFIRMED=1, BURST_REMOVED=2 };
+static u32 press,used,restored;
 static u32 down,bursts,grouping;
 static struct burst_record { u32 key,press; } notices[LIMIT];
 static u32 confirmed[LIMIT],revision;
+static u32 media_generation[2],capture_generation[LIMIT];
+struct burst_file_identity { u32 time,size,high; };
+static struct burst_file_identity capture_files[LIMIT][2];
+static void capture_identity(u32 index,u32 type);
 
 static void shutter(u32 event)
 {
@@ -40,7 +45,7 @@ static u32 record(u32 id,u32 batch)
     u32 key=id&~31u;
     u32 n=LOAD(used);
     for (u32 j=0;j<8 && j<n && n<=LIMIT;++j)
-        if (LOAD(notices[n-j-1].key)==key) return n-j;
+        if (LOAD(notices[n-j-1].key)==key && LOAD(confirmed[n-j-1])!=BURST_REMOVED) return n-j;
     u32 i=__atomic_fetch_add(&used,1,__ATOMIC_RELAXED);
     if (i>=LIMIT) return 0;
     notices[i].press=batch;
@@ -71,17 +76,25 @@ static u32 image_before(u32 event,u32 arg)
 {
     if (event!=0x041f0002u || !ram(arg,20)) return 0;
     u32 id=*(const u32 *)arg;
-    return record(id,LOAD(press));
+    u32 token=record(id,LOAD(press));
+    if (!token) return 0;
+    u32 i=token-1;
+    if (!LOAD(capture_files[i][0].time) && !LOAD(capture_files[i][1].time))
+        STORE(capture_generation[i],LOAD(media_generation[dcim_id_card(id)]));
+    return (token<<1)|(id&1u);
 }
 
 static void image_after(u32 token)
 {
-    if (!__atomic_exchange_n(&confirmed[token-1],1,__ATOMIC_ACQ_REL))
+    u32 i=(token>>1)-1;
+    capture_identity(i,token&1u);
+    u32 empty=0;
+    if (__atomic_compare_exchange_n(&confirmed[i],&empty,BURST_CONFIRMED,0,__ATOMIC_RELEASE,__ATOMIC_RELAXED))
         __atomic_add_fetch(&revision,1,__ATOMIC_RELEASE);
 }
 
 /* Only image control touches the index. Keep each card and folder independent. */
-static struct { u32 key,group; } photos[SLOTS];
+static struct { u32 key,group,notice; } photos[SLOTS];
 static struct { u32 batch,cover,last,count; } groups[LIMIT+1];
 static u32 indexed,group_count;
 static u32 slot(u32 key)
@@ -97,8 +110,8 @@ int burst_snapshot(int allow)
     while (indexed<n && indexed<LIMIT) {
         u32 key=LOAD(notices[indexed].key);
         if (!key) break;
-        u32 batch=notices[indexed++].press,i=slot(key);
-        if (photos[i].key) continue;
+        u32 notice=indexed++,batch=notices[notice].press,i=slot(key);
+        if (photos[i].key && LOAD(confirmed[photos[i].notice])!=BURST_REMOVED) continue;
         u32 g=group_count;
         while (g && (groups[g].batch!=batch || groups[g].cover>>19!=key>>19)) --g;
         if (!g) {
@@ -110,6 +123,7 @@ int burst_snapshot(int allow)
         STORE(groups[g].count,groups[g].count+1);
         if (groups[g].count==2) __atomic_add_fetch(&bursts,1,__ATOMIC_RELEASE);
         photos[i].group=g;
+        photos[i].notice=notice;
         STORE(photos[i].key,key);
     }
     STORE(grouping,allow && LOAD(bursts));
@@ -137,7 +151,7 @@ static u32 photo_group(u32 id)
 {
     if (!id || (id&15)>3) return 0;
     u32 key=id&~31u,i=slot(key);
-    return LOAD(photos[i].key)==key ? photos[i].group : 0;
+    return LOAD(photos[i].key)==key && LOAD(confirmed[photos[i].notice])!=BURST_REMOVED ? photos[i].group : 0;
 }
 
 int burst_visible(u32 id)
@@ -152,7 +166,8 @@ u32 burst_next_hidden(u32 directory,u32 *cursor)
 {
     while (*cursor<SLOTS) {
         u32 i=(*cursor)++,key=LOAD(photos[i].key);
-        if (key && (key&~0x7ffffu)==directory && key!=LOAD(groups[photos[i].group].cover))
+        if (key && (key&~0x7ffffu)==directory && LOAD(confirmed[photos[i].notice])!=BURST_REMOVED &&
+            key!=LOAD(groups[photos[i].group].cover))
             return key;
     }
     return 0;
@@ -171,15 +186,31 @@ static u32 open_grid(u32 *spec,u32 *image)
  * remaining step count. This also covers direct and cached lookups. */
 static u32 accept_image(u32 mode,u32 sub,const u32 *image)
 {
-    u32 ok=((u32 (*)(u32,u32,const u32 *))z72_playback_translate(0x10668293u))(mode,sub,image);
-    return ok && (!LOAD(grouping) || !burst_browsing(mode) || burst_visible(*image));
+    if (LOAD(grouping) && burst_browsing(mode) && !burst_visible(*image)) return 0;
+    return ((u32 (*)(u32,u32,const u32 *))z72_playback_translate(0x10668293u))(mode,sub,image);
 }
+
+static u32 candidate_folder(const unsigned char *spec,u32 *count)
+{
+    /* These callers have a resolved candidate and only use the boolean
+     * result. Recounting hidden photos here repeats a whole-folder query
+     * for each step of the grid ordinal and each candidate check. */
+    u32 target=0x106669cbu;
+    if (!LOAD(grouping) || !burst_browsing(spec[0x1a]))
+        target=z72_playback_translate(target);
+    return ((u32 (*)(const unsigned char *,u32 *))target)(spec,count);
+}
+
+#include "delete.h"
 
 static int burst_configure(void)
 {
     static const u32 sites[]={0x10667720,0x10667780,0x10667b84,0x1066851c,0x106685b4,
                               0x10668d82,0x1066937e,0x106693b8,0x106695a2,0x1066f7fe};
-    return z72_playback_patch_calls(sites,sizeof(sites)/sizeof(*sites),(u32)accept_image);
+    static const u32 folder_checks[]={0x10667272,0x10668302};
+    return z72_playback_patch_calls(sites,sizeof(sites)/sizeof(*sites),(u32)accept_image) &&
+        z72_playback_patch_calls(folder_checks,sizeof(folder_checks)/sizeof(*folder_checks),(u32)candidate_folder) &&
+        prepare_group_delete();
 }
 
 /* The date iterator at 1063f73e uses a different status family and no
@@ -220,10 +251,11 @@ static void install(void) { z72_shutter_input_install(); }
 static void update(void)
 {
     install_navigation();
+    install_group_delete();
     start_index_worker();
 }
 static const struct z72_playback_client client={burst_target,burst_configure};
-static const struct z72_menu_resources resources={.bind=bind,.icons=BADGES,.images=images};
+static const struct z72_menu_resources resources={.bind=bind,.icons=BADGES,.images=images,.dynamic=&delete_text};
 static const struct z72_photo_capture_events capture={
     .notices={[Z72_PHOTO_FILE_NOTICE]={file_before,0},[Z72_PHOTO_IMAGE_NOTICE]={image_before,image_after}}
 };

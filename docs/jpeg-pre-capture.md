@@ -9,7 +9,7 @@ In photo mode on the Nikon Z 7II C 1.70, scroll past **Silent photography** at t
 | Pre-capture switch / 预拍摄开关    | On, Off / 开启、关闭                                                  | Off / 关闭                |
 | Pre-capture time / 预拍摄时间      | 0.3 s, 0.5 s, 0.7 s, 1.0 s                                            | 1.0 s                     |
 | Start pre-capture / 预拍摄启动方式 | Half-press, AF-ON, or either / 仅半按快门、仅 AF-ON、半按快门或 AF-ON | Either / 半按快门或 AF-ON |
-| Pre-capture type / 预拍摄类型     | RAW+JPEG, JPEG                                                       | JPEG                      |
+| Pre-capture type / 预拍摄类型     | RAW+JPEG, JPEG, RAW                                                  | JPEG                      |
 
 In the value column, `1s` corresponds to the `1.0 s` choice, and `RAW+J` means RAW+JPEG. For help, highlight **Pre-capture** in the Photo Shooting Menu and press `?`. [Menu help and values](menu-help.md#english)
 
@@ -40,6 +40,11 @@ This sequence saved 77 JPEGs. The red outline marks the four pre-capture frames 
 ![JPEG pre-capture sequence with a millisecond clock / JPEG 预拍摄实拍序列及画面毫秒时间](images/z7ii-jpeg-pre-capture-sequence.png)
 
 ## 版本更新 / Version history
+
+### v0.39.2
+
+- 新增 RAW 类型。选中后，预拍帧和全按续拍帧均只保存为 `.NEF`。已通过 Z 7II 实机验证。
+- Added the RAW option. Buffered frames and the burst after a full press are saved as `.NEF` files only. Verified on a Z 7II.
 
 ### v0.36.0
 

@@ -21,7 +21,17 @@
 | 全屏时上下拨动副选择器 | 向上看组内上一张，向下看下一张，到组首或组尾停住 |
 | 全屏时按多重选择器左右键 | 按原厂顺序逐张翻看，可跨组 |
 
-开启[筛选的播放](filtered-playback.md)后会暂停分组，逐张显示符合条件的照片。关闭筛选即可恢复分组。分组只改变浏览方式，不改写照片，也不提供整组删除。
+开启[筛选的播放](filtered-playback.md)后会暂停分组，逐张显示符合条件的照片。关闭筛选即可恢复分组。
+
+## 删除组内未保护的照片
+
+从 v0.39.2 起，先在单张回放中保护想保留的照片，再回到四宫格或九宫格，选中该组封面。按一次机身垃圾桶键查看待删和保留的张数，再按一次确认删除，或按播放键取消。全屏回放仍可用垃圾桶键删除单张。
+
+下图选中的连拍组有 6 张。确认后会删除 5 张，保留已保护的 1 张。
+
+![四宫格中的连拍删除确认框显示删除 5 张、保留 1 张](images/burst-playback/delete-unprotected.png)
+
+批量删除适用于本次开机后拍摄且可核对文件身份的分组。重启恢复的分组可继续浏览，并可逐张删除。同一卡、同一目录下同号的 RAW 和 JPEG 按一张照片处理，其中任一文件受保护时保留整对。
 
 ## 重启后保留分组
 
@@ -49,7 +59,15 @@ The four-image grid opens faster in large folders by calculating the thumbnail t
 | Sub-selector up or down in full frame | Go to the previous or next shot within the burst, stopping at either end |
 | Multi-selector left or right in full frame | Browse one photo at a time across bursts |
 
-[Filtered playback](filtered-playback.md) temporarily disables grouping so every matching photo remains visible. Turn filtering off to restore groups. Grouping does not modify photos or add a group delete command.
+[Filtered playback](filtered-playback.md) temporarily disables grouping so every matching photo remains visible. Turn filtering off to restore groups.
+
+### Delete unprotected photos in a burst
+
+Starting with v0.39.2, protect the shots you want to keep in full-frame playback. Return to the four- or nine-image grid and select the burst cover. Press the camera's delete button once to see how many shots will be deleted and kept. Press delete again to confirm, or press playback to cancel. In full-frame playback, the delete button still acts on a single photo.
+
+The confirmation for this six-shot burst shows five photos to delete and one protected photo to keep. [Camera screenshot](images/burst-playback/delete-unprotected.png)
+
+Batch deletion applies to bursts shot during the current power cycle whose files the camera can verify. Bursts restored after restart remain available for browsing and single-photo deletion. A RAW and JPEG pair with the same number in the same folder on the same card counts as one photo. Protecting either file keeps both.
 
 ### Keep groups across restarts
 
@@ -59,6 +77,13 @@ The four-image grid opens faster in large folders by calculating the thumbnail t
 - The index holds up to 2,048 recent photo records, including single shots. Older records expire, and a burst cut by the limit is omitted. Matching uses the card slot, folder and file number. Deleting photos, swapping cards or reusing numbers can affect covers and counts.
 
 ## 版本更新 / Version history
+
+### v0.39.2
+
+- 四宫格和九宫格支持批量删除所选连拍组内未保护的照片。确认框显示待删和保留张数。
+- 从单张按 **W** 返回缩略图，以及在缩略图中滚动时，减少对连拍分组的重复计数。
+- The four- and nine-image grids can delete the unprotected photos in a selected burst. The confirmation shows how many shots will be deleted and kept.
+- Reduced repeated burst counts when pressing **W** to return from full-frame playback and when scrolling the thumbnail grid.
 
 ### v0.39.0
 

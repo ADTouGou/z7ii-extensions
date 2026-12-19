@@ -122,7 +122,7 @@ static char *cloud_number(char *label,u32 index)
     return label;
 }
 
-static char *cloud_slot_label(char *label,u32 index)
+char *cloud_slot_label(char *label,u32 index)
 {
     u32 lut=cloud_lut_slot(index);
     if(lut) {
@@ -1214,8 +1214,38 @@ int cloud_menu_ready(void)
            WORD(CLOUD_PC_APP+0x18)==CLOUD_PC_EVENT;
 }
 
+u32 cloud_shooting_profile(void)
+{
+    u32 index=cloud_confirmed;
+    return index && index<=cloud_profile_count && cloud_photo_mode() &&
+           (cloud_restore_pending || cloud_selected_profile()==index) ? index : 0;
+}
+
+static void cloud_shooting_status(u32 widget,u32 native_icon)
+{
+    enum { STATUS_SLOT=298u, TEXT_KIND=2u };
+    if(!widget) return;
+    u32 index=cloud_shooting_profile();
+    if(index && WORD(0xb20287b8u+12u*STATUS_SLOT)) {
+        char label[50]={0};
+        cloud_slot_label(label,index);
+        FN(0x10636a07u,void,const char *,u32,u32)(label,STATUS_SLOT,2);
+        FN(0x106361c9u,void,u32,u32,u32)(widget,STATUS_SLOT,TEXT_KIND);
+    } else if(WORD(widget+0xc)==TEXT_KIND && WORD(widget+8)==STATUS_SLOT) {
+        /* The stock setter reuses the current kind. Restore the image kind
+         * when a native Picture Control replaces the extension profile. */
+        FN(0x106361c9u,void,u32,u32,u32)(widget,native_icon,0);
+    } else {
+        FN(0x106361cdu,void,u32,u32)(widget,native_icon);
+    }
+}
+
 void cloud_install_menu(void)
 {
+    /* Photo shooting menu refresh, at the value widget for row 0x16f4. */
+    static const struct z72_inline_site shooting_status_site={
+        .site=0x10698776u,.original=0xfd29f79du,.continuation=0x610df241u,.island=0x100ffe40u
+    };
     u32 worker=(u32)cloud_shortcut_worker;
     if(cloud_install_hook(&cloud_shortcut_worker_site,worker,1)) {
         cloud_shortcut_hooks=CLOUD_HOOK_WORKER;
@@ -1229,6 +1259,7 @@ void cloud_install_menu(void)
                 cloud_shortcut_hooks|=CLOUD_HOOK_OVERLAY;
         }
     }
+    cloud_install_hook(&shooting_status_site,(u32)cloud_shooting_status,0);
     __atomic_store_n(&WORD(CLOUD_PC_APP+0xc),(u32)cloud_picker_open,__ATOMIC_RELEASE);
     __atomic_store_n(&WORD(CLOUD_PC_APP+0x10),(u32)cloud_picker_close,__ATOMIC_RELEASE);
     __atomic_store_n(&WORD(CLOUD_PC_APP+0x18),(u32)cloud_picker_event,__ATOMIC_RELEASE);
@@ -1335,14 +1366,16 @@ static const struct z72_menu_font lut_font={
     lut_glyphs,sizeof(lut_glyphs)/sizeof(*lut_glyphs),
     lut_font_labels,sizeof(lut_font_labels)/sizeof(*lut_font_labels)
 };
+extern struct z72_menu_dynamic_text cloud_shooting_labels;
 static const struct z72_menu_resources lut_resources={
-    .labels=3,.label=lut_text,.bind=bind_lut_text,.menu_font=&lut_font
+    .labels=3,.label=lut_text,.bind=bind_lut_text,.menu_font=&lut_font,.dynamic=&cloud_shooting_labels
 };
 
 /* Same non-modal display service as screenshots. Only the GUI task may
  * post or dismiss a panel. A native warning always takes precedence. */
 static void cloud_after_live(void)
 {
+    cloud_install_shooting_menu();
     static u32 panel[8],posted;
     static enum z72_inline_result hud_hook=Z72_INLINE_BUSY;
     if(hud_hook==Z72_INLINE_BUSY && cloud_picker_ready() && z72_color_photo_ready() &&

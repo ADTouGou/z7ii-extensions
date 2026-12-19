@@ -72,7 +72,7 @@ Z7II Extensions 是基于尼康原厂 **C 1.70** 的开源扩展项目。相机�
 
 | 功能 | 说明 |
 | --- | --- |
-| [预拍摄](docs/jpeg-pre-capture.md) | 半按快门或按 AF-ON 开始缓存，支持 JPEG、RAW＋JPEG，可选 0.3、0.5、0.7 或 1 秒 |
+| [预拍摄](docs/jpeg-pre-capture.md) | 半按快门或按 AF-ON 开始缓存，支持 JPEG、RAW＋JPEG 和 RAW，可选 0.3、0.5、0.7 或 1 秒 |
 | [陷阱对焦](docs/trap-focus.md) | 原厂合焦后自动拍摄，支持按键启动、持续检测和每次拍摄张数 |
 | [自动拍摄](docs/auto-capture.md) | 按主体大小、运动方向和速度触发对焦及连拍，可设目标区域、张数和间隔 |
 | [像素变化拍摄](docs/pixel-shift.md) | 移位拍摄 4／8／16／32 张 14 位未压缩 NEF，可在机内或尼康工坊合成 |
@@ -101,11 +101,11 @@ Z7II Extensions 是基于尼康原厂 **C 1.70** 的开源扩展项目。相机�
 
 | 功能 | 说明 |
 | --- | --- |
-| [Open Gate 视频](docs/movie-open-gate.md) | FX 下机内录制 2058×1372、25p、3:2 视频，可从视频拍摄菜单或 i 菜单选择 |
+| [Open Gate 视频](docs/movie-open-gate.md) | FX 下机内录制 2058×1372、3:2 视频，视频拍摄菜单与 i 菜单提供 1372P 25、30、50 |
 | [RAW 视频录制](docs/movie-raw.md) | 机内录制 RAW12 ZRV，支持普通视频双录、分段和 CinemaDNG 导出 |
 | [视频慢门](docs/movie-slow-shutter.md) | 视频 M 档在 FX 1080p 和 4K 下扩展快门速度，最长 1 秒 |
 | [解除录像时长限制](docs/movie-recording-limit.md) | 普通视频突破 29:59，已验证 1080/60p 连续录制 38:52 |
-| [提升视频码率](docs/movie-bitrate.md) | 视频拍摄菜单提供八个原厂高画质规格的码率提升。1080p60 运动样片从 50.11 提升至 62.45 Mbps |
+| [提升视频码率](docs/movie-bitrate.md) | 视频拍摄菜单提供八个原厂高画质规格及三个 1372P 档位的码率提升 |
 | [视频自动方向](docs/video-rotation.md) | 开始录像时锁定方向，写入 MOV／MP4 视频轨元数据 |
 
 ### 按键与菜单
@@ -165,7 +165,7 @@ Z7II Extensions 是基于尼康原厂 **C 1.70** 的开源扩展项目。相机�
 
 ### 视频规格和回放有哪些限制？
 
-- **Open Gate** 需要 FX 和 MP4。先停止录像，关闭 RAW 视频和视频慢门，再到「画面尺寸／帧频」选择 2058 × 1372、25p。支持 [机内回放和 AAC 音轨](docs/movie-open-gate.md#机内回放)。
+- **Open Gate** 使用 FX。先停止录像，关闭 RAW 视频和视频慢门，再到「画面尺寸／帧频」选择 1372P 档位。 [50p 已知问题](docs/movie-open-gate.md#50p-已知问题) · [25p MP4 机内回放](docs/movie-open-gate.md#机内回放)
 - **RAW 视频** 的有效实拍帧比例受场景和持续写速影响，默认超时会复制上一帧。将首段 `.ZRV` 拖入 [Windows 转换器](releases/ZRV-CinemaDNG.exe) 可合并续段并导出 CinemaDNG。
 - **慢门与方向**。4K 慢门录像在机内可能加速播放，1080p 慢门录像可正常回放。原厂回放不会跟随方向元数据旋转，请用支持该元数据的外部播放器查看。
 - **长时间录像** 仍可能因过热停止或关机。请先阅读 [解除录像时长限制的注意事项](docs/movie-recording-limit.md)。
