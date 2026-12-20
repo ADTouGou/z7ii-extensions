@@ -23,6 +23,8 @@ struct lut_peer z72_jpeg_mailbox;
 struct jpeg_rows { _Alignas(64) unsigned char data[2*STRIP_ROWS*MAX_WIDTH]; };
 static struct jpeg_rows capture_rows;
 static u32 processing,table_ready;
+/* Snapshotted by the JPEG caller and copied into each private tile job. */
+static u32 capture_weight;
 static u32 *jpeg_table;
 
 struct surface {
@@ -314,7 +316,7 @@ static void warm_worker(void)
  * caller continues scheduling the other three cores. */
 enum { HELPER_ROWS=32, IDLE=0, QUEUED, WORKING };
 struct helper_slot {
-    u32 width,pinned;
+    u32 width,pinned,weight;
     _Alignas(64) unsigned char tile[2*HELPER_ROWS*FULL_WIDTH];
 };
 static struct helper_slot helpers[2];
@@ -402,6 +404,7 @@ static void transfer_tile(const struct surface *s,u32 first,int commit,unsigned 
         if(!moved) full_tile_sync(tile,2*plane,1);
         lane->job.width=s->width;
         lane->job.rows=rows;
+        lane->job.weight=capture_weight;
         ++lane->job.serial;
         z72_slave_peer_clean(&lane->job,sizeof(lane->job));
     }
@@ -471,7 +474,7 @@ static void grade_rows(const struct surface *s,struct jpeg_rows *scratch,u32 fir
             unsigned char *uv=(void *)(s->uv+i*s->pitch_uv);
             z72_slave_peer_invalidate(y,s->width);
             z72_slave_peer_invalidate(uv,s->width);
-            full_row(y,uv,s->width,jpeg_table);
+            full_row(y,uv,s->width,jpeg_table,capture_weight);
             z72_slave_peer_clean(y,s->width);
             z72_slave_peer_clean(uv,s->width);
         }
@@ -481,7 +484,7 @@ static void grade_rows(const struct surface *s,struct jpeg_rows *scratch,u32 fir
         u32 rows=count<STRIP_ROWS ? count : STRIP_ROWS;
         if(s!=mapped_surface || !grade_alias_strip(s,first,rows)) {
             transfer_tile(s,first,0,scratch->data,rows,0,0);
-            full_strip(scratch->data,s->width,rows,jpeg_table);
+            full_strip(scratch->data,s->width,rows,jpeg_table,capture_weight);
             transfer_tile(s,first,1,scratch->data,rows,0,0);
         }
         first+=rows;
@@ -512,7 +515,7 @@ static void assist_rows(void)
             if(!__atomic_compare_exchange_n(&shared.helper[slot-helpers].value,&state,WORKING,0,
                                              __ATOMIC_ACQUIRE,__ATOMIC_RELAXED)) continue;
             if(!slot->pinned) prepare_table(core_id());
-            full_strip_pinned(slot->tile,slot->width,HELPER_ROWS,jpeg_table,slot->pinned);
+            full_strip_pinned(slot->tile,slot->width,HELPER_ROWS,jpeg_table,slot->pinned,slot->weight);
             unpin_lookup(slot->pinned);
             full_tile_sync(slot->tile,2*slot->width*HELPER_ROWS,1);
             __atomic_store_n(&shared.helper[slot-helpers].value,IDLE,__ATOMIC_RELEASE);
@@ -546,6 +549,7 @@ static int start_local_tile(const struct surface *s,u32 split,struct helper_slot
     if(capture_direct && !slot->pinned) return 0;
     transfer_tile(s,split,0,slot->tile,HELPER_ROWS,0,cursor);
     slot->width=s->width;
+    slot->weight=capture_weight;
     __atomic_store_n(&shared.helper[slot-helpers].value,QUEUED,__ATOMIC_RELEASE);
     if(CALL(0x1003f000u,int,int)(helper_id)<0) {
         u32 state=QUEUED;
@@ -772,7 +776,9 @@ static u32 jpeg(u32 request,u32 a,u32 b,u32 c)
         shared.busy=LUT_CHECKING;
         z72_slave_peer_clean(&shared.busy,4);
         z72_slave_peer_invalidate(&shared.control,sizeof(shared.control));
-        if(shared.control.enabled && __atomic_load_n(&jpeg_table,__ATOMIC_ACQUIRE) &&
+        capture_weight=shared.control.weight;
+        if(shared.control.enabled && capture_weight && capture_weight<=LUT_WEIGHT_FULL &&
+           __atomic_load_n(&jpeg_table,__ATOMIC_ACQUIRE) &&
            (shared.control.bytes<=WIDE_LIMIT || shared.control.bytes==RAW_BYTES)) grade_capture(request);
         z72_slave_peer_clean(shared.helper,sizeof(shared.helper));
         shared.busy=LUT_IDLE;

@@ -7,9 +7,6 @@
 #include "photo_capture_state.h"
 #include "color_publisher.h"
 #include "display_state.h"
-#include "extension_settings.h"
-#include "photo_menu.h"
-#include "setup_switch.h"
 #include "../live_lut/full_master.h"
 
 /* C 1.70 photo carousel. B and L pages reuse the five stock card widgets. The
@@ -1269,63 +1266,6 @@ static const struct z72_photo_i_client photo_i={
     .consume_input=cloud_i_consume,.notify=cloud_i_notify,.consume_picture_key=cloud_picture_key
 };
 
-enum { LUT_PREVIEW_ENABLE_ID=0x3680u };
-static int lut_preview_valid(u32 value) { return value<=1u; }
-static struct extension_settings_file lut_preview_config=
-    Z72_EXTENSION_SETTINGS("LUTVIEW",0x3156504cu,lut_preview_valid);
-static struct setup_switch_menu lut_preview_choice;
-static z72_open_setup_choice lut_preview_opener;
-static const struct z72_feature_setup lut_preview_menu;
-
-static void lut_preview_load(void)
-{
-    /* A missing setting defaults to ON. Preserve an explicitly saved OFF. */
-    cloud_set_lut_preview(extension_settings_select(&lut_preview_config)!=0);
-    full_load_release();
-}
-
-static u32 lut_preview_status(void) { return cloud_lut_preview_enabled() ? 0xd2u : 0xd1u; }
-
-static void lut_preview_init(const u32 *page)
-{
-    setup_switch_page_init(page,lut_preview_choice.title[0],LUT_PREVIEW_ENABLE_ID+!cloud_lut_preview_enabled());
-}
-
-static u32 lut_preview_open(u32 a,u32 b,u32 c,u32 d)
-{
-    (void)a;(void)b;(void)c;(void)d;
-    return lut_preview_opener(lut_preview_choice.header,lut_preview_choice.callbacks);
-}
-
-static u32 lut_preview_save(u32 value)
-{
-    if(value==cloud_lut_preview_enabled()) return 0;
-    if(!extension_settings_save(&lut_preview_config,value)) return 1;
-    cloud_set_lut_preview(value);
-    z72_photo_menu_refresh_status(&lut_preview_menu);
-    return 0;
-}
-
-static u32 lut_preview_on(u32 a,u32 b,u32 c,u32 d) { (void)a;(void)b;(void)c;(void)d;return lut_preview_save(1); }
-static u32 lut_preview_off(u32 a,u32 b,u32 c,u32 d) { (void)a;(void)b;(void)c;(void)d;return lut_preview_save(0); }
-
-static const struct setup_switch_menu *lut_preview_prepare(u32 label,u32 *cell,u32 row,z72_open_setup_choice opener)
-{
-    (void)cell;(void)row;
-    const z72_menu_callback actions[]={lut_preview_on,lut_preview_off};
-    setup_switch_prepare(&lut_preview_choice,LUT_PREVIEW_ENABLE_ID,actions,lut_preview_init);
-    lut_preview_choice.title[0]=label;
-    lut_preview_choice.title[1]=1;
-    lut_preview_opener=opener;
-    return &lut_preview_choice;
-}
-
-static const struct z72_menu_font lut_font;
-static const struct z72_feature_setup lut_preview_menu={
-    .group=Z72_PHOTO_GROUP,.labels={u"3D LUT live preview",u"3D LUT 取景预览",u"3D LUT 取景預覽"},
-    .open=lut_preview_open,.value=lut_preview_status,.prepare=lut_preview_prepare,.menu_font=&lut_font
-};
-
 static u32 lut_label;
 
 static const unsigned short *lut_text(u32 language,u32 offset)
@@ -1363,9 +1303,9 @@ static const struct z72_menu_glyph lut_glyphs[]={
     {0x8f09,537,0x109b629du}, /* 載 */
     {0x8f7d,468,0x10a2830cu}, /* 载 */
 };
-/* The preview toggle is feature label 0, followed by the three notices. */
-static const unsigned short lut_font_labels[]={2,3};
-static const struct z72_menu_font lut_font={
+/* The notices follow the 3D LUT menu label block. */
+static const unsigned short lut_font_labels[]={CLOUD_LUT_MENU_LABEL_COUNT+1,CLOUD_LUT_MENU_LABEL_COUNT+2};
+const struct z72_menu_font cloud_lut_font={
     lut_glyphs,sizeof(lut_glyphs)/sizeof(*lut_glyphs),
     lut_font_labels,sizeof(lut_font_labels)/sizeof(*lut_font_labels)
 };
@@ -1434,8 +1374,8 @@ static const struct z72_diagnostics_source diagnostics={
 };
 
 __attribute__((visibility("hidden"))) const struct z72_feature z72_flexible_color={
-    .setup=&lut_preview_menu,
-    .load_settings=lut_preview_load,
+    .setup=&cloud_lut_menu,
+    .load_settings=cloud_lut_load_settings,
     .resources=&lut_resources,
     .photo_i=&photo_i,
     .consume_shutter=full_guard_shutter,

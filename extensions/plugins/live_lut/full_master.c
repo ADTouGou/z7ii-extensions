@@ -22,6 +22,7 @@ static struct lut_peer *remote;
 static u32 *table,*remote_table;
 static u32 candidate_bytes;
 static u32 enabled,worker_mask,loaded,requested,changing,selected;
+static u32 base_paused,lookup_wanted;
 static u32 single_required,release_hook_ready,blocked_full_press;
 enum { RELEASE_SINGLE=0, RELEASE_CONTINUOUS=1, RELEASE_TIMER=4, TIMER_SHOT_COUNT=0x111c };
 enum { SAVED_TIMER_COUNT, SAVED_BURST, SAVED_RELEASE_WORDS };
@@ -87,7 +88,8 @@ int full_guard_shutter(u32 callback)
         blocked_full_press=0;
         return blocked;
     }
-    if (callback==FULL_DOWN && (blocked_full_press || (full_requires_single() && !full_single_release()))) {
+    if (callback==FULL_DOWN && (blocked_full_press || (full_requires_single() &&
+        (__atomic_load_n(&base_paused,__ATOMIC_ACQUIRE) || !full_single_release())))) {
         blocked_full_press=1;
         return 1;
     }
@@ -131,7 +133,7 @@ static void stream_stop(void)
 
 static int stream_keep(void)
 {
-    return !z72_photo_powering_off() && (preparing || __atomic_load_n(&enabled,__ATOMIC_ACQUIRE));
+    return !z72_photo_powering_off() && (preparing || __atomic_load_n(&lookup_wanted,__ATOMIC_ACQUIRE));
 }
 
 static int stream_wait(u32 count,int ready)
@@ -252,7 +254,7 @@ static int stream_load(const struct raw_source *source)
 static int renew_owner(void)
 {
     u32 now=FN(0x1062e59du,u32,void)();
-    int live=__atomic_load_n(&enabled,__ATOMIC_ACQUIRE) && cloud_photo_mode() &&
+    int live=__atomic_load_n(&lookup_wanted,__ATOMIC_ACQUIRE) && cloud_photo_mode() &&
              !z72_photo_powering_off();
     /* The native UI clock can pause. Keep the liveness signal moving
      * while the worker continues to run, even with a frozen UI clock. */
@@ -296,7 +298,8 @@ static void direct_service(void)
         }
         /* Browsing may temporarily reselect the last committed slot.
          * Only explicit confirmation or returning to live view needs I/O. */
-        if(cloud_picker_is_active() || request || remote->resident.held || attempted>=4 ||
+        if(!__atomic_load_n(&enabled,__ATOMIC_ACQUIRE) || cloud_picker_is_active() ||
+           request || remote->resident.held || attempted>=4 ||
            (attempted && (int32_t)(heartbeat_ms-retry_at)<0)) return;
         __atomic_store_n(&servicing,1,__ATOMIC_RELEASE);
         if(stream_load(&raw_saved)) {
@@ -358,7 +361,7 @@ static int run_tile(unsigned index)
     if(!lane->rejected) {
         full_tile_sync(lane->tile,bytes,0);
         full_copy_aligned(tile,lane->tile,bytes);
-        full_strip_pinned(tile,width,rows,table,pinned);
+        full_strip_pinned(tile,width,rows,table,pinned,lane->job.weight);
         unpin_lookup(pinned);
         full_copy_aligned(lane->tile,tile,bytes);
         full_tile_sync(lane->tile,bytes,1);
@@ -529,16 +532,36 @@ int full_available(const char *filename)
 
 /* The color publisher serializes control changes. Do not hold its mutex
  * across file I/O or rebuilding the fast columns. */
+static void update_enabled(u32 paused)
+{
+    int want=selected && selected==loaded;
+    __atomic_store_n(&single_required,want,__ATOMIC_RELEASE);
+    int photo=want && !changing && cloud_photo_mode();
+    u32 active=photo && !paused && full_single_release();
+    /* The worker and its peer lease can stay live while JPEG dispatch is paused. */
+    __atomic_store_n(&lookup_wanted,active || (photo && paused),__ATOMIC_RELEASE);
+    u32 weight=lut_strength_weight(cloud_lut_strength());
+    if(!remote || (active==enabled && weight==remote->control.weight)) return;
+    remote->control.enabled=active;
+    remote->control.weight=weight;
+    z72_slave_peer_clean(&remote->control,sizeof(remote->control));
+    __atomic_store_n(&enabled,active,__ATOMIC_RELEASE);
+}
+
 void full_enable(u32 slot)
 {
     selected=slot;
-    int want=slot && slot==loaded;
-    __atomic_store_n(&single_required,want,__ATOMIC_RELEASE);
-    u32 active=want && !changing && cloud_photo_mode() && full_single_release();
-    if(!remote || active==enabled) return;
-    remote->control.enabled=active;
-    z72_slave_peer_clean(&remote->control,sizeof(remote->control));
-    __atomic_store_n(&enabled,active,__ATOMIC_RELEASE);
+    update_enabled(0);
+    __atomic_store_n(&base_paused,0,__ATOMIC_RELEASE);
+}
+
+int full_pause_base(u32 slot)
+{
+    if(!slot || slot!=selected || slot!=loaded || changing || !remote ||
+       remote->control.bytes!=RAW_BYTES) return 0;
+    __atomic_store_n(&base_paused,1,__ATOMIC_RELEASE);
+    update_enabled(1);
+    return 1;
 }
 
 static int save_release_backup(u32 timer,u32 burst)
@@ -616,7 +639,7 @@ void full_update_release(void)
     }
     if (__atomic_load_n(&enabled,__ATOMIC_ACQUIRE)) return;
     FN(0x103d5919u,void,u32 *)(cloud_style_mutex);
-    if (full_requires_single()) full_enable(selected);
+    if (full_requires_single()) update_enabled(__atomic_load_n(&base_paused,__ATOMIC_ACQUIRE));
     FN(0x103d58fbu,void,u32 *)(cloud_style_mutex);
 }
 
@@ -680,7 +703,8 @@ int full_prepare(const char *filename,u32 hash,u32 slot)
     if(reserve_table()) {
         FN(0x103d5919u,void,u32 *)(cloud_style_mutex);
         changing=1;
-        full_enable(selected);
+        update_enabled(0);
+        __atomic_store_n(&base_paused,0,__ATOMIC_RELEASE);
         FN(0x103d58fbu,void,u32 *)(cloud_style_mutex);
         /* Stop all consumers before even the first card read can replace
          * bytes in the active table. Never hold the UI lock across I/O. */
@@ -735,7 +759,7 @@ void full_finish(int saved)
     FN(0x103d5919u,void,u32 *)(cloud_style_mutex);
     if(saved) loaded=requested;
     changing=0;
-    full_enable(selected);
+    update_enabled(__atomic_load_n(&base_paused,__ATOMIC_ACQUIRE));
     FN(0x103d58fbu,void,u32 *)(cloud_style_mutex);
     if(preparing) {
         preparing=0;

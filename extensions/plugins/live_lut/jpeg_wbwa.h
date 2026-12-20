@@ -129,7 +129,7 @@ static int grade_alias_strip(const struct surface *s,u32 first,u32 rows)
     for(u32 x=0;x<s->width;x+=TILE_WIDTH) {
         u32 n=s->width-x<TILE_WIDTH ? s->width-x : TILE_WIDTH;
         for(u32 i=0;i<rows;++i)
-            lookup_row((void *)(y[i]+x),(void *)(uv[i]+x),n,jpeg_table,alias);
+            lookup_row((void *)(y[i]+x),(void *)(uv[i]+x),n,jpeg_table,alias,capture_weight);
     }
     unpin_lookup(alias);
     for(u32 i=0;i<rows;++i)

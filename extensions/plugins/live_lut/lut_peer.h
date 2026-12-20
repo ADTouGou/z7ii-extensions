@@ -12,8 +12,13 @@ enum {
     CACHE_EDGE=32
 };
 
-enum { LUT_PEER_PROTOCOL=0x4c32375au, LUT_PEER_VERSION=36,
-       FULL_ROWS=16, FULL_WIDTH=8256 };
+enum { LUT_PEER_PROTOCOL=0x4c32375au, LUT_PEER_VERSION=37,
+       FULL_ROWS=16, FULL_WIDTH=8256, LUT_STRENGTH_MAX=10, LUT_WEIGHT_FULL=256 };
+
+static inline unsigned lut_strength_weight(unsigned step)
+{
+    return (step*LUT_WEIGHT_FULL+LUT_STRENGTH_MAX/2)/LUT_STRENGTH_MAX;
+}
 /* Both nonzero states keep the master from replacing the table. */
 enum { LUT_IDLE, LUT_CHECKING, LUT_GRADING };
 enum lut_jpeg_gate {
@@ -22,7 +27,7 @@ enum lut_jpeg_gate {
 };
 
 struct lut_lane {
-    _Alignas(64) struct { uint32_t serial,width,rows; } job;
+    _Alignas(64) struct { uint32_t serial,width,rows,weight; } job;
     _Alignas(64) uint32_t completed,rejected;
     _Alignas(64) unsigned char tile[2*FULL_ROWS*FULL_WIDTH];
 };
@@ -41,7 +46,7 @@ struct lut_peer {
     /* The main E6 writes the header and table, only while consumers are idle. */
     _Alignas(64) struct {
         uint32_t enabled;
-        uint32_t workers,generation,bytes,ticket;
+        uint32_t workers,generation,bytes,ticket,weight;
     } control;
     _Alignas(64) uint32_t ready;
     _Alignas(64) uint32_t busy;

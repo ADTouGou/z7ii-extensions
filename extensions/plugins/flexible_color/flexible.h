@@ -16,6 +16,7 @@ typedef z72_u32 u32;
 
 enum {
     CLOUD_PC_RED=0x080fu, CLOUD_PC_AUTO=0x02cfu, CLOUD_PC_STANDARD=0x0001u,
+    CLOUD_PC_STANDARD_INDEX=1, CLOUD_PC_NATIVE_COUNT=28, CLOUD_LUT_NEUTRAL=CLOUD_PC_NATIVE_COUNT,
     CLOUD_CANDIDATES=99, CLOUD_LUT_SLOTS=16, CLOUD_PROFILE_CAPACITY=CLOUD_CANDIDATES+CLOUD_LUT_SLOTS,
     CLOUD_BOOT_INDEX=CLOUD_PROFILE_CAPACITY+1, CLOUD_FILENAME=110,
     CLOUD_NP3_CAPACITY=4096
@@ -94,6 +95,15 @@ u32 cloud_native_base(u32 index);
 void cloud_preview(u32 index);
 u32 cloud_lut_preview_enabled(void);
 void cloud_set_lut_preview(u32 enabled);
+u32 cloud_lut_base(void);
+void cloud_set_lut_base(u32 base);
+u32 cloud_lut_strength(void);
+void cloud_set_lut_strength(u32 step);
 void cloud_ensure_catalog(void);
+
+enum { CLOUD_LUT_MENU_LABEL_COUNT=16 };
+extern const struct z72_feature_setup cloud_lut_menu;
+extern const struct z72_menu_font cloud_lut_font;
+void cloud_lut_load_settings(void);
 
 #endif

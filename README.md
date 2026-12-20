@@ -77,7 +77,7 @@ Z7II Extensions 是基于尼康原厂 **C 1.70** 的开源扩展项目。相机�
 | [陷阱对焦](docs/trap-focus.md) | 原厂合焦后自动拍摄，支持按键启动、持续检测和每次拍摄张数 |
 | [自动拍摄](docs/auto-capture.md) | 按主体大小、运动方向和速度触发对焦及连拍，可设目标区域、张数和间隔 |
 | [像素变化拍摄](docs/pixel-shift.md) | 移位拍摄 4／8／16／32 张 14 位未压缩 NEF，可在机内或尼康工坊合成 |
-| [照片 3D LUT](docs/3d-lut.md) | 用 [Windows 转换器](releases/cube-to-lut.exe) 生成同名文件对，放入加载卡的 `LUT/`。L01–L16 提供 ISP 取景预览和 256³ JPEG 直出 |
+| [照片 3D LUT](docs/3d-lut.md) | 用 [Windows 转换器](releases/cube-to-lut.exe) 生成同名文件对，放入加载卡的 `LUT/`。L01–L16 支持 ISP 取景预览、256³ JPEG 直出、基础照片风格选择及强度调节 |
 | [风味灵活颜色](docs/flexible-color.md) | 在照片 i 菜单中预览加载卡上的 NP3 预设，使用独立的 B 插槽，开机恢复上次选择 |
 | [静音拍摄快门声音](docs/shutter-sound.md) | 从加载卡读取自定义 WAV，支持试听、五档音量和连拍播放设置 |
 

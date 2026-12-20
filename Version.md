@@ -8,19 +8,26 @@
 
 建议更新到 `1.70-r5`宿主, `1.70-r5`增加了对另外一颗 e6 的控制. [快速开始](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md)
 
-当前 v0.39.3 主模块支持 `1.70-r4` 和 `1.70-r5` 宿主。要使用照片 3D LUT，或让鸟类、飞机、车辆 AF 和增强人脸识别使用副 E6，需使用 `1.70-r5`，并在同一卡根目录放置配对的 `Z72APP.BIN` 和 `Z72SLV.BIN`。 [快速开始](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md)
+当前 v0.39.4 主模块支持 `1.70-r4` 和 `1.70-r5` 宿主。要使用照片 3D LUT，或让鸟类、飞机、车辆 AF 和增强人脸识别使用副 E6，需使用 `1.70-r5`，并在同一卡根目录放置配对的 `Z72APP.BIN` 和 `Z72SLV.BIN`。 [快速开始](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md)
 
 USB 外接识别请下载 ZBridge。 [下载与连接说明](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/usb-external-af.md)
 
 We recommend updating to host firmware `1.70-r5`, which adds support for controlling the second EXPEED 6 processor. [Quick Start](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md#english)
 
-The v0.39.3 main module supports host firmware `1.70-r4` and `1.70-r5`. To use photo 3D LUTs or enable the second EXPEED 6 for Bird, Aircraft, Vehicle AF, or Enhanced face detection, use `1.70-r5` and place matching `Z72APP.BIN` and `Z72SLV.BIN` files in the root of the same card. [Quick Start](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md#english)
+The v0.39.4 main module supports host firmware `1.70-r4` and `1.70-r5`. To use photo 3D LUTs or enable the second EXPEED 6 for Bird, Aircraft, Vehicle AF, or Enhanced face detection, use `1.70-r5` and place matching `Z72APP.BIN` and `Z72SLV.BIN` files in the root of the same card. [Quick Start](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md#english)
 
 For USB external recognition, install ZBridge. [Download and setup](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/usb-external-af.md#english)
 
 <!-- release-compatibility:end -->
 
 <!-- 将新版本放在宿主固件要求下方、已有版本上方，使用 `## vX.Y.Z` 或 `## vX.Y.Z-preview.N` 作为标题。 -->
+
+## v0.39.4
+
+- 「照片拍摄菜单 → 3D LUT」集中提供取景预览、基础照片风格和强度。可选 28 种原厂优化校准或原有的「中性」曲线，默认「标准」。强度可设为 0%–100%，每 10% 一档，默认 100%。
+- The Photo Shooting Menu’s **3D LUT** page groups Live preview, Base Picture Control, and Strength. Choose from 28 Nikon Picture Controls or the existing Neutral curve. The defaults are Standard and 100% strength. Strength ranges from 0% to 100% in 10% steps.
+- 「基础照片风格」和「强度」列表使用原厂滚动条。在同一个 L 槽切换基础照片风格会保留 Y3D4 缓存。两项均已通过 Z 7II 实机验证。请一起更新主、副模块。 [照片 3D LUT 与实机截图](docs/3d-lut.md#v0394)
+- Both the Base Picture Control and Strength lists use the stock scrollbar. Changing the base on the same L slot retains its Y3D4 table in memory. Both changes were verified on a Z 7II. Update both modules together. [Photo 3D LUTs and camera screenshots](docs/3d-lut.md#v0394)
 
 ## v0.39.3
 

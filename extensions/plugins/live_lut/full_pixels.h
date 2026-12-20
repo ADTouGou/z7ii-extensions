@@ -255,8 +255,41 @@ static inline void direct_quartets(unsigned char *y,unsigned char *uv,unsigned b
 }
 #endif
 
-static inline void lookup_row(unsigned char *y,unsigned char *uv,unsigned width,const uint32_t *table,uint32_t alias)
+static inline uint32_t mix_pair(uint32_t original,uint32_t graded,unsigned weight)
 {
+    /* Two byte lanes fit in separate halfwords, including rounding. */
+    uint32_t mixture=original*(LUT_WEIGHT_FULL-weight)+graded*weight+0x00800080u;
+    return ((mixture>>8)&255u)|((mixture>>16)&0xff00u);
+}
+
+static inline void mix_lookup_row(unsigned char *y,unsigned char *uv,unsigned width,
+                                  const uint32_t *table,const uint32_t *direct,unsigned weight)
+{
+    for(unsigned x=0;x<width;x+=2) {
+        unsigned chroma=*(const full_pair *)(uv+x);
+        const uint32_t *row=direct ? direct+256u*chroma : fast_column[chroma];
+        unsigned y0=y[x],y1=y[x+1];
+        const uint32_t *column=row ? 0 : full_column(table,chroma);
+        uint32_t left=row ? row[y0] : full_pixel(table,column,y0);
+        uint32_t right=row ? row[y1] : y0==y1 ? left : full_pixel(table,column,y1);
+        uint32_t color=rounded_uv(left,right)^0x8080u;
+        *(full_pair *)(y+x)=mix_pair(y0|(y1<<16),(left&255u)|((right&255u)<<16),weight);
+        *(full_pair *)(uv+x)=mix_pair((chroma&255u)|((chroma&0xff00u)<<8),
+                                       (color&255u)|((color&0xff00u)<<8),weight);
+    }
+}
+
+static inline void lookup_row(unsigned char *y,unsigned char *uv,unsigned width,const uint32_t *table,
+                              uint32_t alias,unsigned weight)
+{
+    if(weight<LUT_WEIGHT_FULL) {
+        if(weight) {
+            const uint32_t *direct=alias ? (const uint32_t *)(uintptr_t)alias :
+                cache_edge==256 ? expanded : 0;
+            mix_lookup_row(y,uv,width,table,direct,weight);
+        }
+        return;
+    }
     if(alias || cache_edge==256) {
         const uint32_t *base=alias ? (const uint32_t *)(uintptr_t)alias : expanded;
         if(!(((uintptr_t)y|(uintptr_t)uv)&3u)) {
@@ -315,17 +348,19 @@ static inline void lookup_row(unsigned char *y,unsigned char *uv,unsigned width,
     for(unsigned x=0;x<width;x+=2) full_one_pair(y+x,uv+x,table);
 }
 
-static inline void full_row(unsigned char *y,unsigned char *uv,unsigned width,const uint32_t *table)
+static inline void full_row(unsigned char *y,unsigned char *uv,unsigned width,const uint32_t *table,
+                            unsigned weight)
 {
     uint32_t alias=pin_lookup();
-    lookup_row(y,uv,width,table,alias);
+    lookup_row(y,uv,width,table,alias,weight);
     unpin_lookup(alias);
 }
 
 /* Keep neighboring rows of the same subject together in the A7 data cache.
  * Planar tiles allow the slave mover to submit Y and UV independently. */
 enum { STRIP_ROWS=8, TILE_WIDTH=128 };
-static inline void full_strip_pinned(unsigned char *data,unsigned width,unsigned rows,const uint32_t *table,uint32_t pinned)
+static inline void full_strip_pinned(unsigned char *data,unsigned width,unsigned rows,const uint32_t *table,
+                                     uint32_t pinned,unsigned weight)
 {
     for(unsigned first=0;first<rows;first+=STRIP_ROWS) {
         uint32_t alias=pinned ? pinned : pin_lookup();
@@ -334,15 +369,16 @@ static inline void full_strip_pinned(unsigned char *data,unsigned width,unsigned
             unsigned n=width-x<TILE_WIDTH ? width-x : TILE_WIDTH;
             for(unsigned i=first;i<end;++i) {
                 unsigned char *row=data+i*width+x;
-                lookup_row(row,row+rows*width,n,table,alias);
+                lookup_row(row,row+rows*width,n,table,alias,weight);
             }
         }
         if(!pinned) unpin_lookup(alias);
     }
 }
 
-static inline void full_strip(unsigned char *data,unsigned width,unsigned rows,const uint32_t *table)
+static inline void full_strip(unsigned char *data,unsigned width,unsigned rows,const uint32_t *table,
+                              unsigned weight)
 {
-    full_strip_pinned(data,width,rows,table,0);
+    full_strip_pinned(data,width,rows,table,0,weight);
 }
 #endif

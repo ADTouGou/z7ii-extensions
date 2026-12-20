@@ -25,6 +25,7 @@ enum z72_style_chroma_mode {
     Z72_STYLE_CHROMA_LUMA_ONLY,
     Z72_STYLE_LUT_BASE,
     Z72_STYLE_LUT_PREVIEW,
+    Z72_STYLE_LUT_NATIVE_PREVIEW,
 };
 
 /* One instance per physical target, held under the caller's publication lock.
@@ -154,7 +155,8 @@ static inline int32_t z72_style_coefficient(const struct z72_style_state *state,
         int32_t unit = (row == 0 || row == 3) ? 256 : 0;
         return mode == Z72_STYLE_LUT_BASE ? unit : unit + style->cpxs_delta[row][node];
     }
-    return (int32_t)state->cpxs[slot][node] + z72_style_delta(state,style,slot,node,limit_paired);
+    return (int32_t)state->cpxs[slot][node] +
+        z72_style_delta(state,style,slot,node,limit_paired || mode == Z72_STYLE_LUT_NATIVE_PREVIEW);
 }
 
 static inline uint16_t z72_style_knot(const struct z72_style_state *state,

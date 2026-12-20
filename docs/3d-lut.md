@@ -2,13 +2,13 @@
 
 简体中文 | [English](#english)
 
-v0.38.0 首次支持照片 3D LUT。v0.39.0 起，在照片 i 菜单「设定优化校准」中选择 L01–L16，即可使用独立的中性基底。切回原厂「标准」即可关闭 LUT。
+在照片 i 菜单的「设定优化校准」中选择 L01–L16，启用照片 3D LUT。要退出 LUT，在同一个菜单里切回原厂优化校准或 B 槽。
 
 从 v0.39.2 起，也可按实体 MENU，在「照片拍摄菜单 → 设定优化校准」选择 L 槽。父菜单右侧显示已确认的槽号，再次进入会定位到该槽。照片 i 菜单与此处共用选择。[实机界面](#v0392)
 
 从 v0.39.3 起，选择 L 槽会把连拍切到单张 S。自拍沿用原来的倒计时，每次只拍一张。切回原厂优化校准或 B 槽后，相机会在拍摄空闲时恢复原来的低速连拍、高速连拍或高速连拍（延长）档位，以及 c2 自拍张数。待恢复的值保存在加载卡配置目录的 `LUTTIMER.CFG`，重启后仍可恢复。
 
-**从 v0.38.0 升级时**，请同时替换主、副模块。已有 Y3D2 文件对仍可读取。新基底会改变成片效果，建议用原始 Cube 重新导出，更新取景预览。转换器不会覆盖原文件，请先导出到空目录，再成对替换。
+**升级到 v0.39.4 时**，请同时替换主、副模块。已有的同名 `.LUT` 和 `.Y3D` 文件对可继续使用。若要保留 v0.39.0–v0.39.3 的基底和套色效果，请选择「中性」与 100% 强度。
 
 ## v0.38.0 与 v0.39.0 对比
 
@@ -94,9 +94,26 @@ Z 7II、1.70-r5，FX JPEG L（8256 × 5504）。以下为发布前 Y3D2、Y3D3 �
 
 ## 预览和成片
 
-v0.39.1 起，取景顶部显示当前的 L 槽编号。「照片拍摄菜单 → 3D LUT 取景预览」默认开启。关闭后恢复原厂取景色彩，JPEG 仍应用所选 3D LUT。设置保存在加载卡的 `EXTENSIONS/LUTVIEW.CFG`，已保存的 ON/OFF 会继续生效。
+取景顶部显示所选的 L 槽编号。从 v0.39.4 起，打开「照片拍摄菜单 → 3D LUT」调整以下设置。右侧显示当前值。
 
-- L 槽沿用原厂「标准」描述符和基础显色矩阵，替换 RGB 曲线、分色相系数及亮度和色度增益。开启 3D LUT 取景预览时，取景与静照共用中性基底。中间调按约 +⅔ EV 的渲染增益拟合 sRGB 灰阶，高光逐渐收敛。无需再为此额外加曝光补偿。该增益不改变快门、光圈和 ISO。
+| 设置 | 用法 | 默认值 |
+| --- | --- | --- |
+| 取景预览 | 开启后在取景中近似预览所选风格和强度。关闭后，取景沿用所选的原厂基底，「中性」则用原厂「标准」取景。JPEG 仍按所选基底和强度套色。 | ON |
+| 基础照片风格 | 选择 28 种原厂优化校准之一，或用列表末尾的「中性」沿用 v0.39.0–v0.39.3 的曲线。原厂的「自然」和扩展的「中性」是两个独立选项。 | 标准 |
+| 强度 | 0% 到 100%，每 10% 一档。0% 只保留基础照片风格，100% 应用完整 LUT。 | 100% |
+
+同一个 L 槽更换基础照片风格时，相机会保留已加载的 Y3D4 缓存，待新风格就绪后继续套色。「基础照片风格」与「强度」右侧的原厂滑块会随翻页移动。
+
+![Z 7II 的 3D LUT 菜单，显示取景预览、基础照片风格和强度 / 3D LUT menu with all three settings](images/3d-lut/lut-settings.png)
+
+<p>
+<img src="images/3d-lut/base-picture-control.png" alt="基础照片风格列表的原厂滚动条 / Stock scrollbar in the Base Picture Control list" width="350">
+<img src="images/3d-lut/lut-strength.png" alt="强度列表末页的原厂滚动条 / Stock scrollbar on the last page of the Strength list" width="350">
+</p>
+
+设置保存在加载卡的[配置目录](quick-start.md#配置目录)。取景预览、基础照片风格和强度分别使用 `LUTVIEW.CFG`、`LUTBASE.CFG` 和 `LUTSTR.CFG`，已有的取景预览设置会继续生效。
+
+- 选择扩展的「中性」时，取景预览与 JPEG 共用这套曲线。中间调按约 +⅔ EV 的渲染增益拟合 sRGB 灰阶，高光逐渐收敛，快门、光圈和 ISO 沿用相机曝光设置。
 - `.LUT` 是取景 ISP 的近似预览。强烈的局部色相变化和非单调曲线可能有明显偏差，建议用实拍 JPEG 判断效果。无需逐个拍色卡。
 - `.Y3D` 保存 256³ 个 8 位 YCbCr 输入对应的结果。双 EXPEED 6 在静态 JPEG 编码前分块查表。无损压缩针对已量化的查表数据，JPEG 编码本身仍有损。高分辨率照片需要额外处理时间。
 - 该功能面向照片 JPEG，拍摄 RAW + JPEG 时请用 JPEG 对照。不会把 LUT 烘焙进 NEF 原始像素，也不用于视频。
@@ -106,7 +123,7 @@ v0.39.1 起，取景顶部显示当前的 L 槽编号。「照片拍摄菜单 �
 
 - 看不到 L 槽时，请检查宿主版本和配套的主、副模块，并确认加载卡根目录的 `LUT/` 文件夹中同时有同名的 `.LUT` 和 `.Y3D` 文件。
 - 确认后退回原选择时，等相机处理完成再试。两个文件必须来自同一次转换，混搭或损坏会导致校验失败。
-- 出现「未能加载 Y3D4」时，请确认两颗处理器都使用 v0.39.0 配套模块，等写卡完成后重新选择。Y3D4 需要两侧都有足够的图像池空间，无法在内存不足时回退到压缩表。拍摄时若副侧完整表不可用，该张 JPEG 会跳过查表。[转换器源码及构建](../tools/cube_to_lut/README.md)
+- 出现「未能加载 Y3D4」时，请确认主、副模块来自同一版本，等写卡完成后重新选择。Y3D4 需要两侧都有足够的图像池空间，无法在内存不足时回退到压缩表。拍摄时若副侧完整表不可用，该张 JPEG 会跳过查表。[转换器源码及构建](../tools/cube_to_lut/README.md)
 
 ## 技术实现与致谢
 
@@ -125,11 +142,11 @@ v0.39.1 起，取景顶部显示当前的 L 槽编号。「照片拍摄菜单 �
 
 ## English
 
-With host `1.70-r5`, install matching main and secondary modules from the same release on the same card. [Quick Start](quick-start.md#english). Existing Y3D2 pairs still load. The new neutral base changes the rendering. Re-export the original Cube to a fresh folder for the updated preview and replace both files together.
+With host `1.70-r5`, install matching main and secondary modules from the same release on the same card. Existing matching `.LUT` and `.Y3D` pairs still load. Choose Neutral and 100% strength to retain the rendering used in v0.39.0–v0.39.3. [Quick Start](quick-start.md#english)
 
 1. Open the [Windows x64 converter](../releases/cube-to-lut.exe) and select an SDR 3D Cube of size 2–65 suitable for sRGB photos. Use 1–19 ASCII letters, digits, spaces, hyphens or underscores for the name.
 2. Click **生成 .LUT + .Y3D**. Conversion uses 100% strength. Copy the pair to `LUT/` at the root of the module card and power-cycle the camera.
-3. Choose L01–L16 under **Photo i → Set Picture Control**. Starting with v0.39.2, you can also use **MENU → Photo Shooting Menu → Set Picture Control**. The parent menu shows the active L-slot number, and reopening the list highlights that slot. Slots follow filename order. Compressed tables warm up in the background. Wait for the Y3D4 loading message to clear and live view to return before shooting. Select Nikon Standard to turn the LUT off. [View the Y3D4 loading screenshot](images/3d-lut/loading-y3d4.png).
+3. Choose L01–L16 under **Photo i → Set Picture Control**. Starting with v0.39.2, you can also use **MENU → Photo Shooting Menu → Set Picture Control**. The parent menu shows the active L-slot number, and reopening the list highlights that slot. Slots follow filename order. Compressed tables warm up in the background. Wait for the Y3D4 loading message to clear and live view to return before shooting. Select a Nikon Picture Control or B slot in **Set Picture Control** to exit the L slot. [View the Y3D4 loading screenshot](images/3d-lut/loading-y3d4.png).
 
 Starting with v0.39.3, selecting an L slot switches continuous release to single frame (S). The self-timer keeps its delay and takes one shot per press. After you select a Nikon Picture Control or a B slot, the camera restores the previous continuous release setting (low, high, or high extended) and c2 self-timer shot count when shooting is idle. The module card stores pending settings in `LUTTIMER.CFG` for recovery after a restart.
 
@@ -137,7 +154,7 @@ All three formats use the `.Y3D` extension and preserve every quantized lookup e
 
 After you take a photo, **Applying 3D LUT...** appears in the center of the display while the camera applies the lookup to the JPEG. The message clears automatically. Encoding and writing may continue, so wait for the card access lamp to go out before removing the card. [View the camera screenshot](images/3d-lut/applying.png).
 
-L slots retain Nikon’s Standard descriptor and base color matrix. Live view and stills share neutral RGB and hue tables with calibrated luma and chroma gains. The sRGB gray response targets about +⅔ EV of rendering gain through the midtones and rolls off in highlights. No additional camera exposure compensation is required.
+With the extension’s Neutral base selected, the ISP preview and JPEG use the same neutral curve. The sRGB gray response targets about +⅔ EV of rendering gain through the midtones and rolls off in the highlights. The camera keeps its shutter speed, aperture, and ISO settings.
 
 The ISP preview uses the calibrated `.LUT` approximation. Strong color changes may look different in the final JPEG. The two EXPEED 6 processors use the `.Y3D` lookup for all 256³ 8-bit YCbCr inputs before JPEG encoding. The quantized table is compressed losslessly. JPEG encoding remains lossy. Processing takes extra time. NEF sensor data and video are unaffected.
 
@@ -185,11 +202,23 @@ During v0.39.0 development, each test build completed one measured menu load usi
 
 Batched main-side unpacking saved **341.7 ms (19.5%)** in unpacking and verification and **228.4 ms (7.7%)** in total load time. Stage times are cumulative and can overlap.
 
-In v0.39.1, photo live view shows the active L-slot number. **Photo Shooting Menu → 3D LUT live preview** defaults to ON. When disabled, live view uses Nikon colors and captured JPEGs still use the selected 3D LUT.
+### 3D LUT settings
+
+The active L-slot number appears at the top of live view. In v0.39.4, open **Photo Shooting Menu → 3D LUT** to adjust these settings. The right column shows the current values.
+
+| Setting | What it controls | Default |
+| --- | --- | --- |
+| Live preview | Shows an approximate preview at the selected strength. With preview off, live view uses the selected Nikon base or Nikon Standard for the extension’s Neutral base. JPEGs still use the selected base and strength. | On |
+| Base Picture Control | Choose one of 28 built-in Nikon Picture Controls, or choose the extension’s Neutral curve at the bottom of the list for the v0.39.0–v0.39.3 rendering. | Standard |
+| Strength | Choose 0%–100% in 10% steps. At 0%, the JPEG uses the selected base alone. At 100%, it uses the full LUT effect. | 100% |
+
+Changing the base on the same L slot retains the loaded Y3D4 table in memory and resumes grading when the new base is ready. The Base Picture Control and Strength lists have stock scrollbars that show the current page. [Camera screenshots](#预览和成片)
+
+The [settings folder](quick-start.md#settings-folder) on the module card stores these settings in `LUTVIEW.CFG`, `LUTBASE.CFG`, and `LUTSTR.CFG`. The existing Live preview setting carries over.
 
 ### Troubleshooting
 
-If L slots are missing, check the host version and both modules. Make sure the `LUT/` folder on the module card contains a `.LUT` and a `.Y3D` with the same base name. If selection fails, wait for processing to finish and verify both files came from the same export. If Y3D4 loading fails, check the paired v0.39.0 modules, wait for card activity to stop and select the recipe again. Both image pools need enough free space. If the secondary table becomes unavailable at capture time, that JPEG skips grading. [NP3 B slots](flexible-color.md#english) still use `CUSTOMPC/`.
+If L slots are missing, check the host version and both modules. Make sure the `LUT/` folder on the module card contains a `.LUT` and a `.Y3D` with the same base name. If selection fails, wait for processing to finish and verify both files came from the same export. If Y3D4 loading fails, check that both modules come from the same release, wait for card activity to stop and select the recipe again. Both image pools need enough free space. If the secondary table becomes unavailable at capture time, that JPEG skips grading. [NP3 B slots](flexible-color.md#english) still use `CUSTOMPC/`.
 
 ### Implementation and acknowledgements
 
@@ -207,6 +236,13 @@ We thank the [Wonder Lantern Z30](https://github.com/WonderLantern/wonder-lanter
 - [Dual-channel DMA](../extensions/plugins/live_lut/jpeg_dma.h) moves luma and chroma while the JPEG task grades independent rows. Main E6 workers can process embedded previews early. The aligned direct lookup processes four pixels at a time in Thumb-2.
 
 ## 版本更新 / Version history
+
+### v0.39.4
+
+- 新增「照片拍摄菜单 → 3D LUT」设置页，可调整取景预览、基础照片风格和强度。基础照片风格默认「标准」，强度默认 100%。
+- Added **Photo Shooting Menu → 3D LUT** with Live preview, Base Picture Control, and Strength. The defaults are Standard and 100% strength.
+- 已在 Z 7II 实机验证两个子页的原厂滚动条，以及同一 L 槽更换基础风格时保留 Y3D4 缓存。 [实机菜单截图](#预览和成片)
+- Verified both stock scrollbars and Y3D4 cache retention during same-slot base changes on a Z 7II. [Camera screenshots](#预览和成片)
 
 ### v0.39.3
 
