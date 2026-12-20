@@ -119,6 +119,7 @@ static void live_codec_task(u32 events)
             if (live_workspace_layout(live_workspace,LIVE_WORK_STRIDE)) {
                 for (u32 i=0;i<4u;++i) WORD(LIVE_LAYOUT+8u+4u*i)=live_layout_before[i];
             }
+            og_record_retire_native_slots();
         }
         return;
     }

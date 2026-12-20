@@ -32,10 +32,14 @@ static int cloud_active_lut(void);
 static const struct z72_inline_site cloud_update_site={
     .site=0x10268cc0u,.original=0xfc01f057u,.continuation=0x1144f8d6u,.island=0x100fffb8u
 };
+static const struct z72_inline_site cloud_legacy_curve_site={
+    .site=0x103d685cu,.original=0xfd56f7ffu,.continuation=0x46012201u,.island=0x100ffd60u
+};
 static const u32 cloud_capture_slots[]={
     0xb2bc85d0u,0xb2bd1568u,0xb2bd1d74u,0xb2bd2698u,0xb2bd4894u
 };
 static u32 cloud_publisher_active;
+u32 cloud_legacy_curves_ready;
 struct cloud_style_storage *cloud_style;
 /* Controllers are locked before this mutex. Publication never locks them. */
 u32 cloud_style_mutex[2];
@@ -246,9 +250,12 @@ u32 cloud_selected_profile(void)
     u32 id=cloud_requested_profile();
     if(!id)
         return 0;
-    const struct cloud_pc_record *owned=&cloud_catalog->profiles[id-1u].native;
+    const struct cloud_profile *profile=&cloud_catalog->profiles[id-1u];
+    const struct cloud_pc_record *owned=&profile->native;
     const volatile struct cloud_pc_record *current=(const void *)CLOUD_PC_PHOTO_DESCRIPTOR;
     if(current->base!=owned->base)
+        return 0;
+    if(profile->native_curve && WORD(CLOUD_PC_PHOTO_DESCRIPTOR+0x58)!=(u32)profile->native_curve)
         return 0;
     for(u32 i=0;i<sizeof(owned->name);++i)
         if(current->name[i]!=owned->name[i])
@@ -262,8 +269,7 @@ static int cloud_software_style(u32 index)
         cloud_catalog->profiles[index-1u].profile.base==Z72_NP3_FLEXIBLE_BASE);
 }
 
-/* Called with cloud_style_mutex held. Native Red goes through stock table generation
- * and takes the same software bypass as an ordinary Picture Control. */
+/* Native Picture Controls use stock table generation. */
 static void cloud_refresh_selection(void)
 {
     u32 selected=cloud_selected_profile();
@@ -327,8 +333,7 @@ void cloud_isp_diagnostics(struct z72_diagnostic_log *log)
 
 u32 cloud_native_base(u32 index)
 {
-    if(cloud_lut_slot(index)) return CLOUD_PC_STANDARD;
-    return cloud_catalog->profiles[index-1u].native.base==CLOUD_PC_RED ? 22u : 0u;
+    return index ? cloud_catalog->profiles[index-1u].native_index : 0;
 }
 
 /* Wait for four running updates after the first rebuild before retrying. */
@@ -417,13 +422,46 @@ static void cloud_publish_live(u32 previous,u32 index)
     FN(0x103d58fbu,void,u32)(CLOUD_LIVE_CONTROLLER+8);
 }
 
+static __attribute__((naked)) u32 cloud_build_legacy_descriptor(u32 base,const struct cloud_profile *profile)
+{
+    /* The profile begins with the native record. Preserve its address in
+     * the original builder's saved r4 and mark this call with its return PC. */
+    __asm__ volatile("push {r4, lr}\n mov r4, r1\n movs r2, #0\n"
+                     "movw r3, #0x6799\n movt r3, #0x103d\n blx r3\n"
+                     ".Lcloud_legacy_descriptor_return:\n pop {r4, pc}\n");
+}
+
+static __attribute__((used,noinline)) u32 cloud_set_legacy_curve(u32 descriptor,
+                                                               const struct cloud_profile *profile)
+{
+    /* The photo descriptor mutex is held here, before the native edit
+     * notification. The curve stays in the catalog, outside the C slots. */
+    if(profile && descriptor==CLOUD_PC_PHOTO_DESCRIPTOR) {
+        static u32 revision=0x40000000u;
+        WORD(descriptor+0x58)=(u32)profile->native_curve;
+        WORD(descriptor+0x5c)=++revision;
+    }
+    return FN(0x103d630du,u32,u32)(descriptor);
+}
+
+static __attribute__((naked)) u32 cloud_legacy_curve_hook(u32 descriptor)
+{
+    /* The stock builder has pushed r4-r8 and LR. */
+    __asm__ volatile("adr.w r2, .Lcloud_legacy_descriptor_return\n adds r2, #1\n"
+                     "ldr r1, [sp, #20]\n cmp r1, r2\n ite eq\n"
+                     "ldreq r1, [sp]\n movne r1, #0\n b.w cloud_set_legacy_curve\n");
+}
+
 static u32 cloud_set_preview_descriptor(u32 index,u32 base,u32 stock_id)
 {
-    const struct cloud_pc_record *native=&cloud_catalog->profiles[index-1u].native;
+    const struct cloud_profile *profile=&cloud_catalog->profiles[index-1u];
     /* Bank 0 is photo. The native builder leaves the active ID and C slots
      * alone and serializes the descriptor update with its own mutex. */
-    if(FN(0x103d6799u,u32,u32,const struct cloud_pc_record *,u32)(base,native,0)!=1)
+    if(profile->native_curve) {
+        if(cloud_build_legacy_descriptor(base,profile)!=1) return 0;
+    } else if(FN(0x103d6799u,u32,u32,const struct cloud_pc_record *,u32)(base,&profile->native,0)!=1) {
         return 0;
+    }
     __atomic_store_n(&cloud_rendered_stock_id,stock_id,__ATOMIC_RELAXED);
     __atomic_store_n(&cloud_rendered,index,__ATOMIC_RELEASE);
     return 1;
@@ -441,7 +479,9 @@ void cloud_preview(u32 index)
         FN(0x106b91a1u,void,u32)(0x5f);
     __atomic_store_n(&cloud_rendered,0,__ATOMIC_RELEASE);
     u32 surrogate=0;
-    if(cloud_lut_slot(index) || (previous && cloud_lut_slot(previous)))
+    if(cloud_lut_slot(index) || (previous && cloud_lut_slot(previous)) ||
+       (index && cloud_catalog->profiles[index-1u].native_curve) ||
+       (previous && cloud_catalog->profiles[previous-1u].native_curve))
         z72_color_request_full(1);
     if(index) {
         surrogate=cloud_native_base(index);
@@ -504,6 +544,10 @@ void cloud_ensure_catalog(void)
         z72_style_copy(&cloud_catalog->profiles[index-1u].style,&cloud_catalog->profiles[CLOUD_BOOT_INDEX-1u].style,
                        sizeof(cloud_catalog->profiles[0].style));
         __atomic_store_n(&cloud_catalog->style_prepared[index-1u],1,__ATOMIC_RELEASE);
+    }
+    if(index && cloud_rendered==CLOUD_BOOT_INDEX && cloud_catalog->profiles[index-1u].native_curve) {
+        /* The active native snapshot still refers to the reserved boot copy. */
+        cloud_catalog->profiles[index-1u].native_curve=cloud_catalog->profiles[CLOUD_BOOT_INDEX-1u].native_curve;
     }
     if(cloud_active==CLOUD_BOOT_INDEX && index)
         cloud_active=index;
@@ -643,8 +687,12 @@ static void cloud_init(void)
     if(!cloud_menu_ready() || cloud_pipeline_prepare()) return;
     void *owner=cloud_allocate_storage();
     if(!owner) return;
+    u32 legacy_hook=(u32)cloud_legacy_curve_hook;
+    cloud_legacy_curves_ready=cloud_install_hook(&cloud_legacy_curve_site,legacy_hook,0);
     cloud_confirmed=cloud_scan_profiles();
     if((!cloud_profile_count && !cloud_catalog_pending) || !cloud_install_publisher()) {
+        if(cloud_legacy_curves_ready) z72_inline_call_restore(&cloud_legacy_curve_site,legacy_hook);
+        cloud_legacy_curves_ready=0;
         cloud_discard_storage(owner);
         return;
     }

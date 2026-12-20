@@ -166,47 +166,69 @@ u32 cloud_prepare_style(u32 index)
     return failed;
 }
 
+static int cloud_load_native(const char *path,const struct z72_np3_flexible *parsed,
+                             struct cloud_profile *profile)
+{
+    /* The first 0x54 bytes of the candidate are the native descriptor input. */
+    u32 imported[0x2a4/sizeof(u32)];
+    if(FN(0x10360f19u,u32,u32)(0xb188b2e4u)!=1) return 0;
+    FN(0x10361035u,void,void *,u32)(imported,sizeof(imported));
+    u32 ok=FN(0x103d7eebu,u32,const char *,void *)(path,imported);
+    FN(0x10360f13u,void,u32)(0xb188b2e4u);
+    if(ok!=1 || (imported[20]&0xffffu)!=parsed->base || !imported[21]) return 0;
+    const char *name=(const char *)imported;
+    for(u32 i=0;i<sizeof(profile->native.name);++i)
+        if(name[i]!=parsed->name[i]) return 0;
+
+    for(u32 index=0;index<28u;++index) {
+        const unsigned short *definition=FN(0x103d7013u,const unsigned short *,u32)(index);
+        if(definition && *definition==parsed->base) {
+            z72_style_copy(&profile->native,imported,sizeof(profile->native));
+            profile->native_index=index;
+            return 1;
+        }
+    }
+    return 0;
+}
+
 static u32 cloud_load_entry(const char *path,u32 index)
 {
     struct z72_np3_flexible *parsed=&cloud_catalog->scan_profile;
     u32 bytes=cloud_read_file(path,cloud_file_data,CLOUD_NP3_CAPACITY);
-    if(bytes<8u || z72_np3_parse(cloud_file_data,bytes,parsed,CLOUD_PC_RED)!=Z72_NP3_OK ||
+    if(bytes<8u || z72_np3_parse(cloud_file_data,bytes,parsed,CLOUD_PC_RED,1)!=Z72_NP3_OK ||
        !cloud_english_name(parsed->name))
         return 0;
     u32 file_hash=z72_np3_hash(cloud_file_data,bytes);
     if(index==CLOUD_BOOT_INDEX-1u && (bytes!=saved.item.bytes || file_hash!=saved.item.hash))
         return 0;
-    struct cloud_pc_record *native=&cloud_catalog->profiles[index].native;
-    if(parsed->base==CLOUD_PC_RED) {
-        /* Camera-compatible Creative Red has its own native parameters.
-         * The first 0x54 bytes are the native runtime descriptor input. */
-        u32 imported[0x2a4/sizeof(u32)];
-        if(parsed->has_curve || FN(0x10360f19u,u32,u32)(0xb188b2e4u)!=1)
+    struct cloud_profile *profile=&cloud_catalog->profiles[index];
+    struct cloud_pc_record *native=&profile->native;
+    profile->native_curve=0;
+    if(parsed->is_legacy || parsed->base==CLOUD_PC_RED) {
+        if((!parsed->is_legacy && parsed->has_curve) || !cloud_load_native(path,parsed,profile))
             return 0;
-        FN(0x10361035u,void,void *,u32)(imported,sizeof(imported));
-        u32 ok=FN(0x103d7eebu,u32,const char *,void *)(path,imported);
-        FN(0x10360f13u,void,u32)(0xb188b2e4u);
-        if(ok!=1 || (imported[20]&0xffffu)!=CLOUD_PC_RED)
-            return 0;
-        const char *name=(const char *)imported;
-        for(u32 i=0;i<sizeof(native->name);++i)
-            if(name[i]!=parsed->name[i])
-                return 0;
-        z72_style_copy(native,imported,sizeof(*native));
+        /* The same pair enables a curve in the stock descriptor builder. */
+        if(parsed->is_legacy && native->parameters[6]==1 && native->parameters[7]==1) {
+            if(!parsed->has_curve || !cloud_legacy_curves_ready) return 0;
+            for(u32 i=0;i<Z72_NP3_CURVE_KNOTS;++i)
+                if(parsed->curve[i]>32767u) return 0;
+            profile->native_curve=profile->profile.curve_header;
+        }
     } else {
         if(!z72_cloud_profile_supported(parsed))
             return 0;
         if(FN(0x103d72d1u,u32,u32,struct cloud_pc_record *)(0,native)!=1 ||
            native->base!=CLOUD_PC_AUTO)
             return 0;
+        profile->native_index=0;
     }
     z72_style_copy(native->name,parsed->name,sizeof(native->name));
     native->named=1;
-    z72_style_copy(&cloud_catalog->profiles[index].profile,parsed,sizeof(*parsed));
-    cloud_catalog->profiles[index].file_bytes=bytes;
-    cloud_catalog->profiles[index].file_hash=file_hash;
-    cloud_catalog->profiles[index].lut_slot=0;
-    cloud_catalog->profiles[index].chroma=z72_cloud_chroma_mode(parsed);
+    z72_style_copy(&profile->profile,parsed,sizeof(*parsed));
+    profile->file_bytes=bytes;
+    profile->file_hash=file_hash;
+    profile->lut_slot=0;
+    profile->chroma=z72_cloud_chroma_mode(parsed);
     return 1;
 }
 
@@ -240,6 +262,8 @@ static u32 cloud_load_lut(const char *path)
     struct cloud_profile *profile=&cloud_catalog->profiles[index];
     if(FN(0x103d72d1u,u32,u32,struct cloud_pc_record *)(1,&profile->native)!=1 ||
        profile->native.base!=CLOUD_PC_STANDARD) return 0;
+    profile->native_index=1;
+    profile->native_curve=0;
     u32 length=0;
     while(filename[length]) ++length;
     u32 max=sizeof(profile->native.name)-1u;

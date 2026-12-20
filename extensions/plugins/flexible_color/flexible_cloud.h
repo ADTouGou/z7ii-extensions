@@ -81,6 +81,8 @@ static inline int z72_cloud_transition(int position, int start, int width)
 
 static inline int z72_cloud_curve(const struct z72_np3_flexible *profile, int value)
 {
+    /* The samples cover the full input grid, including the plateaus for
+     * authored black and white input levels. Keep their original positions. */
     int position = value * 256;
     unsigned index = (unsigned)(position / 4095);
     int knot = profile->curve[index];
@@ -164,13 +166,11 @@ static inline void z72_cloud_compensate_curve(const struct z72_np3_flexible *pro
 
 static inline int z72_cloud_profile_supported(const struct z72_np3_flexible *profile)
 {
-    if (profile->base != Z72_NP3_FLEXIBLE_BASE || !z72_np3_values_valid(profile->values))
+    if (profile->is_legacy || profile->base != Z72_NP3_FLEXIBLE_BASE || !z72_np3_values_valid(profile->values))
         return 0;
     if (profile->has_curve) {
         const unsigned char *header = profile->curve_header;
-        /* The 257 samples already include the authored output range.
-         * The interpolator assumes a full-range input domain. */
-        if (header[2] != 0 || header[3] != 255 || header[4] >= header[5])
+        if (header[2] >= header[3] || header[4] >= header[5])
             return 0;
         if (profile->curve[0] > profile->curve[Z72_NP3_CURVE_KNOTS - 1])
             return 0;

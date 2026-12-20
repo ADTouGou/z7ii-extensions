@@ -87,7 +87,7 @@ static void og_i_request_reapply(void);
 static u32 og_i_refresh_pending;
 static u32 og_i_retry_at,og_i_retry_used;
 static u32 task_control[8], task_descriptor[7], worker_running,deadline;
-static u32 recording_buffers_ready;
+static u32 recording_buffers_ready,og_record_pool_retiring;
 static u32 wide_resource,sync_override;
 static u32 view_frames,view_last_slot,view_last_time;
 static void mipu_retire(void);
@@ -447,6 +447,7 @@ static void sensor_task(u32 events)
 
 static u32 recording_window_check(u32 waited)
 {
+    if (load(&og_record_pool_retiring)) return OG_CHECK_BUFFERS;
     if (!waited) return OG_CHECK_WAIT;
     if (load(&og_stock_requested) || load(&state)!=WIDE) return OG_CHECK_MODE;
     if (load(&raw_attempt) || !load(&recording_buffers_ready)) return OG_CHECK_BUFFERS;
@@ -645,6 +646,8 @@ static int stock_raster(u32 desc,u32 width,u32 pitch,u32 height)
 #include "open_gate_standby.h"
 
 static int og_record_ready(void);
+static void og_record_retire_native_slots(void);
+static void og_record_release_native_slots(void);
 static void og_record_upload(const u32 *request,u32 work);
 static void og_record_attach_notice(void);
 static void og_record_detach_notice(void);
@@ -768,6 +771,11 @@ static int raw_capture_active(void)
 static void reset_recording_setup(void)
 {
     for (u32 i=0;i<OG_REC_FIELDS;++i) store(&og_record_trace[i],0u);
+    if (load(&og_active_choice)==OG_50) {
+        store(&og_record_release_active,0u);
+        og_record_reset_inputs();
+    }
+    og_isp_ring_reset();
     og_band_gain_filtered=-1;
     store(&og_record_trace[OG_REC_START_US],clock_us());
     isp_prepared=0;
@@ -889,6 +897,7 @@ static void worker(void *arg)
             store(&og_i_refresh_pending,0u);
             if (!load(&og_stock_requested)) z72_movie_i_refresh_root();
         }
+        og_record_release_native_slots();
         const u32 retry=load(&og_i_retry_at);
         if (stage==PRIME && retry && (int)(clock_us()-retry)>=0 && !load(&og_stock_requested)) {
             store(&og_i_retry_at,0u);
@@ -958,6 +967,10 @@ static int arm_expand(u32 choice)
     }
     if (!start_worker() || !install_replay_hook()) goto failed;
     if (!og_record_prepare() || !install()) goto failed;
+    if (choice==OG_50) {
+        mipu_install_ring_seed();
+        og_record_install_release();
+    }
     install_isp_mesh_hook();
     install_isp_calibration_hook();
     install_isp_aux_hooks();

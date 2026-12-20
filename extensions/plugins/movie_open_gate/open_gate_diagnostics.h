@@ -34,6 +34,10 @@ enum {
     OG_REC_ISP_VERTICAL_ROM, OG_REC_ISP_VERTICAL_BANKS,
     OG_REC_ISP_AUX_SOURCE_ROWS, OG_REC_ISP_AUX_ROWS, OG_REC_ISP_AUX_HALF_ROWS,
     OG_REC_ISP_AUX_COMMANDS,
+    OG_REC_RELEASE_INVALID,
+    OG_REC_POOL_SLOTS,
+    OG_REC_RASTER_SECONDARY_OK,
+    OG_REC_STOP_PADDING,
     OG_REC_FIELDS
 };
 static u32 og_record_trace[OG_REC_FIELDS];
@@ -71,6 +75,8 @@ static void og_trace_sample(u32 point,u32 value)
     store(&og_trace_count,count+1u);
 }
 
+
+static void og_isp_ring_collect(struct z72_diagnostic_log *log);
 
 static void og_trace_collect(struct z72_diagnostic_log *log)
 {
@@ -112,9 +118,14 @@ static void og_trace_collect(struct z72_diagnostic_log *log)
         [OG_REC_ISP_AUX_ROWS]="record_isp_aux_sflt_rows",
         [OG_REC_ISP_AUX_HALF_ROWS]="record_isp_aux_sflt_half_rows",
         [OG_REC_ISP_AUX_COMMANDS]="record_isp_aux_sflt_commands",
+        [OG_REC_RELEASE_INVALID]="record_codec_release_invalid",
+        [OG_REC_POOL_SLOTS]="record_native_pool_slots",
+        [OG_REC_RASTER_SECONDARY_OK]="record_raster_secondary_recovered",
+        [OG_REC_STOP_PADDING]="record_inputs_stop_padding",
     };
     for (u32 i=0;i<OG_REC_FIELDS;++i)
         z72_diagnostics_u32(log,recording[i],load(&og_record_trace[i]));
+    og_isp_ring_collect(log);
     const u32 preferred=load(&og_preference);
     z72_diagnostics_u32(log,"selected_fps",og_rates[preferred].label);
     z72_diagnostics_u32(log,"active_fps",og_selected_stage(load(&state)) ? og_active_rate()->label : 0u);

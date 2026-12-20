@@ -87,6 +87,7 @@ static void install_isp_calibration_hook(void)
 }
 
 #include "open_gate_mipu.h"
+#include "open_gate_isp_ring.h"
 
 /* 0x102be6b0 uses this ROM row while constructing the ISP's spatial
  * parameters. Keep its origin and node counts and extend the vertical span. */
@@ -162,6 +163,8 @@ static void isp_init_input(u32 engine,u32 config,u32 callback)
                         }
                         mipu_prepare(config,capture);
                         native_pool_prepare(work);
+                        if (load(&mipu_active) && mipu_capture==capture && load(&native_pool_ready))
+                            callback=og_isp_ring_callback(callback);
                     }
                 }
             }

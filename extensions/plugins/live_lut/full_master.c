@@ -4,12 +4,14 @@
 #include "full_copy.h"
 #include "card_read.h"
 #include "../flexible_color/flexible.h"
+#include "features.h"
 #include "isp_peer.h"
 #include "extension_settings.h"
 #include "host_version.h"
 #include "full_pixels.h"
 #include "direct64.h"
 #include "slave_peer.h"
+#include "shutter_input.h"
 #include "subject_af.h"
 #include "full_domain0.h"
 #include "full_unpack.h"
@@ -20,6 +22,77 @@ static struct lut_peer *remote;
 static u32 *table,*remote_table;
 static u32 candidate_bytes;
 static u32 enabled,worker_mask,loaded,requested,changing,selected;
+static u32 single_required,release_hook_ready,blocked_full_press;
+enum { RELEASE_SINGLE=0, RELEASE_CONTINUOUS=1, RELEASE_TIMER=4, TIMER_SHOT_COUNT=0x111c };
+enum { SAVED_TIMER_COUNT, SAVED_BURST, SAVED_RELEASE_WORDS };
+static u32 saved_release[SAVED_RELEASE_WORDS],release_retry_after;
+
+/* R3 stored only the timer count. Zero in the second word means there is
+ * no burst to restore; 1 through 3 encode the three stock speeds. */
+static int valid_saved_release(const u32 *words,u32 count)
+{
+    if (count!=1 && count!=SAVED_RELEASE_WORDS) return 0;
+    u32 timer=words[SAVED_TIMER_COUNT];
+    return (timer==0 || (timer>=2 && timer<=9)) && (count==1 || words[SAVED_BURST]<=3);
+}
+
+static struct extension_settings_file release_settings=
+    Z72_EXTENSION_SETTINGS("LUTTIMER",0x31544c52u,0);
+
+void full_load_release(void)
+{
+    extension_settings_load_record(&release_settings,saved_release,SAVED_RELEASE_WORDS,valid_saved_release);
+}
+
+/* The stock release and c2 menus and the SDK setter share this entry. */
+static const struct z72_inline_site release_write_site={
+    .site=0x103e37dcu,.original=0x41f0e92du,.continuation=0x46052700u,.island=0x100ffd80u
+};
+
+__attribute__((naked,noinline)) static u32 native_release_write(u32 property,u32 value)
+{
+    __asm__ volatile("push.w {r4-r8,lr}\n ldr.w pc,1f\n .p2align 2\n1: .word 0x103e37e1");
+}
+
+static int full_requires_single(void)
+{
+    return __atomic_load_n(&single_required,__ATOMIC_ACQUIRE) && cloud_photo_mode();
+}
+
+static u32 release_write(u32 property,u32 value)
+{
+    if (!value || (property!=Z72_PHOTO_RELEASE_MODE && property!=Z72_PHOTO_SELF_TIMER &&
+                   property!=TIMER_SHOT_COUNT) || !full_requires_single())
+        return native_release_write(property,value);
+    if (property==TIMER_SHOT_COUNT) return z72_photo_property(TIMER_SHOT_COUNT)==1;
+    if (property==Z72_PHOTO_RELEASE_MODE && value!=RELEASE_TIMER) value=RELEASE_SINGLE;
+    else if (z72_photo_property(TIMER_SHOT_COUNT)!=1) return 0;
+    return native_release_write(property,value);
+}
+
+static int full_single_release(void)
+{
+    u32 mode=z72_photo_property(Z72_PHOTO_RELEASE_MODE);
+    return (mode==RELEASE_SINGLE || mode==RELEASE_TIMER) &&
+           ((mode==RELEASE_SINGLE && !z72_photo_property(Z72_PHOTO_SELF_TIMER)) ||
+            z72_photo_property(TIMER_SHOT_COUNT)==1);
+}
+
+int full_guard_shutter(u32 callback)
+{
+    enum { FULL_UP=0x1022aa25u, FULL_DOWN=0x1022aa5du };
+    /* Pair a blocked press with its release, even if the user exits the LUT. */
+    if (callback==FULL_UP) {
+        int blocked=blocked_full_press;
+        blocked_full_press=0;
+        return blocked;
+    }
+    if (callback==FULL_DOWN && (blocked_full_press || (full_requires_single() && !full_single_release()))) {
+        blocked_full_press=1;
+        return 1;
+    }
+    return 0;
+}
 
 static struct z72_subject_af_task workers[2];
 static _Alignas(64) unsigned char tiles[2][2*FULL_ROWS*FULL_WIDTH];
@@ -459,11 +532,92 @@ int full_available(const char *filename)
 void full_enable(u32 slot)
 {
     selected=slot;
-    u32 active=slot && slot==loaded && !changing;
+    int want=slot && slot==loaded;
+    __atomic_store_n(&single_required,want,__ATOMIC_RELEASE);
+    u32 active=want && !changing && cloud_photo_mode() && full_single_release();
     if(!remote || active==enabled) return;
     remote->control.enabled=active;
     z72_slave_peer_clean(&remote->control,sizeof(remote->control));
     __atomic_store_n(&enabled,active,__ATOMIC_RELEASE);
+}
+
+static int save_release_backup(u32 timer,u32 burst)
+{
+    u32 now=FN(0x1062e59du,u32,void)();
+    if (release_retry_after && (int)(now-release_retry_after)<0) return 0;
+    const u32 words[SAVED_RELEASE_WORDS]={timer,burst};
+    if (!extension_settings_save_record(&release_settings,words,SAVED_RELEASE_WORDS,valid_saved_release)) {
+        release_retry_after=now+1000u;
+        return 0;
+    }
+    release_retry_after=0;
+    saved_release[SAVED_TIMER_COUNT]=timer;
+    saved_release[SAVED_BURST]=burst;
+    return 1;
+}
+
+/* Save both values before changing either native property. */
+static int limit_release(u32 count)
+{
+    u32 mode=z72_photo_property(Z72_PHOTO_RELEASE_MODE);
+    u32 burst=saved_release[SAVED_BURST];
+    if (!burst && mode==RELEASE_CONTINUOUS && !z72_photo_property(Z72_PHOTO_SELF_TIMER)) {
+        u32 speed=z72_photo_property(Z72_PHOTO_CONTINUOUS_MODE);
+        if (speed>2) return 0;
+        burst=speed+1;
+    }
+    u32 timer=saved_release[SAVED_TIMER_COUNT];
+    if (!timer && count>1 && count<=9) timer=count;
+    if ((timer!=saved_release[SAVED_TIMER_COUNT] || burst!=saved_release[SAVED_BURST]) &&
+        !save_release_backup(timer,burst)) return 0;
+    if (!full_requires_single() || z72_photo_powering_off()) return 0;
+    if (mode!=RELEASE_SINGLE && mode!=RELEASE_TIMER &&
+        !z72_photo_set_property(Z72_PHOTO_RELEASE_MODE,RELEASE_SINGLE)) return 0;
+    if (count>1 && count<=9) native_release_write(TIMER_SHOT_COUNT,1);
+    return 1;
+}
+
+static int restore_release_property(u32 property,u32 value)
+{
+    return z72_photo_property(property)==value || z72_photo_set_property(property,value);
+}
+
+static void restore_release(u32 count)
+{
+    if (full_requires_single() || __atomic_load_n(&enabled,__ATOMIC_ACQUIRE)) return;
+    if (remote) {
+        z72_slave_peer_invalidate(&remote->busy,4);
+        if (remote->busy!=LUT_IDLE) return;
+    }
+    u32 timer=saved_release[SAVED_TIMER_COUNT];
+    if (timer && (!count || count>9 || (count==1 && !z72_photo_set_property(TIMER_SHOT_COUNT,timer)))) return;
+    u32 burst=saved_release[SAVED_BURST];
+    /* Follow the stock release menu order, including a timer chosen within L. */
+    if (burst && (!restore_release_property(Z72_PHOTO_SELF_TIMER,0) ||
+                  !restore_release_property(Z72_PHOTO_RELEASE_MODE,RELEASE_CONTINUOUS) ||
+                  !restore_release_property(Z72_PHOTO_CONTINUOUS_MODE,burst-1))) return;
+    save_release_backup(0,0);
+}
+
+/* GUI task, outside the color mutex and native publisher. */
+void full_update_release(void)
+{
+    int want=full_requires_single();
+    if ((!want && !saved_release[SAVED_TIMER_COUNT] && !saved_release[SAVED_BURST]) || z72_photo_powering_off()) return;
+    u32 count=z72_photo_property(TIMER_SHOT_COUNT);
+    if (!want || count!=1 || !full_single_release()) {
+        u32 (*pressed)(u32)=FN(0x1022cfa7u,u32,u32);
+        if (!z72_photo_capture_idle() || z72_photo_capture_owned(0) || pressed(0x58) || pressed(0x59)) return;
+        if (!want) {
+            restore_release(count);
+            return;
+        }
+        if (!limit_release(count)) return;
+    }
+    if (__atomic_load_n(&enabled,__ATOMIC_ACQUIRE)) return;
+    FN(0x103d5919u,void,u32 *)(cloud_style_mutex);
+    if (full_requires_single()) full_enable(selected);
+    FN(0x103d58fbu,void,u32 *)(cloud_style_mutex);
 }
 
 int full_grading(void)
@@ -512,8 +666,16 @@ static int consumers_idle(void)
 int full_prepare(const char *filename,u32 hash,u32 slot)
 {
     u32 empty=0;
-    if(!remote || !__atomic_compare_exchange_n(&requested,&empty,slot,0,
+    if(!remote || z72_photo_capture_owned(0) || !__atomic_compare_exchange_n(&requested,&empty,slot,0,
                                                __ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE)) return 0;
+    if(!release_hook_ready) {
+        if(!z72_shutter_input_ready() || !z72_shutter_input_install() ||
+           z72_inline_entry_install(&release_write_site,(u32)release_write)!=Z72_INLINE_READY) {
+            __atomic_store_n(&requested,0,__ATOMIC_RELEASE);
+            return 0;
+        }
+        release_hook_ready=1;
+    }
     if(loaded==slot && remote->control.bytes!=RAW_BYTES) return 1;
     if(reserve_table()) {
         FN(0x103d5919u,void,u32 *)(cloud_style_mutex);

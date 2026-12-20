@@ -23,7 +23,7 @@ static u32 confirmed[LIMIT],revision;
 static u32 media_generation[2],capture_generation[LIMIT];
 struct burst_file_identity { u32 time,size,high; };
 static struct burst_file_identity capture_files[LIMIT][2];
-static void capture_identity(u32 index,u32 type);
+static int capture_identity(u32 index,u32 type);
 
 static void shutter(u32 event)
 {
@@ -45,9 +45,12 @@ static u32 record(u32 id,u32 batch)
     u32 key=id&~31u;
     u32 n=LOAD(used);
     for (u32 j=0;j<8 && j<n && n<=LIMIT;++j)
-        if (LOAD(notices[n-j-1].key)==key && LOAD(confirmed[n-j-1])!=BURST_REMOVED) return n-j;
+        if (n-j-1>=restored && LOAD(notices[n-j-1].key)==key &&
+            LOAD(capture_generation[n-j-1])==LOAD(media_generation[dcim_id_card(id)]) &&
+            LOAD(confirmed[n-j-1])!=BURST_REMOVED) return n-j;
     u32 i=__atomic_fetch_add(&used,1,__ATOMIC_RELAXED);
     if (i>=LIMIT) return 0;
+    STORE(capture_generation[i],LOAD(media_generation[dcim_id_card(id)]));
     notices[i].press=batch;
     STORE(notices[i].key,key);
     return i+1;
@@ -78,18 +81,15 @@ static u32 image_before(u32 event,u32 arg)
     u32 id=*(const u32 *)arg;
     u32 token=record(id,LOAD(press));
     if (!token) return 0;
-    u32 i=token-1;
-    if (!LOAD(capture_files[i][0].time) && !LOAD(capture_files[i][1].time))
-        STORE(capture_generation[i],LOAD(media_generation[dcim_id_card(id)]));
     return (token<<1)|(id&1u);
 }
 
 static void image_after(u32 token)
 {
     u32 i=(token>>1)-1;
-    capture_identity(i,token&1u);
+    int saved=capture_identity(i,token&1u);
     u32 empty=0;
-    if (__atomic_compare_exchange_n(&confirmed[i],&empty,BURST_CONFIRMED,0,__ATOMIC_RELEASE,__ATOMIC_RELAXED))
+    if (__atomic_compare_exchange_n(&confirmed[i],&empty,BURST_CONFIRMED,0,__ATOMIC_RELEASE,__ATOMIC_RELAXED) || saved)
         __atomic_add_fetch(&revision,1,__ATOMIC_RELEASE);
 }
 

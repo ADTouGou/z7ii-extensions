@@ -4,46 +4,54 @@
 #define DEL_CALL(a,r,...) ((r (*)(__VA_ARGS__))(a))
 enum {
     DELETE_PAGE=0xb2bc4ae8u, DELETE_HEADER=0xb1856e34u, DELETE_EVENTS=42,
-    DELETE_REQUEST=0x5a373244u, DELETE_PROTECTED=0x0bu
+    DELETE_REQUEST=0x5a373244u, DELETE_PROTECTED=0x0bu,
+    CATALOG_OK=0x043a0080u, CATALOG_MISSING=0x043a0084u, CATALOG_VIRTUAL=0x043a0088u
 };
 
-static u32 delete_hook,delete_send_hook,media_hooks;
+static u32 delete_hook,delete_send_hook,delete_query_hook,delete_check_hook,media_hooks;
 static struct z72_menu_dynamic_text delete_text={.rows=1,.units=40};
 static struct {
     u32 header[6],widgets[7][8],events[DELETE_EVENTS][4],map,callbacks[5];
-    u32 image,group,card,kept,count,next,submitted,running,wrote;
+    u32 image,group,card,generation,kept,count,next,submitted,running,wrote;
     unsigned short members[LIMIT];
 } deletion;
 
 static int file_identity(u32 id,struct burst_file_identity *identity,int *protected)
 {
-    const unsigned char *image=DEL_CALL(0x10567c09u,const unsigned char *,u32)(id);
-    if (!image) return 0;
-    int exact=DEL_CALL(0x10566dddu,u32,const void *)(image)==id;
-    if (exact) {
-        const unsigned short *date=(const unsigned short *)(image+0x32);
-        const u32 *size=(const u32 *)(image+0x38);
-        *identity=(struct burst_file_identity){date[0]|((u32)date[1]<<16),size[0],size[1]};
-        if (protected) *protected=DEL_CALL(0x10567e19u,u32,const void *)(image)!=0;
-    }
-    DEL_CALL(0x1056788bu,void,const void *)(image);
-    return exact;
+    struct {
+        u32 id,name;
+        unsigned char capacity,attributes;
+        unsigned short date[3];
+        u32 size,high,tail[10];
+    } entry={0};
+    u32 physical=0;
+    /* The object lookup also returns synthetic records with the requested
+     * ID for an absent JPEG/NEF partner. Read the catalogue's physical flag. */
+    u32 status=DEL_CALL(0x105072efu,u32,u32,void *,u32 *)(id,&entry,&physical);
+    if (status==CATALOG_MISSING || (status==CATALOG_VIRTUAL && !physical)) return 0;
+    if (status!=CATALOG_OK) return -1;
+    if (!physical) return 0;
+    if (entry.id!=id) return -1;
+    *identity=(struct burst_file_identity){entry.date[0]|((u32)entry.date[1]<<16),entry.size,entry.high};
+    if (protected) *protected=entry.attributes&1u;
+    return 1;
 }
 
-static void capture_identity(u32 index,u32 type)
+static int capture_identity(u32 index,u32 type)
 {
     struct burst_file_identity *saved=&capture_files[index][type],current;
-    if (LOAD(delete_hook)!=Z72_INLINE_READY || index<restored || LOAD(saved->time)) return;
+    if (LOAD(delete_hook)!=Z72_INLINE_READY || index<restored || LOAD(saved->time)) return 0;
     u32 id=LOAD(notices[index].key)|type,card=dcim_id_card(id);
     u32 generation=LOAD(capture_generation[index]);
     /* The notification contains the capture clock. Both identity reads
      * must use the closed file's catalogue timestamp and size. */
     if (generation!=LOAD(media_generation[card]) ||
-        !file_identity(id,&current,0) || !current.time || !(current.size|current.high) ||
-        generation!=LOAD(media_generation[card])) return;
+        file_identity(id,&current,0)!=1 || !current.time || !(current.size|current.high) ||
+        generation!=LOAD(media_generation[card])) return 0;
     saved->size=current.size;
     saved->high=current.high;
     STORE(saved->time,current.time);
+    return 1;
 }
 
 /* Return the exact JPEG/NEF files that belong to this recorded exposure.
@@ -51,17 +59,21 @@ static void capture_identity(u32 index,u32 type)
  * this entry. Older BURST.IDX records have no captured identity. */
 static int inspect_member(u32 index,u32 *mask)
 {
-    if (index<restored || LOAD(confirmed[index])!=BURST_CONFIRMED) return -1;
     u32 key=LOAD(notices[index].key),files=0;
-    u32 card=dcim_id_card(key),generation=LOAD(capture_generation[index]);
+    u32 card=dcim_id_card(key),generation=deletion.generation;
     if (generation!=LOAD(media_generation[card])) return -1;
+    if (index>=restored && generation!=LOAD(capture_generation[index])) return -1;
+    int confirmed_member=LOAD(confirmed[index])==BURST_CONFIRMED;
     int locked=0;
     for (u32 type=0;type<2;++type) {
         struct burst_file_identity current,*saved=&capture_files[index][type];
         int protected;
-        if (!file_identity(key|type,&current,&protected)) continue;
+        int present=file_identity(key|type,&current,&protected);
+        if (present<0) return -1;
+        if (!present) continue;
         u32 stamp=LOAD(saved->time);
-        if (!stamp || current.time!=stamp || current.size!=saved->size || current.high!=saved->high) return -1;
+        if (!confirmed_member || !stamp || current.time!=stamp ||
+            current.size!=saved->size || current.high!=saved->high) return -1;
         files|=1u<<type;
         locked|=protected;
     }
@@ -73,6 +85,13 @@ static int inspect_member(u32 index,u32 *mask)
 static u32 mounted_card(u32 id)
 {
     return DEL_CALL(0x106d3649u,u32,u32)(dcim_id_card(id));
+}
+
+static int delete_card_current(void)
+{
+    u32 id=LOAD(deletion.image);
+    return id && deletion.card==mounted_card(id) &&
+        deletion.generation==LOAD(media_generation[dcim_id_card(id)]);
 }
 
 static void replace_card_catalog(u32 instance,u32 card_handle)
@@ -124,15 +143,14 @@ static void delete_selected(const u32 *message)
 static u32 delete_count(void)
 {
     if (deletion.running)
-        return LOAD(deletion.submitted) && LOAD(deletion.image) &&
-            deletion.card==mounted_card(deletion.image) ? deletion.count : 0;
+        return LOAD(deletion.submitted) && delete_card_current() ? deletion.count : 0;
     return DEL_CALL(z72_playback_translate(0x1066cb29u),u32,void)();
 }
 
 static u32 delete_next(void)
 {
     if (!deletion.running) return DEL_CALL(z72_playback_translate(0x1066cb39u),u32,void)();
-    while (LOAD(deletion.submitted) && deletion.next<deletion.count && deletion.card==mounted_card(deletion.image)) {
+    while (LOAD(deletion.submitted) && deletion.next<deletion.count && delete_card_current()) {
         u32 i=deletion.members[deletion.next++],mask;
         if (!inspect_member(i,&mask) && mask)
             return LOAD(notices[i].key)|((mask&1u)==0);
@@ -146,7 +164,7 @@ static u32 delete_member(u32 id,u32 mode)
     if (!deletion.running) return remove(id,mode);
     if (!LOAD(deletion.submitted) || !deletion.next || deletion.next>deletion.count) return DELETE_PROTECTED;
     u32 i=deletion.members[deletion.next-1],mask,key=LOAD(notices[i].key);
-    if (deletion.card!=mounted_card(deletion.image) || (id&~31u)!=key ||
+    if (!delete_card_current() || (id&~31u)!=key ||
         photo_group(key)!=deletion.group || photos[slot(key)].notice!=i ||
         inspect_member(i,&mask) || !mask) return DELETE_PROTECTED;
 
@@ -154,8 +172,7 @@ static u32 delete_member(u32 id,u32 mode)
      * under the vendor lock. Mode 1 can unlink the related file as well. */
     for (u32 type=0;type<2;++type) {
         if (!(mask&(1u<<type))) continue;
-        if (deletion.card!=mounted_card(deletion.image) ||
-            LOAD(capture_generation[i])!=LOAD(media_generation[dcim_id_card(key)])) return DELETE_PROTECTED;
+        if (!delete_card_current()) return DELETE_PROTECTED;
         u32 result=remove(key|type,0);
         if (result) return result;
         deletion.wrote=1;
@@ -190,9 +207,8 @@ static u32 send_group_delete(u32 op,u32 size,const u32 *request,u32 *bytes,u32 *
 
 static u32 confirm_delete(u32 a,u32 b,u32 c,u32 d)
 {
-    u32 id=LOAD(deletion.image);
     if (DEL_CALL(0x1063c2b3u,u32,void)()!=DELETE_PAGE ||
-        !id || !deletion.count || deletion.card!=mounted_card(id))
+        !deletion.count || !delete_card_current())
         return DEL_CALL(0x10723aebu,u32,u32,u32,u32,u32)(a,b,c,d);
 
     deletion.wrote=0;
@@ -240,21 +256,24 @@ static u32 delete_label(int verified)
     return label_id;
 }
 
-static u32 open_delete(u32 scene,u32 page)
+static int prepare_delete_popup(int protected_only)
 {
-    u32 (*open)(u32,u32)=(void *)0x1063ab75u;
     const unsigned short *grid=DEL_CALL(0x1063c2b3u,const unsigned short *,void)();
     volatile u32 *popup=(volatile u32 *)DELETE_PAGE;
     u32 layout=*(volatile unsigned char *)0xb208f562u;
-    if (scene!=3 || (page!=0x43 && page!=0x44) || !grid || grid[0]!=3 ||
-        grid[1]<0x10 || grid[1]>0x12 || (layout!=0 && layout!=2) || !LOAD(grouping) || !player_active() ||
-        !delete_text.storage || popup[10]!=DELETE_HEADER || popup[4]!=0x10971d14u)
-        return open(scene,page);
+    if (!grid || grid[0]!=3 || grid[1]<0x10 || grid[1]>0x13 ||
+        (layout!=0 && layout!=2) || !LOAD(grouping)) return 0;
+    if (!delete_text.storage || popup[10]!=DELETE_HEADER || popup[4]!=0x10971d14u) return 0;
 
-    u32 image=DEL_CALL(0x1063c7d5u,u32,u32)(0x3b10),g=photo_group(image);
-    if (!g || !burst_visible(image) || LOAD(groups[g].count)<2) return open(scene,page);
+    /* The grid and property 3B10 can describe different photos. Use the
+     * same highlighted tile as the thumbnail renderer. */
+    const u32 *tile=DEL_CALL(0x1070f3b5u,const u32 *,void)();
+    u32 image=tile ? *tile : 0,g=photo_group(image);
+    if (!g || !burst_visible(image) || LOAD(groups[g].count)<2) return 0;
+    if (protected_only && !(((const unsigned char *)tile)[8]&1u)) return 0;
     deletion.group=g;
     deletion.card=mounted_card(image);
+    deletion.generation=LOAD(media_generation[dcim_id_card(image)]);
     deletion.count=deletion.kept=0;
     u32 n=LOAD(used);
     int verified=deletion.card!=0;
@@ -266,7 +285,8 @@ static u32 open_delete(u32 scene,u32 page)
         else if (locked) ++deletion.kept;
         else if (mask) deletion.members[deletion.count++]=(unsigned short)i;
     }
-    if (!verified || deletion.card!=mounted_card(image)) {
+    if (!verified || deletion.card!=mounted_card(image) ||
+        deletion.generation!=LOAD(media_generation[dcim_id_card(image)])) {
         verified=0;
         deletion.count=0;
     }
@@ -274,7 +294,41 @@ static u32 open_delete(u32 scene,u32 page)
     STORE(deletion.image,image);
     popup[4]=(u32)deletion.callbacks;
     popup[10]=(u32)deletion.header;
-    return open(scene,0x43);
+    return 1;
+}
+
+static int delete_popup_prepared(void)
+{
+    const volatile u32 *popup=(const volatile u32 *)DELETE_PAGE;
+    return LOAD(deletion.image) && popup[10]==(u32)deletion.header;
+}
+
+/* The trash-key handler asks this helper first. A protected tile would
+ * show its warning and return from the handler before either popup hook. */
+static u32 check_delete(void)
+{
+    if (LOAD(delete_hook)==Z72_INLINE_READY && prepare_delete_popup(1)) return 0;
+    return DEL_CALL(0x106186c5u,u32,void)();
+}
+
+/* This call feeds the stock choice between the confirmation and the
+ * protected-image popup. Stage the group confirmation before that choice. */
+static u32 query_delete(u32 image,u32 mode,u32 *reply)
+{
+    if (!mode && LOAD(delete_hook)==Z72_INLINE_READY &&
+        (delete_popup_prepared() || prepare_delete_popup(0))) {
+        reply[0]=reply[1]=0;
+        return image;
+    }
+    return DEL_CALL(0x1065603fu,u32,u32,u32,u32 *)(image,mode,reply);
+}
+
+static u32 open_delete(u32 scene,u32 page)
+{
+    u32 (*open)(u32,u32)=(void *)0x1063ab75u;
+    if (scene==3 && (page==0x43 || page==0x44) &&
+        (delete_popup_prepared() || prepare_delete_popup(0))) page=0x43;
+    return open(scene,page);
 }
 
 static int prepare_group_delete(void)
@@ -311,6 +365,12 @@ static void install_group_delete(void)
     static const struct z72_inline_site site={
         .site=0x107243d0u,.original=0xfbd0f716u,.continuation=0xf6f42001u,.island=0x100ffe48u
     };
+    static const struct z72_inline_site check={
+        .site=0x10724328u,.original=0xf9ccf6f4u,.continuation=0xf642bbd0u,.island=0x100ffda8u
+    };
+    static const struct z72_inline_site query={
+        .site=0x107243a8u,.original=0xfe49f731u,.continuation=0x60e09800u,.island=0x100ffdb0u
+    };
     static const struct z72_inline_site send={
         .site=0x107244a0u,.original=0xfcbaf731u,.continuation=0xd0412800u,.island=0x100ffdb8u
     };
@@ -324,6 +384,12 @@ static void install_group_delete(void)
     if (delete_send_hook==Z72_INLINE_BUSY)
         delete_send_hook=z72_inline_call_install(&send,(u32)send_group_delete);
     if (delete_send_hook!=Z72_INLINE_READY) return;
+    if (LOAD(delete_query_hook)==Z72_INLINE_BUSY)
+        STORE(delete_query_hook,z72_inline_call_install(&query,(u32)query_delete));
+    if (LOAD(delete_query_hook)==Z72_INLINE_BUSY) return;
+    if (LOAD(delete_check_hook)==Z72_INLINE_BUSY)
+        STORE(delete_check_hook,z72_inline_call_install(&check,(u32)check_delete));
+    if (LOAD(delete_check_hook)==Z72_INLINE_BUSY) return;
     STORE(delete_hook,z72_inline_call_install(&site,(u32)open_delete));
 }
 

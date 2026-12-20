@@ -4,7 +4,7 @@
 
 如需使用 `.cube`，请查看[照片 3D LUT 和 L 槽](3d-lut.md)。B 槽继续从 `CUSTOMPC/` 读取 NP3。
 
-在照片 i 菜单的「设定优化校准」中，可直接选用模块加载卡上的兼容 NP3。B 插槽从 B‑1 开始编号，与机内 C 插槽独立，最多显示 99 份预设。模块从加载卡根目录的 `CUSTOMPC` 读取预设，目录缺失时会自动创建。支持使用英文文件名和预设名称的 0310 灵活色彩配方，以及无自定义曲线的 0310 创意优化校准 Red 文件。Red 沿用相机的原厂处理路径。
+在照片 i 菜单的「设定优化校准」中，可直接选用模块加载卡上的兼容 NP3。B 插槽从 B‑1 开始编号，与机内 C 插槽独立，最多显示 99 份预设。模块从加载卡根目录的 `CUSTOMPC` 读取预设，目录缺失时会自动创建。支持使用 ASCII 文件名和预设名称的 0310 灵活色彩配方、无自定义曲线的 0310 创意优化校准 Red 文件，以及从 v0.39.3 起机身兼容的 0300 NP3。0300 和 Red 由相机原厂路径处理。
 
 用方向键、触摸或波轮浏览时可直接预览。确认后，照片 i 菜单显示当前 B 编号，选择保存在模块加载卡上的 `EXTENSIONS/COLORDEV.CFG`。开机优先读取并核对上次的 NP3，在取景条件就绪时提前恢复。保存的预设找不到时会重新扫描目录。
 
@@ -36,13 +36,13 @@ ARM 模拟验证了启动直读、提前恢复和补发表的重试条件。六�
 
 [v0.36.0 校准库](#v0360)新增 G200，共 113 条记录。此前批次的实拍对照见 [v0.30.0 批量校准](#np3-batch-v0300)。
 
-每条记录在通用 RGB 曲线和配对色度表上叠加该预设的修正，应用于取景和机内 JPEG。校准文件缺失、校验失败或没有对应记录时，相机采用该预设的常规渲染。Kodachrome 继续使用原厂 Red。更新校准只需替换 `Z72NPCAL.BIN` 并重新开机。
+每条记录在 0310 灵活色彩配方的通用 RGB 曲线和配对色度表上叠加修正，应用于取景和机内 JPEG。校准文件缺失、校验失败或没有对应记录时，相机采用该预设的常规渲染。Kodachrome 继续使用原厂 Red。更新校准只需替换 `Z72NPCAL.BIN` 并重新开机。
 
 `tools/np3_calibrate.py fit` 使用本地 NX Studio、NP3 研究工具和 Z 7II 模型样本，将同次曝光的 JPEG 与显影结果拟合为 JSON 和校准文件。`tools/np3_calibrate.py pack calibration.json Z72NPCAL.BIN` 可将调整后的 JSON 重新打包。JSON 中按原始文件内容记录校准，`rgb` 为三通道各九个 RGB 修正节点，`cpxs` 为六行各四个循环色度修正节点。
 
 ## 算法差异
 
-表中的 NX Studio 指对同次曝光 NEF 应用完整灵活色彩配方的桌面显影路径。[尼康 NX Studio 灵活色彩说明](https://nikonimglib.com/nxstdo/onlinehelp/en/the_picture_controls_flexible_color_23.html)
+下表比较 0310 灵活色彩配方的机内渲染与 NX Studio 对同次曝光 NEF 的显影结果。[尼康 NX Studio 灵活色彩说明](https://nikonimglib.com/nxstdo/onlinehelp/en/the_picture_controls_flexible_color_23.html)
 
 | 环节       | 风味灵活颜色（Z 7II 扩展）                                                                                                                   | NX Studio 灵活色彩                                                                       |
 | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
@@ -57,7 +57,7 @@ ARM 模拟验证了启动直读、提前恢复和补发表的重试条件。六�
 
 For Cube files, see [Photo 3D LUTs and L slots](3d-lut.md#english). B slots continue to read NP3 files from `CUSTOMPC/`.
 
-Photo **i → Set Picture Control** displays compatible presets from the module’s card as B slots, numbered independently of the camera’s C slots. The module supports up to 99 presets. Use ASCII filenames and preset names under `CUSTOMPC` at the root of the card that loads the module. The module creates the folder if it is missing. It accepts Flexible Color NP3 version 0310 and version 0310 Creative Picture Control Red files with no custom curve. Red uses the camera’s native processing.
+Photo **i → Set Picture Control** displays compatible presets from the module’s card as B slots, numbered independently of the camera’s C slots. The module supports up to 99 presets. Use ASCII filenames and preset names under `CUSTOMPC` at the root of the card that loads the module. The module creates the folder if it is missing. It accepts Flexible Color NP3 version 0310 and version 0310 Creative Picture Control Red files with no custom curve. Since v0.39.3, it also accepts version 0300 NP3 files that the camera supports. Version 0300 presets and Red use the camera’s native processing.
 
 Browse with the multi selector, touch screen, or command dial to preview presets. The module saves your choice in `EXTENSIONS/COLORDEV.CFG` on the card that loaded it. On startup it checks the last selected NP3 and restores it once live view is ready. If it cannot find the saved preset, it rescans the directory.
 
@@ -85,11 +85,13 @@ Put `Z72NPCAL.BIN` beside `Z72APP.BIN` at the root of the card that loads the mo
 
 The [v0.36.0 calibration file](#v0360) adds G200 for a total of 113 records. See [v0.30.0 batch calibration](#np3-batch-v0300) for the earlier comparisons.
 
-Each record adjusts the preset's standard RGB and paired chroma tables for live view and camera JPEGs. The module uses the standard rendering if the calibration file is missing or fails validation or if the preset has no matching record. Kodachrome uses the camera's native Red processing. To update the calibration, replace `Z72NPCAL.BIN` and power-cycle the camera.
+Each record adjusts a version 0310 Flexible Color preset's standard RGB and paired chroma tables for live view and camera JPEGs. The module uses the standard rendering if the calibration file is missing or fails validation or if the preset has no matching record. Kodachrome uses the camera's native Red processing. To update the calibration, replace `Z72NPCAL.BIN` and power-cycle the camera.
 
 Use `tools/np3_calibrate.py fit` with a local NX Studio installation, the NP3 research tools, and Z 7II model fixtures to generate a JSON report and calibration file from matched captures. Use `tools/np3_calibrate.py pack calibration.json Z72NPCAL.BIN` to rebuild the calibration file from an edited report.
 
 ### Algorithm differences
+
+The table compares how the camera and NX Studio render version 0310 Flexible Color presets from the same exposure.
 
 | Stage              | Z 7II Flexible Color extension                                                                                                                                                                | NX Studio Flexible Color                                                                                                        |
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
@@ -101,6 +103,12 @@ Use `tools/np3_calibrate.py fit` with a local NX Studio installation, the NP3 re
 | Output             | Uses a shared algorithm for compatible presets. The effect appears in preview and camera JPEGs. The original NEF sensor data is retained.                                                     | Reapplies and permits editing the full preset when developing the NEF.                                                          |
 
 ## 版本更新 / Version history
+
+### v0.39.3
+
+机身兼容的 0300 NP3 可以直接放在加载卡的 `CUSTOMPC` 中，从 B 槽选用。相机沿用原厂参数和自定义曲线，机内 C 槽保持独立。0310 灵活色彩新增对非全范围输入曲线的支持，保留原采样位置和端点。已在 Z 7II 实机确认 0300 的 `KODAK TRI-X 400` 和 `FUJI PROVIA 100F` 均可显示、选用、取景和直出，`filmic_fabio.NP3` 和原有 C 槽也通过回归。
+
+Copy camera-compatible version 0300 NP3 files to `CUSTOMPC` on the module card and select them from B slots. The camera applies the original Picture Control parameters and custom curves while leaving its C slots independent. Version 0310 Flexible Color presets now support custom curves with limited input ranges, preserving their sample positions and endpoints. On-camera tests on a Z 7II verified selection, live view, and camera JPEGs for `KODAK TRI-X 400` and `FUJI PROVIA 100F`, as well as continued operation of `filmic_fabio.NP3` and the existing C slots.
 
 ### v0.39.2
 

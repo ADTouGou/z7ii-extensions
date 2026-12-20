@@ -36,6 +36,8 @@ struct cloud_profile {
     struct z72_style_fixed style;
     u32 file_bytes, file_hash, lut_slot;
     enum z72_style_chroma_mode chroma;
+    u32 native_index;
+    const unsigned char *native_curve;
 };
 
 struct cloud_catalog_storage {
@@ -58,6 +60,7 @@ extern __attribute__((visibility("hidden"))) struct cloud_style_storage *cloud_s
 extern __attribute__((visibility("hidden"))) u32 cloud_style_mutex[2];
 extern __attribute__((visibility("hidden"))) u32 cloud_profile_count,cloud_catalog_pending;
 extern __attribute__((visibility("hidden"))) u32 cloud_confirmed,cloud_restore_pending,cloud_restore_last_attempt;
+extern __attribute__((visibility("hidden"))) u32 cloud_legacy_curves_ready;
 
 void *cloud_allocate_storage(void);
 void cloud_discard_storage(void *owner);

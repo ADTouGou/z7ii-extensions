@@ -1281,6 +1281,7 @@ static void lut_preview_load(void)
 {
     /* A missing setting defaults to ON. Preserve an explicitly saved OFF. */
     cloud_set_lut_preview(extension_settings_select(&lut_preview_config)!=0);
+    full_load_release();
 }
 
 static u32 lut_preview_status(void) { return cloud_lut_preview_enabled() ? 0xd2u : 0xd1u; }
@@ -1319,9 +1320,10 @@ static const struct setup_switch_menu *lut_preview_prepare(u32 label,u32 *cell,u
     return &lut_preview_choice;
 }
 
+static const struct z72_menu_font lut_font;
 static const struct z72_feature_setup lut_preview_menu={
     .group=Z72_PHOTO_GROUP,.labels={u"3D LUT live preview",u"3D LUT 取景预览",u"3D LUT 取景預覽"},
-    .open=lut_preview_open,.value=lut_preview_status,.prepare=lut_preview_prepare
+    .open=lut_preview_open,.value=lut_preview_status,.prepare=lut_preview_prepare,.menu_font=&lut_font
 };
 
 static u32 lut_label;
@@ -1361,14 +1363,15 @@ static const struct z72_menu_glyph lut_glyphs[]={
     {0x8f09,537,0x109b629du}, /* 載 */
     {0x8f7d,468,0x10a2830cu}, /* 载 */
 };
-static const unsigned short lut_font_labels[]={1,2};
+/* The preview toggle is feature label 0, followed by the three notices. */
+static const unsigned short lut_font_labels[]={2,3};
 static const struct z72_menu_font lut_font={
     lut_glyphs,sizeof(lut_glyphs)/sizeof(*lut_glyphs),
     lut_font_labels,sizeof(lut_font_labels)/sizeof(*lut_font_labels)
 };
 extern struct z72_menu_dynamic_text cloud_shooting_labels;
 static const struct z72_menu_resources lut_resources={
-    .labels=3,.label=lut_text,.bind=bind_lut_text,.menu_font=&lut_font,.dynamic=&cloud_shooting_labels
+    .labels=3,.label=lut_text,.bind=bind_lut_text,.dynamic=&cloud_shooting_labels
 };
 
 /* Same non-modal display service as screenshots. Only the GUI task may
@@ -1386,6 +1389,7 @@ static void cloud_after_live(void)
             __atomic_store_n(&cloud_picture_hud_ready,1,__ATOMIC_RELEASE);
     }
     cloud_restore_selection();
+    full_update_release();
     cloud_picture_hud_refresh();
     if(!lut_label || z72_photo_powering_off()) return;
     static u32 last_error;
@@ -1434,6 +1438,7 @@ __attribute__((visibility("hidden"))) const struct z72_feature z72_flexible_colo
     .load_settings=lut_preview_load,
     .resources=&lut_resources,
     .photo_i=&photo_i,
+    .consume_shutter=full_guard_shutter,
     .diagnostics=&diagnostics,
     .update_live=cloud_before_live_update,
     .after_live=cloud_after_live,

@@ -31,7 +31,9 @@
 
 ![四宫格中的连拍删除确认框显示删除 5 张、保留 1 张](images/burst-playback/delete-unprotected.png)
 
-批量删除适用于本次开机后拍摄且可核对文件身份的分组。重启恢复的分组可继续浏览，并可逐张删除。同一卡、同一目录下同号的 RAW 和 JPEG 按一张照片处理，其中任一文件受保护时保留整对。
+从 v0.39.3 起，封面受保护时也会打开组删确认框，并保留受保护的首张。新版拍摄并保存了文件校验记录的连拍组，重启后仍可批量删除未保护的照片。v0.39.2 及更早版本保存的旧组可继续浏览，用全屏单张删除或机身「播放菜单 → 删除 → 所选图像」删除这些照片。
+
+同一卡、同一目录下同号的 RAW 和 JPEG 按一张照片处理，其中任一文件受保护时保留整对。
 
 ## 重启后保留分组
 
@@ -67,7 +69,9 @@ Starting with v0.39.2, protect the shots you want to keep in full-frame playback
 
 The confirmation for this six-shot burst shows five photos to delete and one protected photo to keep. [Camera screenshot](images/burst-playback/delete-unprotected.png)
 
-Batch deletion applies to bursts shot during the current power cycle whose files the camera can verify. Bursts restored after restart remain available for browsing and single-photo deletion. A RAW and JPEG pair with the same number in the same folder on the same card counts as one photo. Protecting either file keeps both.
+Starting with v0.39.3, a burst with a protected cover opens the group confirmation and keeps the protected first shot. New bursts with saved file verification records support batch deletion after a restart. Groups saved by v0.39.2 or earlier remain browsable. To remove photos from those groups, use single-photo deletion in full-frame playback or select the photos under **Playback Menu → Delete → Selected**.
+
+A RAW and JPEG pair with the same number in the same folder on the same card counts as one photo. Protecting either file keeps both.
 
 ### Keep groups across restarts
 
@@ -77,6 +81,11 @@ Batch deletion applies to bursts shot during the current power cycle whose files
 - The index holds up to 2,048 recent photo records, including single shots. Older records expire, and a burst cut by the limit is omitted. Matching uses the card slot, folder and file number. Deleting photos, swapping cards or reusing numbers can affect covers and counts.
 
 ## 版本更新 / Version history
+
+### v0.39.3
+
+- 修复首张受保护时无法打开组删确认框的问题。纯 JPEG 或纯 RAW 连拍可正确核对实际文件，新拍分组保存校验记录后，重启仍可批量删除未保护的照片。
+- Fixed batch deletion being blocked when the burst cover is protected. File verification handles JPEG-only and RAW-only bursts, and new bursts with saved verification records can still be batch-deleted after a restart.
 
 ### v0.39.2
 

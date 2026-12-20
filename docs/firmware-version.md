@@ -60,6 +60,10 @@ Starting with v0.33.0, the slow-shutter section also reports settings load and s
 
 `[flexible_color]` 记录配方数量、已选 B 槽编号，以及选择器和 f2 拨盘的接入状态。The `[flexible_color]` section reports the preset count, selected B slot, and selector and f2 dial hook status. [风味灵活颜色 / Flexible Color](flexible-color.md)
 
+`[shoulder_countdown]` 的 `state` 记录肩屏长曝光倒计时是否成功启用。`active` 表示曝光回调已安装。 [肩屏长曝光倒计时](shoulder-countdown.md)
+
+The `state` field in `[shoulder_countdown]` reports whether the exposure countdown initialized. `active` means the exposure callbacks are installed. [Control-panel exposure countdown](shoulder-countdown.md#english)
+
 ## 版本更新 / Version history
 
 ### v0.39.0

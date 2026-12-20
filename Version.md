@@ -8,13 +8,13 @@
 
 建议更新到 `1.70-r5`宿主, `1.70-r5`增加了对另外一颗 e6 的控制. [快速开始](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md)
 
-当前 v0.39.2 主模块支持 `1.70-r4` 和 `1.70-r5` 宿主。要使用照片 3D LUT，或让鸟类、飞机、车辆 AF 和增强人脸识别使用副 E6，需使用 `1.70-r5`，并在同一卡根目录放置配对的 `Z72APP.BIN` 和 `Z72SLV.BIN`。 [快速开始](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md)
+当前 v0.39.3 主模块支持 `1.70-r4` 和 `1.70-r5` 宿主。要使用照片 3D LUT，或让鸟类、飞机、车辆 AF 和增强人脸识别使用副 E6，需使用 `1.70-r5`，并在同一卡根目录放置配对的 `Z72APP.BIN` 和 `Z72SLV.BIN`。 [快速开始](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md)
 
 USB 外接识别请下载 ZBridge。 [下载与连接说明](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/usb-external-af.md)
 
 We recommend updating to host firmware `1.70-r5`, which adds support for controlling the second EXPEED 6 processor. [Quick Start](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md#english)
 
-The v0.39.2 main module supports host firmware `1.70-r4` and `1.70-r5`. To use photo 3D LUTs or enable the second EXPEED 6 for Bird, Aircraft, Vehicle AF, or Enhanced face detection, use `1.70-r5` and place matching `Z72APP.BIN` and `Z72SLV.BIN` files in the root of the same card. [Quick Start](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md#english)
+The v0.39.3 main module supports host firmware `1.70-r4` and `1.70-r5`. To use photo 3D LUTs or enable the second EXPEED 6 for Bird, Aircraft, Vehicle AF, or Enhanced face detection, use `1.70-r5` and place matching `Z72APP.BIN` and `Z72SLV.BIN` files in the root of the same card. [Quick Start](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md#english)
 
 For USB external recognition, install ZBridge. [Download and setup](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/usb-external-af.md#english)
 
@@ -22,18 +22,31 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 
 <!-- 将新版本放在宿主固件要求下方、已有版本上方，使用 `## vX.Y.Z` 或 `## vX.Y.Z-preview.N` 作为标题。 -->
 
+## v0.39.3
+
+- 风味灵活颜色 B 槽支持机身兼容的 0300 NP3，保留原厂参数和自定义曲线，独立于机内 C 槽。0310 灵活色彩新增非全范围输入曲线支持。两种格式均已通过 Z 7II 实机验证。 [风味灵活颜色](docs/flexible-color.md#v0393)
+- Flexible Color B slots support camera-compatible version 0300 NP3 presets with their original Picture Control parameters and custom curves. B slots remain independent of the camera’s C slots. Version 0310 Flexible Color presets now support curves with limited input ranges. Both formats were verified on a Z 7II. [Flexible Color](docs/flexible-color.md#v0393)
+- 照片 3D LUT 启用时限制为单张，自拍每次拍一张。退出 L 槽后恢复原来的连拍档位和 c2 自拍张数。已通过 Z 7 II 实机验证。 [照片 3D LUT](docs/3d-lut.md#v0393)
+- Photo 3D LUTs limit shooting to one frame per press, including in self-timer mode. Leaving the L slot restores the previous continuous release setting and c2 self-timer shot count. Verified on a Z 7 II. [Photo 3D LUTs](docs/3d-lut.md#v0393)
+- 新增肩屏长曝光倒计时。Z 7II 使用 `1.70-r5` 宿主时，1″–30″ 的普通定时曝光会在肩屏显示剩余秒数。15″ 和 30″ 已通过独立测试模块实机验证。 [肩屏长曝光倒计时](docs/shoulder-countdown.md)
+- Added a control-panel countdown for standard timed exposures from 1″ to 30″ on the Z 7II with host firmware `1.70-r5`. The 15″ and 30″ settings were verified on camera with the standalone test module. [Control-panel exposure countdown](docs/shoulder-countdown.md#english)
+- 修复连拍组首张受保护时无法批量删除的问题。组删会跳过受保护的照片，纯 JPEG 或纯 RAW 连拍可正确核对文件。新版拍摄并保存校验记录的组，重启后也可批量删除未保护的照片。 [连拍分组回放](docs/burst-playback.md#v0393)
+- Fixed batch deletion when the burst cover is protected. Protected photos are kept, and file verification handles JPEG-only and RAW-only bursts. New bursts with saved verification records can still be batch-deleted after a restart. [Burst playback](docs/burst-playback.md#v0393)
+- 修复 Open Gate MOV 机内回放。可直接播放 25p、29.97p 和 50p 影片及其 PCM 音轨。29.97p 和 50p 的画面与声音已通过 Z 7 II 实机验证。 [Open Gate 机内回放](docs/movie-open-gate.md#v0393)
+- Fixed in-camera playback of Open Gate MOV files at 25p, 29.97p, and 50p with PCM audio. Video and audio playback at 29.97p and 50p were verified on a Z 7 II. [Open Gate playback](docs/movie-open-gate.md#v0393)
+- 修复 Open Gate 50p 录制取景和成片的固定竖向错位。 [Open Gate 50p 录制](docs/movie-open-gate.md#50p-录制)
+- Corrected stationary vertical seams during Open Gate 50p recording. Secondary Raster fallback was verified on a Z 7 II.  [Open Gate 50p recording](docs/movie-open-gate.md#recording-at-50p)
+
 ## v0.39.2
 
 - 实体 MENU 的「照片拍摄菜单 → 设定优化校准」可选择风味灵活色彩 B 槽和 3D LUT L 槽。父菜单右侧显示已确认的槽号，再次打开时自动定位。已通过 Z 7II 实机验证。 [风味灵活色彩](docs/flexible-color.md#v0392) · [照片 3D LUT 与实机截图](docs/3d-lut.md#v0392)
 - The Photo Shooting Menu’s **Set Picture Control** adds Flexible Color B slots and 3D LUT L slots. The parent menu shows the confirmed slot number, and reopening the list highlights that slot. Verified on a Z 7II. [Flexible Color](docs/flexible-color.md#v0392) · [Photo 3D LUTs and camera screenshot](docs/3d-lut.md#v0392)
 - 预拍摄新增 RAW 类型。预拍帧和全按后的续拍帧均只保存为 `.NEF`。已通过 Z 7II 实机验证。 [预拍摄](docs/jpeg-pre-capture.md#v0392)
 - Added RAW-only pre-capture. Buffered frames and the burst after a full press are saved as `.NEF` files only. Verified on a Z 7II. [Pre-capture](docs/jpeg-pre-capture.md#v0392)
-
 - 连拍分组回放支持批量删除组内未保护的照片。选中四宫格或九宫格的分组封面后，按垃圾桶键查看待删和保留张数，再按一次确认。已通过 Z 7 II 实机验证。 [连拍分组回放与实机截图](docs/burst-playback.md#删除组内未保护的照片)
 - Burst playback can now delete the unprotected photos in a burst. Select its cover in the four- or nine-image grid, press delete to see the counts, and press delete again to confirm. Verified on a Z 7 II. [Burst playback and camera screenshot](docs/burst-playback.md#delete-unprotected-photos-in-a-burst)
 - 减少连拍分组回放中按 **W** 返回缩略图及滚动列表时的重复计数。 [连拍分组回放](docs/burst-playback.md#v0392)
 - Reduced repeated burst counts when pressing **W** to return to the thumbnail grid or scrolling through it. [Burst playback](docs/burst-playback.md#v0392)
-
 - Open Gate 新增 30p（29.97 fps）和 50p。画面尺寸／帧频菜单将三档连续排列，取景使用 **1372P** 帧率图标。高画质录像支持「提升视频码率」。 [Open Gate](docs/movie-open-gate.md) · [提升视频码率](docs/movie-bitrate.md)
 - Open Gate adds 30p (29.97 fps) and 50p. All three rates are grouped in the frame-rate menu and use **1372P** live-view icons. High-quality recording supports the bitrate boost.  [Open Gate](docs/movie-open-gate.md#english) · [Increase video bitrate](docs/movie-bitrate.md#english)
 
@@ -41,10 +54,8 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 
 - 修正风味灵活色彩 B 槽和照片 3D LUT L 槽的取景标识，显示实际槽号。照片拍摄菜单新增「3D LUT 取景预览」，默认开启，关闭预览后拍摄的 JPEG 仍应用所选 LUT。 [风味灵活色彩](docs/flexible-color.md) · [照片 3D LUT](docs/3d-lut.md#v0391)
 - Photo live view shows the active Flexible Color B slot or 3D LUT L slot. The Photo Shooting Menu adds **3D LUT live preview**, enabled by default. Captured JPEGs still use the selected LUT with preview off. [Flexible Color](docs/flexible-color.md#english) · [Photo 3D LUT](docs/3d-lut.md#english)
-
 - 修复竖拍 i 菜单左右跨行。行末按右进入下一行首项，行首按左进入上一行末项。已在 Z 7II 实机验证。 [后屏竖拍界面](docs/portrait-ui.md#v0391)
 - Fixed left/right navigation across rows in the portrait i menu. Right at the end of a row moves to the first item of the next row. Left at the start of a row moves to the last item of the previous row. Verified on a Z 7II. [Portrait display](docs/portrait-ui.md#v0391)
-
 - 修复眼感应器切到取景器再切回后屏时，i 菜单变回横屏的问题。已在 Z 7II 实机确认切回后仍为竖屏，左右键可跨行。 [后屏竖拍界面](docs/portrait-ui.md#v0391)
 - Fixed the portrait i menu reverting to landscape after the eye sensor switched to the viewfinder and back to the rear monitor. Verified on a Z 7II that the portrait layout and left/right navigation across rows are preserved. [Portrait display](docs/portrait-ui.md#v0391)
 
@@ -52,19 +63,14 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 
 - 原厂「蜂鸣音选项」新增「AF-C 仅响一次」，默认开启。半按快门或按住 AF-ON 时，仅首次合焦播放提示音。已通过 Z 7 II 实机验证。 [使用说明与菜单截图](docs/afc-focus-feedback.md#af-c-仅响一次--af-c-beep-once)
 - Added **AF-C beep once** to **Beep options**, enabled by default. Only the first focus confirmation beeps while half-pressing the shutter button or holding AF-ON. Verified on a Z 7 II. [Guide and on-camera screenshot](docs/afc-focus-feedback.md#english)
-
 - [手动对焦距离](docs/focus-distance.md)跟随原厂距离条显示米数或 `∞`。开启自动旋转信息显示后，后屏竖拍时距离条和读数一起转正。照片 MF、AF-S、AF-C 转环、两侧竖拍和横竖切换均已通过 Z 7II 实机验证。
 - [Manual focus distance](docs/focus-distance.md#english) shows meters or `∞` above the stock focus scale. With Auto rotate info display enabled, the scale and readout rotate together on the rear monitor. Photo MF, AF-S, and AF-C ring updates, both portrait orientations, and switching between portrait and landscape were verified on a Z 7II.
-
 - [照片 3D LUT](docs/3d-lut.md) 的 Y3D4 载入使用域 0 优先的双缓冲与主侧成组解包。同卡同表的菜单载入实测由 2.948 秒缩短至 2.719 秒。
 - [Photo 3D LUTs](docs/3d-lut.md#english) now load Y3D4 with double buffering, preferred domain 0 transfers, and batched unpacking on the main processor. The same LUT loaded from the same card through the menu in 2.719 s, down from 2.948 s.
-
 - [导出日志](docs/firmware-version.md#导出日志--export-log) 新增双 E6 原厂异常记录。相机无响应时，可在重新开机后导出已保存的记录。副 E6 需使用 1.70-r5 和本版配对模块。
 - [Export log](docs/firmware-version.md#导出日志--export-log) now includes saved crash reports from both EXPEED 6 processors. If the camera freezes, export after restarting. Reports from the second processor require host 1.70-r5 and both module files from this release.
-
 - 照片拍摄菜单新增[主体识别 AF 防遮挡](docs/subject-af-shield.md)，默认关闭。在 `1.70-r5` 上开启后，AF-S 和 AF-C 可核对主体内的测距点。改进[宽区域鸟类 AF-C](docs/bird-af.md) 在半按、AF-ON 和拍摄期间的鸟头复核，减少退回大框的情况。
 - Added [Subject AF occlusion guard](docs/subject-af-shield.md#english) to the Photo Shooting Menu, off by default. When enabled on host `1.70-r5`, AF-S and AF-C compare phase samples within the subject. [Wide-area bird AF-C](docs/bird-af.md#english) now checks the head during half-press, AF-ON and capture to reduce fallback to the full area box.
-
 - [照片 3D LUT](docs/3d-lut.md) 的 L 槽改用中性基底，共用取景与 JPEG 的 sRGB 灰阶标定。双 EXPEED 6 四核并行，实测四张全尺寸 JPEG 平均套色约 0.965 秒。修复连续切换大配方后仍使用上一配方的问题。
 - [Windows 转换器](releases/cube-to-lut.exe) 固定使用原配方 100% 强度，新增 Y3D3 无损压缩。超出两种压缩格式的容量时，自动生成 48 MiB 的 Y3D4 未压缩表。请同时更新主、副模块，建议用新版转换器重新导出并成对替换文件。
 - [Photo 3D LUTs](docs/3d-lut.md#english) now use a neutral L-slot base and shared sRGB gray calibration for live view and JPEGs. Four cores across two EXPEED 6 processors averaged 0.965 s for LUT processing on four full-size JPEGs. Fixed large LUT switches reverting to the previous recipe.
@@ -80,7 +86,6 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 
 - 新增[照片 3D LUT](docs/3d-lut.md)。在「设定优化校准」中选择 L01–L16，以「标准」为基础预览，双 EXPEED 6 在 JPEG 编码前执行完整 256³ 查表。套色期间后屏显示「正在应用 3D LUT...」，完成后自动消失。用 [Windows 转换器](releases/cube-to-lut.exe) 将 `.cube` 转成同名 `.LUT` 和 `.Y3D`，一起放入模块卡根目录的 `LUT/`。
 - Added [photo 3D LUTs](docs/3d-lut.md#english). Choose L01–L16 in Set Picture Control for a Standard-based preview and a full 256³ lookup on both EXPEED 6 processors before JPEG encoding. The camera displays “Applying 3D LUT...” during processing and clears the message automatically. Use the [Windows converter](releases/cube-to-lut.exe) to create matching `.LUT` and `.Y3D` files from a Cube and place both in `LUT/` on the module card.
-
 - 新增[连拍分组回放](docs/burst-playback.md)。缩略图用首张和张数代表整组。全屏时，副选择器左右切组、上下查看组内照片。分组索引保存在加载模块的卡上，重启后自动恢复。
 - Added [burst playback](docs/burst-playback.md#english). Each burst appears as one thumbnail with a shot count. In full frame, tilt the sub-selector left or right to change groups and up or down to browse shots within a group. The camera restores groups from the module card after a restart.
 - 照片 f2 自定义控制新增上、下、左、右和 OK。每颗键可单独分配「按下」或「按住转拨盘」的功能，自定义在照片取景中生效。实机截图展示了完整的按键总览和所选按键的机身位置。 [照片 f2 按钮自定义及实机截图](docs/f2-custom-controls.md#v0380)

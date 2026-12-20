@@ -6,6 +6,8 @@ v0.38.0 首次支持照片 3D LUT。v0.39.0 起，在照片 i 菜单「设定优
 
 从 v0.39.2 起，也可按实体 MENU，在「照片拍摄菜单 → 设定优化校准」选择 L 槽。父菜单右侧显示已确认的槽号，再次进入会定位到该槽。照片 i 菜单与此处共用选择。[实机界面](#v0392)
 
+从 v0.39.3 起，选择 L 槽会把连拍切到单张 S。自拍沿用原来的倒计时，每次只拍一张。切回原厂优化校准或 B 槽后，相机会在拍摄空闲时恢复原来的低速连拍、高速连拍或高速连拍（延长）档位，以及 c2 自拍张数。待恢复的值保存在加载卡配置目录的 `LUTTIMER.CFG`，重启后仍可恢复。
+
 **从 v0.38.0 升级时**，请同时替换主、副模块。已有 Y3D2 文件对仍可读取。新基底会改变成片效果，建议用原始 Cube 重新导出，更新取景预览。转换器不会覆盖原文件，请先导出到空目录，再成对替换。
 
 ## v0.38.0 与 v0.39.0 对比
@@ -123,11 +125,13 @@ v0.39.1 起，取景顶部显示当前的 L 槽编号。「照片拍摄菜单 �
 
 ## English
 
-On host `1.70-r5`, install matching v0.39.0 main and secondary modules on the same card. [Quick Start](quick-start.md#english). Existing Y3D2 pairs still load. The new neutral base changes the rendering. Re-export the original Cube to a fresh folder for the updated preview and replace both files together.
+With host `1.70-r5`, install matching main and secondary modules from the same release on the same card. [Quick Start](quick-start.md#english). Existing Y3D2 pairs still load. The new neutral base changes the rendering. Re-export the original Cube to a fresh folder for the updated preview and replace both files together.
 
 1. Open the [Windows x64 converter](../releases/cube-to-lut.exe) and select an SDR 3D Cube of size 2–65 suitable for sRGB photos. Use 1–19 ASCII letters, digits, spaces, hyphens or underscores for the name.
 2. Click **生成 .LUT + .Y3D**. Conversion uses 100% strength. Copy the pair to `LUT/` at the root of the module card and power-cycle the camera.
 3. Choose L01–L16 under **Photo i → Set Picture Control**. Starting with v0.39.2, you can also use **MENU → Photo Shooting Menu → Set Picture Control**. The parent menu shows the active L-slot number, and reopening the list highlights that slot. Slots follow filename order. Compressed tables warm up in the background. Wait for the Y3D4 loading message to clear and live view to return before shooting. Select Nikon Standard to turn the LUT off. [View the Y3D4 loading screenshot](images/3d-lut/loading-y3d4.png).
+
+Starting with v0.39.3, selecting an L slot switches continuous release to single frame (S). The self-timer keeps its delay and takes one shot per press. After you select a Nikon Picture Control or a B slot, the camera restores the previous continuous release setting (low, high, or high extended) and c2 self-timer shot count when shooting is idle. The module card stores pending settings in `LUTTIMER.CFG` for recovery after a restart.
 
 All three formats use the `.Y3D` extension and preserve every quantized lookup entry. The converter tries Y3D2 (5.125 MiB), then Y3D3 (up to 8.625 MiB), then uncompressed Y3D4 (48 MiB). Y3D4 loads in 64 chunks of 768 KiB. Double buffering overlaps card reads, transfers that prefer domain 0, and unpacking. Each EXPEED 6 verifies the data and expands three-byte entries into a 64 MiB aligned table. The main processor unpacks four entries at a time. The menu may pause during loading. Leave the camera on and the card in place.
 
@@ -203,6 +207,11 @@ We thank the [Wonder Lantern Z30](https://github.com/WonderLantern/wonder-lanter
 - [Dual-channel DMA](../extensions/plugins/live_lut/jpeg_dma.h) moves luma and chroma while the JPEG task grades independent rows. Main E6 workers can process embedded previews early. The aligned direct lookup processes four pixels at a time in Thumb-2.
 
 ## 版本更新 / Version history
+
+### v0.39.3
+
+- 照片 3D LUT 启用时限制为单张，自拍每次拍一张。退出 L 槽后恢复原来的连拍档位和 c2 自拍张数。已通过 Z 7 II 实机验证。
+- Photo 3D LUTs limit shooting to one frame per press, including in self-timer mode. Leaving the L slot restores the previous continuous release setting and c2 self-timer shot count. Verified on a Z 7 II.
 
 ### v0.39.2
 
