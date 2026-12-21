@@ -1,6 +1,6 @@
 # RAW 视频录制 / RAW video recording
 
-简体中文 | [English](#english)
+简体中文 | [English](#english) · [录制与导出 / Recording and export](#录制与导出--recording-and-export)
 
 在视频拍摄菜单的「视频文件类型」下一项打开「RAW 视频录制」。可单录 ZRV，也可同时保存普通视频。文件写入存储卡的原厂视频目录，双录文件使用相同的文件名。选择分段时，首段为 `.ZRV`，续段为 `.Z00`、`.Z01` 等。
 
@@ -15,7 +15,19 @@ RAW 视频默认关闭。默认写 CFexpress／XQD，同时录制普通视频，
 
 RAW 菜单选项保存在加载卡的 `EXTENSIONS/RAWDEV.CFG`，首次使用采用默认值。在 1080/100p、120p 等不支持 RAW 的规格下，RAW 保持未就绪，机身沿用原厂录像流程。切换到这些规格时，模块解除 RAW 待机和中断钩子。 若支持档位的实际录制源未通过校验，可在 RAW 目标卡根目录查看 `Z72FPnnn.LOG`。
 
-[下载 Windows 转换器](../releases/ZRV-CinemaDNG.exe)。将 `.ZRV` 首段拖入转换器会自动合并续段。双录时，「MOV 黑帧同步」默认开启。转换器按机内记录的帧对应表对齐，片头缺少 RAW 的区间补黑，RAW 超时帧按所选方式补齐。可分别导出超时帧和同步帧报表。
+## 录制与导出 / Recording and export
+
+```mermaid
+flowchart TD
+    record["机内 RAW 录制<br/>RAW recording"] --> zrv[".ZRV + .Z00, .Z01, …<br/>分段时有续段 / Extra files when split"]
+    record -->|双录 / Record both| video["同名 MOV 或 MP4<br/>Matching MOV or MP4"]
+    zrv -->|打开首段 / Open first segment| convert["ZRV-CinemaDNG"]
+    video -.->|可选同步 / Optional sync| convert
+    convert --> dng["CinemaDNG 序列 / CinemaDNG sequence"]
+    convert -->|含 PCM / PCM present| wav["同名 WAV / Matching WAV"]
+```
+
+导出整段录像时，将续段与首段放在同一目录，再把 `.ZRV` 首段拖入转换器。找到并校验同期同名 MOV 或 MP4 后，默认开启「同步到 MOV」，按机内记录的帧对应表对齐。片头缺少 RAW 的区间补黑，RAW 超时帧按所选方式补齐。可分别导出超时帧和同步帧报表。[下载 Windows 转换器](../releases/ZRV-CinemaDNG.exe)
 
 ## English
 
@@ -25,7 +37,7 @@ FX UHD records 3826 × 2158 RAW12 at 23.976, 25, or 29.97p. FX 1080p records 207
 
 With the microphone enabled, ZRV can record 48 kHz stereo PCM in both recording modes, with the camera's **Movie file type** set to either MOV or MP4. If the ZRV contains PCM samples, the converter saves a matching WAV alongside the DNG sequence.
 
-Open the first segment in the [Windows converter](../releases/ZRV-CinemaDNG.exe) to combine all segments. Paired recordings can use the camera's frame map to align CinemaDNG to the MOV. The converter fills the leading gap with black and applies the selected replacement to timed-out RAW frames. ZRV can store the starting camera orientation.
+Keep the segments in the same folder and open the `.ZRV` first segment in the converter to combine them. When the matching MOV or MP4 passes validation, sync is enabled by default. The converter uses the camera's frame map, fills the leading gap with black, and applies the selected replacement to timed-out RAW frames. ZRV can store the starting camera orientation. [Recording and export flowchart](#录制与导出--recording-and-export) · [Windows converter](../releases/ZRV-CinemaDNG.exe)
 
 从 v0.35.0 起，RAW 内录开关和子菜单选项可随 U1、U2 和 U3 保存和恢复。切档时如仍在录制或关档，新设置会在录制管线空闲后生效。 [U 档扩展设置](user-settings.md)
 

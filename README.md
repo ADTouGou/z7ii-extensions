@@ -6,7 +6,7 @@
 
 简体中文 · [English](README.en.md)
 
-[图文安装指南](docs/quick-start.md) · [下载发布包](https://github.com/JKWTCN/z7ii-extensions/releases/latest) · [功能索引](#功能索引) · [常见问题](#常见问题) · [版本记录](Version.md) · [构建](#构建)
+[图文安装指南](docs/quick-start.md) · [下载发布包](https://github.com/JKWTCN/z7ii-extensions/releases/latest) · [功能索引](#功能索引) · [常见问题](#常见问题) · [反馈问题](#反馈问题) · [版本记录](Version.md) · [构建](#构建)
 
 </div>
 
@@ -22,9 +22,11 @@ Z7II Extensions 是基于尼康原厂 **C 1.70** 的开源扩展项目。相机�
 
 | 当前状态 | 下一步 |
 | --- | --- |
-| 首次安装，或宿主早于 `1.70-r4` | 按 [图文指南](docs/quick-start.md#刷入宿主固件) 准备原厂 C 1.70 升级包，用 [Windows 生成器](releases/build-master.exe) 生成并安装 `1.70-r5` 宿主，再复制模块。 |
-| 已安装 `1.70-r4` | 可直接更新主模块。若要使用副 EXPEED 6 参与主体识别，需先升级到 `1.70-r5`。 |
-| 已安装 `1.70-r5` | 直接更新卡上文件。使用双 EXPEED 6 时，请同时替换同一发布包中的主、副模块。 |
+| 首次安装，或宿主早于 `1.70-r4` | 按 [图文指南](docs/quick-start.md#刷入宿主固件) 从原厂 C 1.70 升级包生成并安装 `1.70-r5` 宿主，再复制模块。 |
+| 已安装 `1.70-r4` | 可直接更新主模块。使用下方需要 `1.70-r5` 的功能前，请先升级宿主。 |
+| 已安装 `1.70-r5` | 直接更新卡上文件。使用副模块时，请同时替换主、副模块。 |
+
+照片 3D LUT，以及让鸟类、飞机、车辆 AF 和增强人脸识别使用副 EXPEED 6，都需要 `1.70-r5`。请将同一发布包的 `Z72APP.BIN` 和 `Z72SLV.BIN` 放在同一张卡的根目录。[双 EXPEED 6 实机验证](docs/bird-af.md#双-e6-验证--dual-expeed-6-verification)
 
 [下载模块 ZIP（Releases）](https://github.com/JKWTCN/z7ii-extensions/releases/latest) · [逐个查看发布文件](releases/latest/) · [模块版本](releases/latest/VERSION) · [模块 SHA-256](releases/latest/SHA256SUMS) · [工具 SHA-256](releases/SHA256SUMS)
 
@@ -37,7 +39,7 @@ Z7II Extensions 是基于尼康原厂 **C 1.70** 的开源扩展项目。相机�
 | 文件 | 用途 |
 | --- | --- |
 | [Z72APP.BIN](releases/latest/Z72APP.BIN) | 必需的主模块。无需副模块或配套资源时可单独复制。 |
-| [Z72SLV.BIN](releases/latest/Z72SLV.BIN) | 照片 3D LUT 必需。搭配 r5 宿主，[副 EXPEED 6](docs/bird-af.md#双-e6-验证--dual-expeed-6-verification) 可参与鸟类、飞机、车辆和增强人脸识别。 |
+| [Z72SLV.BIN](releases/latest/Z72SLV.BIN) | `1.70-r5` 的副 EXPEED 6 模块，需搭配主模块。 |
 | [Z72NPCAL.BIN](releases/latest/Z72NPCAL.BIN) | [风味灵活颜色](docs/flexible-color.md) 校准文件。兼容的 NP3 预设放在同卡的 `CUSTOMPC/`。 |
 | `SHUTTER1.WAV` 至 `SHUTTER5.WAV` | 五个 [自定义快门声](docs/shutter-sound.md) 示例，可按需复制。 |
 
@@ -108,7 +110,7 @@ Z7II Extensions 是基于尼康原厂 **C 1.70** 的开源扩展项目。相机�
 | [视频慢门](docs/movie-slow-shutter.md) | 视频 M 档在 FX 1080p 和 4K 下扩展快门速度，最长 1 秒 |
 | [解除录像时长限制](docs/movie-recording-limit.md) | 普通视频突破 29:59，已验证 1080/60p 连续录制 38:52 |
 | [提升视频码率](docs/movie-bitrate.md) | 视频拍摄菜单提供八个原厂高画质规格及三个 1372P 档位的码率提升 |
-| [视频自动方向](docs/video-rotation.md) | 开始录像时锁定方向，写入 MOV／MP4 视频轨元数据 |
+| [视频自动方向](docs/video-rotation.md) | 每个 MOV／MP4 文件开档时锁定方向，写入视频轨元数据 |
 
 ### 按键与菜单
 
@@ -118,7 +120,7 @@ Z7II Extensions 是基于尼康原厂 **C 1.70** 的开源扩展项目。相机�
 | [AF 区域快捷切换](docs/af-area-shortcut.md) | 原厂自定义控制中为八个按键分配照片 AF 区域，按一次切换并保持 |
 | 双击 ISO 快捷切换 | 在设定菜单开启后，350 毫秒内双击 ISO 键可切换自动和手动 ISO |
 | [U1、U2、U3 扩展设置](docs/user-settings.md) | 通过原厂菜单按档保存和重设照片与视频扩展设置 |
-| [屏幕截图](docs/screen-capture.md) | 在 f2 分配按键，单按保存菜单、实时取景或回放信息，可选 JPEG 和 BMP |
+| [屏幕截图](docs/screen-capture.md) | 在 f2 分配按键，单按保存菜单、实时取景或回放画面，可选 JPEG、BMP 或同时保存两种格式 |
 | [菜单帮助与数值显示](docs/menu-help.md) | 五项照片扩展支持机内 `?` 帮助，相关设置用原厂样式的图片显示当前值 |
 | [菜单本地化](docs/menu-localization.md) | 扩展设置支持简体中文、繁体中文和英文标签 |
 | [导出日志](docs/firmware-version.md#导出日志--export-log) | 将启动、对焦框和录像等诊断信息保存到模块加载卡 |
@@ -167,7 +169,7 @@ Z7II Extensions 是基于尼康原厂 **C 1.70** 的开源扩展项目。相机�
 
 ### 视频规格和回放有哪些限制？
 
-- **Open Gate** 使用 FX。先停止录像，关闭 RAW 视频和视频慢门，再到「画面尺寸／帧频」选择 1372P 档位。 [50p 已知问题](docs/movie-open-gate.md#50p-已知问题) · [25p MP4 机内回放](docs/movie-open-gate.md#机内回放)
+- **Open Gate** 使用 FX。先停止录像，关闭 RAW 视频和视频慢门，再到「画面尺寸／帧频」选择 1372P 档位。机内支持回放 25p、29.97p 和 50p 的 Open Gate MOV，以及 25p 的 Open Gate MP4。[50p 录制](docs/movie-open-gate.md#50p-录制) · [机内回放](docs/movie-open-gate.md#机内回放)
 - **RAW 视频** 的有效实拍帧比例受场景和持续写速影响，默认超时会复制上一帧。将首段 `.ZRV` 拖入 [Windows 转换器](releases/ZRV-CinemaDNG.exe) 可合并续段并导出 CinemaDNG。
 - **慢门与方向**。4K 慢门录像在机内可能加速播放，1080p 慢门录像可正常回放。原厂回放不会跟随方向元数据旋转，请用支持该元数据的外部播放器查看。
 - **长时间录像** 仍可能因过热停止或关机。请先阅读 [解除录像时长限制的注意事项](docs/movie-recording-limit.md)。
@@ -225,12 +227,7 @@ New-Item -ItemType Directory -Force artifacts | Out-Null
 python -B tools/build-master.py --stock-package "path/to/original/Z7_2_0170.bin" --output artifacts/Z7_2_0170.bin
 ```
 
-`tools/build.py` 提供相同的 r5 完整升级包构建入口。
-
-```powershell
-New-Item -ItemType Directory -Force artifacts | Out-Null
-python -B tools/build.py --stock-package "path/to/original/Z7_2_0170.bin" --output artifacts/Z7_2_0170.bin
-```
+也可以在上面的命令中使用 `tools/build.py`，沿用示例里的参数。
 
 两个入口都从原厂包提取主、副 E6 成员，核对输入、生成的双 E6 镜像及完整输出的 SHA-256，再重新解包核对所有成员。固定头部校验值仅绑定当前 r5 构建；宿主源码变化时会拒绝输出。输出文件必须不存在。仓库不包含原版固件或生成的升级包。
 

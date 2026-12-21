@@ -6,7 +6,7 @@
 
 English · [简体中文](README.md)
 
-[Installation guide](docs/quick-start.md#english) · [Download](https://github.com/JKWTCN/z7ii-extensions/releases/latest) · [Features](#features) · [FAQ](#faq) · [Version history](Version.md) · [Building](#building)
+[Installation guide](docs/quick-start.md#english) · [Download](https://github.com/JKWTCN/z7ii-extensions/releases/latest) · [Features](#features) · [FAQ](#faq) · [Reporting issues](#reporting-issues) · [Version history](Version.md) · [Building](#building)
 
 </div>
 
@@ -21,9 +21,11 @@ Z7II Extensions is an open-source project based on Nikon’s **C 1.70** firmware
 
 | Your current setup | What to do |
 | --- | --- |
-| First installation or host older than `1.70-r4` | Follow the [illustrated guide](docs/quick-start.md#install-the-host-firmware). Use the [Windows builder](releases/build-master.exe) with Nikon’s original C 1.70 update package to build the `1.70-r5` host. Install it, then copy the module files. |
-| Host `1.70-r4` | Update the main module directly. Upgrade to `1.70-r5` first if you want the second EXPEED 6 processor to help with subject detection. |
-| Host `1.70-r5` | Update the files on the card. If you use both processors, replace both modules together using files from the same release. |
+| First installation or host older than `1.70-r4` | Follow the [illustrated guide](docs/quick-start.md#install-the-host-firmware) to build and install the `1.70-r5` host from Nikon’s original C 1.70 update package, then copy the module files. |
+| Host `1.70-r4` | Update the main module directly. Upgrade the host first if you need any of the `1.70-r5` features below. |
+| Host `1.70-r5` | Update the files on the card. If you use the companion module, replace both modules together. |
+
+Photo 3D LUTs and second-processor support for Bird AF, Aircraft AF, Vehicle AF, and enhanced face detection require host `1.70-r5`. Copy `Z72APP.BIN` and `Z72SLV.BIN` from the same release to the root of the same card. [Dual EXPEED 6 verification](docs/bird-af.md#双-e6-验证--dual-expeed-6-verification)
 
 [Download the module ZIP](https://github.com/JKWTCN/z7ii-extensions/releases/latest) · [Browse release files](releases/latest/) · [Module version](releases/latest/VERSION) · [Module checksums](releases/latest/SHA256SUMS) · [Tool checksums](releases/SHA256SUMS)
 
@@ -36,7 +38,7 @@ Z7II Extensions is an open-source project based on Nikon’s **C 1.70** firmware
 | File | Purpose |
 | --- | --- |
 | [Z72APP.BIN](releases/latest/Z72APP.BIN) | Required main module. You can use it alone if you don’t need the companion module or extra resources. |
-| [Z72SLV.BIN](releases/latest/Z72SLV.BIN) | Required for photo 3D LUTs on host r5. The [second EXPEED 6 processor](docs/bird-af.md#双-e6-验证--dual-expeed-6-verification) can assist with bird, aircraft, vehicle, and enhanced face detection. |
+| [Z72SLV.BIN](releases/latest/Z72SLV.BIN) | Companion module for the second EXPEED 6 on host `1.70-r5`. Use it with the main module. |
 | [Z72NPCAL.BIN](releases/latest/Z72NPCAL.BIN) | Calibration file for [Flexible Color](docs/flexible-color.md#english). Place compatible NP3 presets in `CUSTOMPC/` on the same card. |
 | `SHUTTER1.WAV` through `SHUTTER5.WAV` | Five optional [shutter sound samples](docs/shutter-sound.md). |
 
@@ -166,7 +168,7 @@ Merge the images in-camera to TIF, NEFX, JPEG, or DNG. On a computer, you can al
 
 ### What are the video recording and playback limits?
 
-- **Open Gate** uses FX. Stop recording, disable RAW video and movie slow shutter, then select a 1372P rate under **Frame size/frame rate**. [Known issue at 50p](docs/movie-open-gate.md#known-issue-at-50p) · [In-camera playback for 25p MP4](docs/movie-open-gate.md#in-camera-playback)
+- **Open Gate** uses FX. Stop recording, disable RAW video and movie slow shutter, then select a 1372P rate under **Frame size/frame rate**. The camera plays Open Gate MOV files at 25p, 29.97p, and 50p, and Open Gate MP4 files at 25p. [Recording at 50p](docs/movie-open-gate.md#recording-at-50p) · [In-camera playback](docs/movie-open-gate.md#in-camera-playback)
 - **RAW video** depends on scene complexity and sustained card write speed. By default, the camera repeats the previous frame on timeout. Drag the first `.ZRV` segment into the [Windows converter](releases/ZRV-CinemaDNG.exe) to join the segments and export CinemaDNG.
 - **Slow-shutter footage** may play too fast in-camera at 4K. At 1080p it plays at the intended speed. The camera also ignores orientation metadata during playback. Use an external player that supports [video orientation](docs/video-rotation.md#english).
 - **Extended recording** can still stop if the camera overheats, and the camera may shut down. Review the [recording precautions](docs/movie-recording-limit.md) before shooting.
@@ -224,12 +226,7 @@ New-Item -ItemType Directory -Force artifacts | Out-Null
 python -B tools/build-master.py --stock-package "path/to/original/Z7_2_0170.bin" --output artifacts/Z7_2_0170.bin
 ```
 
-`tools/build.py` provides another entry point for building the same `1.70-r5` update.
-
-```powershell
-New-Item -ItemType Directory -Force artifacts | Out-Null
-python -B tools/build.py --stock-package "path/to/original/Z7_2_0170.bin" --output artifacts/Z7_2_0170.bin
-```
+You can also run `tools/build.py` with the arguments in the example above.
 
 Both scripts extract the two EXPEED 6 firmware members from the original package and verify the inputs, generated images, and complete output by SHA-256. They unpack the result again to verify every member. The fixed package header digest applies to the current `1.70-r5` build. Choose a new output filename and supply the original firmware package locally. The repository includes neither the original firmware nor a generated update package.
 

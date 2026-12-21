@@ -10,9 +10,22 @@
 
 操作前请备份数据，核对机型、固件版本及文件校验值，确保电量充足，切勿中断固件更新。如果无法理解或接受上述风险，请勿刷入或使用。使用风险由使用者自行承担；本项目不提供任何担保，详见 [MIT 许可证](../LICENSE)。
 
-本项目只需刷入一次宿主固件,之后只需要通过更换卡上模块实现功能更新.
+装好兼容的宿主固件后，日常更新只需更换卡上模块。
 
 主模块支持 `1.70-r4` 和 `1.70-r5`。要让鸟类、飞机和车辆 AF 使用副 E6，需使用 `1.70-r5`。可在「设定菜单 → 自定义固件版本」查看已安装的宿主。 [双 E6 主体 AF](bird-af.md#v0320-双-expeed-6--dual-expeed-6)
+
+```mermaid
+flowchart TD
+    host{"当前安装状态"}
+    host -->|首次安装或宿主早于 r4| flash["安装 1.70-r5 宿主"]
+    host -->|已有 r4| secondary{"是否使用 r5 专属功能？"}
+    host -->|已有 r5| copy["复制或更新卡上模块"]
+    secondary -->|是| flash
+    secondary -->|否| copy
+    flash --> copy
+```
+
+[刷入宿主固件](#刷入宿主固件) · [复制模块](#复制模块)
 
 ### 刷入宿主固件
 
@@ -47,8 +60,6 @@
 
 复制 [release](https://github.com/JKWTCN/z7ii-extensions/tree/main/releases/latest) 文件夹中内容或者 [github release ](https://github.com/JKWTCN/z7ii-extensions/releases)中最新版本的 zip 解压到卡的根目录.
 
-> 本项目的模块读取顺序是 SD 卡槽 > CFB 卡槽,如果你只有 SD 或者 CFB 卡有模块的话,会只读取 SD 或者 CFN. 如果你 SD 和 CFB 都有模块的话,会只读取 SD 卡的.
-
 ![在 GitHub Release 中下载模块 ZIP](images/quick-start/download-module-zip.png)
 
 复制好后,你的卡的根目录应该是这样子的.
@@ -63,11 +74,23 @@
 | Z72NPCAL.BIN              | 风味灵活颜色校准文件,如果不使用该功能,可不复制. |
 | SHUTTER1.WAV-SHUTTER5.WAV | 5 个自定义快门声样例                            |
 
-开机后在「设定菜单 → 自定义固件版本」查看宿主版本、模块版本和本次加载模块的卡。
+开机后在「设定菜单 → 自定义固件版本」查看宿主版本、模块版本和本次加载模块的卡。[双卡加载顺序和配置目录](#配置目录)
 
 ### 配置目录
 
-从 v0.33.2 起，模块根据加载卡的文件系统选择配置目录。请在「自定义固件版本」中确认加载卡。`BIN: SD` 表示 SD 卡，`BIN: CFB` 表示 CFexpress／XQD 卡。首次保存设置或导出日志时才会自动建目录，无需手动创建。更改主插槽不会改变保存位置。
+在「自定义固件版本」中用 `BIN: SD` 或 `BIN: CFB` 确认本次加载卡。从 v0.33.2 起，配置目录由这张卡的文件系统决定。
+
+```mermaid
+flowchart TD
+    both["两张卡都已就绪且都有 Z72APP.BIN"] --> sd["优先从 SD 加载 · BIN: SD"]
+    one["只有一张卡可加载 Z72APP.BIN"] --> loaded["从该卡加载 · BIN: SD 或 BIN: CFB"]
+    sd --> folder["配置和日志保存在本次加载卡"]
+    loaded --> folder
+    folder -->|exFAT| exfat["EXTENSIONS/"]
+    folder -->|FAT32| fat32["Z72EXT/"]
+```
+
+`BIN: CFB` 表示 CFexpress／XQD 卡。首次保存设置或导出日志时才会自动建目录。更改主插槽不会改变保存位置。
 
 | 文件系统 | 双击 ISO 设置示例 | 导出的诊断日志 |
 | --- | --- | --- |
@@ -88,9 +111,22 @@
 
 Back up your data, check the camera model, firmware version, and file checksums, and make sure the battery has enough charge. Keep the camera powered on throughout the firmware update. Proceed only if you understand and accept the risks. The project is provided without warranty. See the [MIT License](../LICENSE).
 
-Flash the host firmware once. After that, update the extensions by replacing the module on the memory card.
+Once a compatible host is installed, update the extensions by replacing the module on the memory card.
 
 The main module supports host firmware `1.70-r4` and `1.70-r5`. To use the second EXPEED 6 for Bird, Aircraft, or Vehicle AF, use `1.70-r5`. To check the installed host, open **Setup Menu → Custom firmware version**. [Dual EXPEED 6 subject AF](bird-af.md#v0320-双-expeed-6--dual-expeed-6)
+
+```mermaid
+flowchart TD
+    host{"Current setup"}
+    host -->|First installation or host older than r4| flash["Install the 1.70-r5 host"]
+    host -->|Host r4| secondary{"Need a feature that requires r5?"}
+    host -->|Host r5| copy["Copy or update the modules on the card"]
+    secondary -->|Yes| flash
+    secondary -->|No| copy
+    flash --> copy
+```
+
+[Install the host firmware](#install-the-host-firmware) · [Copy the module](#copy-the-module)
 
 ### Install the host firmware
 
@@ -142,11 +178,23 @@ After copying the files, the root of the memory card should look like this.
 | `Z72NPCAL.BIN` | Flexible Color calibration file. Optional if you do not use Flexible Color. |
 | `SHUTTER1.WAV–SHUTTER5.WAV` | Five sample custom shutter sounds. |
 
-Turn on the camera and open **Setup Menu → Custom firmware version** to check the host firmware, module version, and which card loaded the module.
+Turn on the camera and open **Setup Menu → Custom firmware version** to check the host firmware, module version, and which card loaded the module. [Card priority and settings folder](#settings-folder)
 
 ### Settings folder
 
-Starting with v0.33.2, the settings folder depends on the file system of the card that loaded `Z72APP.BIN`. Check **Custom firmware version** to identify the card. `BIN: SD` indicates the SD card and `BIN: CFB` indicates the CFexpress/XQD card. The camera creates the folder automatically the first time you save a setting or export a log. Changing the primary slot does not change where the module saves files.
+Check `BIN: SD` or `BIN: CFB` under **Custom firmware version** to identify the card that loaded the module. Starting with v0.33.2, the settings folder depends on that card's file system.
+
+```mermaid
+flowchart TD
+    both["Both cards are ready and contain Z72APP.BIN"] --> sd["SD takes priority · BIN: SD"]
+    one["Only one card has a loadable Z72APP.BIN"] --> loaded["Load from that card · BIN: SD or BIN: CFB"]
+    sd --> folder["Save settings and logs on the module card"]
+    loaded --> folder
+    folder -->|exFAT| exfat["EXTENSIONS/"]
+    folder -->|FAT32| fat32["Z72EXT/"]
+```
+
+`BIN: CFB` indicates a CFexpress/XQD card. The camera creates the folder the first time you save a setting or export a log. Changing the primary slot does not change where the module saves files.
 
 | File system | Double-press ISO settings | Exported diagnostic logs |
 | --- | --- | --- |

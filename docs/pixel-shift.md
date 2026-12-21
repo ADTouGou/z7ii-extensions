@@ -1,8 +1,20 @@
 # 像素变化拍摄 / Pixel shift shooting
 
+[中文](#中文) · [English](#english)
+
+## 合成路线 / Merge options
+
+```mermaid
+flowchart TD
+    nef["一组 4／8／16／32 张 NEF<br/>A series of 4, 8, 16 or 32 NEFs"]
+    nef --> camera["机内合成 / In-camera merge<br/>TIF · NEFX · JPEG · DNG"]
+    nef --> parsek["Parsek NEFX · Windows<br/>NEFX"]
+    nef --> nx["尼康工坊 / NX Studio<br/>NEFX"]
+```
+
 ## 中文
 
-在 Nikon Z 7II C 1.70 上，像素变化拍摄通过机身防抖机构逐张移动传感器。相机把一组 4、8、16 或 32 张 14 位未压缩 NEF 保存到 `DCIM`。可以在相机上合成，也可以直接用尼康工坊（NX Studio）合并为 NEFX。
+在 Nikon Z 7II C 1.70 上，像素变化拍摄通过机身防抖机构逐张移动传感器。相机把一组 4、8、16 或 32 张 14 位未压缩 NEF 保存到 `DCIM`。[合成路线](#合成路线--merge-options)
 
 ### 相机设置
 
@@ -55,7 +67,7 @@ Windows 上可用 Parsek NEFX 的图形界面，或通过命令行把 4、8、16
 
 ## English
 
-Pixel shift shooting on the Nikon Z 7II C 1.70 moves the sensor between exposures using in-body vibration reduction. The camera saves a series of 4, 8, 16 or 32 uncompressed 14-bit NEFs in `DCIM`. You can merge them in-camera or open the series directly in NX Studio to create a NEFX.
+Pixel shift shooting on the Nikon Z 7II C 1.70 moves the sensor between exposures using in-body vibration reduction. The camera saves a series of 4, 8, 16 or 32 uncompressed 14-bit NEFs in `DCIM`. [Merge options](#合成路线--merge-options)
 
 ### Camera setup
 
