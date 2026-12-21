@@ -14,6 +14,10 @@ The yellow box shows the detected vehicle in live view. Half-press the shutter-r
 
 To run detection on the second processor, see [dual EXPEED 6 setup and build instructions](bird-af.md#v0320-双-expeed-6--dual-expeed-6).
 
+## 训练 / Training
+
+从公开数据集训练和评估候选模型。 Train and evaluate candidates using public datasets. [训练指南 / Training guide](af-model-training.md)
+
 ## 离线评估 / Offline evaluation
 
 v0.30.0 使用 384×256 灰度输入、8 像素输出步长和 Q9 定点分数门槛 −619。每帧评估最高分候选。中心命中和框召回以有车帧为分母，要求候选通过门槛，并分别满足候选中心落在标注框内或框的 IoU ≥ 0.50。误报率以无车帧为分母。两组有车测试集绝大多数标注框长边超过 128 像素，远处小车的表现仍需更多样本。以下数字衡量单帧模型识别，实机追焦与合焦另行验收。

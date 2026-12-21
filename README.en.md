@@ -183,6 +183,10 @@ If the camera freezes, export the log as soon as you can after restarting. Keep 
 
 When opening a [GitHub issue](https://github.com/JKWTCN/z7ii-extensions/issues), include the module and host versions, which card supplied the module, the shooting mode, steps to reproduce the problem, and what you expected and observed. Review any log before sharing it publicly. See the [log field guide](docs/firmware-version.md#导出日志--export-log).
 
+## AF model training
+
+Train bird, aircraft, vehicle, or people models using public datasets and the included augmentation scripts. [AF model training](docs/af-model-training.md)
+
 ## Building
 
 ### Card modules

@@ -79,6 +79,10 @@ On 528 single-eye crops, correct single-eye results increased from 30 to 74 and 
 
 Use **Export log** below **Custom firmware version** in the Setup Menu. In v0.40.0, the `[people_af]` section identifies the model as `portrait_fpn16_full_dim_refit`. It reports dual-core participation, local fallback, timings and submitted candidates. `single_frames` counts frames where the extension supplied a single eye when no stock eye was present. Eye timings include mirror confirmation when used.
 
+## 训练 / Training
+
+使用公开数据训练独立的人头、人脸和眼点候选。 Train standalone head, face, and eye candidates using public datasets. [训练指南 / Training guide](af-model-training.md)
+
 ## 版本更新 / Version history
 
 ### v0.40.0

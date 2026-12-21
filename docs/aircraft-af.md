@@ -14,6 +14,10 @@ The yellow box shows the aircraft detected in live view. Half-press the shutter-
 
 To run detection on the second processor, see [dual EXPEED 6 setup and build instructions](bird-af.md#v0320-双-expeed-6--dual-expeed-6).
 
+## 训练 / Training
+
+从公开数据集训练和评估候选模型。 Train and evaluate candidates using public datasets. [训练指南 / Training guide](af-model-training.md)
+
 ## 离线评估 / Offline evaluation
 
 v0.30.0 使用 384×256 灰度输入、8 像素输出步长和 Q9 定点分数门槛 −495。验证集用于校准门槛，测试集用于留出评估。每帧评估最高分候选。框召回和中心命中率均以正例帧为分母，要求分数达门槛，并分别满足 IoU ≥ 0.50 或候选中心落在标注框内。误报率以无飞机帧为分母。AP50 根据候选分数排序计算。以下数字衡量单帧模型识别，实机追焦与合焦另行验收。

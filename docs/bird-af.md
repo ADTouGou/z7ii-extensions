@@ -20,6 +20,10 @@ Bird AF finds the body and head, then looks for an eye near the head. It keeps t
 
 The dedicated bird AF area is saved in `EXTENSIONS/BIRDDEV.CFG` on the module card. C1/C2 dimensions and subject choices use `EXTENSIONS/WIDEAF.CFG`. f2 mappings use `EXTENSIONS/AFAREA.CFG`.
 
+## 训练 / Training
+
+鸟身、鸟头、小鸟与鸟眼的公开数据训练流程，包含小目标缩放合成与定点回放。 Public-data training for bird bodies, heads, small birds, and eyes. [训练指南 / Training guide](af-model-training.md)
+
 ## v0.40.0
 
 鸟身、鸟头和小鸟联合模型使用全量训练数据及缩放增强重新训练。副 EXPEED 6 会比较多路运动候选，用相邻帧的位置和运动证据复核选点，并抑制持续停在同一位置且缺少运动支持的低置信度输出。使用 `1.70-r5` 时请一起更新主、副模块。鸟类区域继续使用 `BIRDDEV.CFG`。

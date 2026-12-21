@@ -184,6 +184,10 @@ Z7II Extensions 是基于尼康原厂 **C 1.70** 的开源扩展项目。相机�
 
 在 [GitHub Issues](https://github.com/JKWTCN/z7ii-extensions/issues) 反馈时，建议附上模块和宿主版本、加载卡、拍摄模式、复现步骤、预期和实际表现。若有日志，请先检查内容再公开上传。[日志字段说明](docs/firmware-version.md#导出日志--export-log)
 
+## AF 模型训练
+
+鸟类、飞机、车辆和人物的训练与数据增强脚本，附公开数据下载和离线评估说明。 [AF 模型训练](docs/af-model-training.md)
+
 ## 构建
 
 ### 卡载模块
