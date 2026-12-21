@@ -102,6 +102,7 @@ FEATURES = {
     "z72_diagnostics": ("diagnostics/export.c", "diagnostics/boot.c"),
     "z72_shutter_sound": ("shutter_sound/audio.c", "shutter_sound/settings.c", "shutter_sound/menu.c"),
     "z72_trap_focus": ("trap_focus/capture.c", "trap_focus/settings.c", "trap_focus/menu.c"),
+    "z72_non_cpu_focus": ("non_cpu_focus/menu.c", "non_cpu_focus/meter.c", "non_cpu_focus/phase.c"),
     "z72_afc_feedback": ("afc_feedback/feedback.c", "afc_feedback/menu.c"),
     "z72_af_area_shortcut": ("af_area_shortcut/input.c", "af_area_shortcut/menu.c", "af_area_shortcut/settings.c"),
     "z72_f2_controls": ("f2_controls/controls.c", "f2_controls/native_input.c", "f2_controls/native_menu.c"),

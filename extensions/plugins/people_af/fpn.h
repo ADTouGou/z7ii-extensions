@@ -63,27 +63,26 @@ static __attribute__((noinline)) void fpn_row(unsigned layer,unsigned y)
     }
 }
 
-static int fpn_pick(const struct z72_subject_af_roi *roi,unsigned off,struct face_hit *box)
+static int fpn_pick(const struct z72_subject_af_roi *roi,unsigned off,const int *g,const int *delta,struct face_hit *box)
 {
     int peak=-0x7fffffff;
     const int16_t *best=0;
     int bx=0,by=0;
-    const int *g=off ? fine_face : fine_head;
     int floor=g[0]<g[1] ? g[0] : g[1];
     for (unsigned y=0;y<32;++y) {
         const int16_t *p=joint_workspace.even+FPN_OFFSET+((y+1)*50+1)*FPN_WIDTH;
         for (unsigned x=0;x<48;++x,p+=FPN_WIDTH) {
             int s=face_output(&fine_layer,p,off);
             if (s<=peak || s<floor) continue;
-            int cx=face_clamp((int)x*8+4+(face_clamp(face_output(&fine_layer,p,off+1),-128,128)>>5),0,383);
-            int cy=face_clamp((int)y*8+4+(face_clamp(face_output(&fine_layer,p,off+2),-128,128)>>5),0,255);
+            int cx=face_clamp((int)x*8+4+(face_clamp(face_output(&fine_layer,p,off+1)+(delta ? delta[0] : 0),-128,128)>>5),0,383);
+            int cy=face_clamp((int)y*8+4+(face_clamp(face_output(&fine_layer,p,off+2)+(delta ? delta[1] : 0),-128,128)>>5),0,255);
             if (!z72_subject_af_contains(roi,cx,cy)) continue;
             best=p; peak=s; bx=cx; by=cy;
         }
     }
     if (!best) return 0;
-    unsigned a=face_clamp(face_output(&fine_layer,best,off+3),0,256);
-    unsigned b=face_clamp(face_output(&fine_layer,best,off+4),0,256);
+    unsigned a=face_clamp(face_output(&fine_layer,best,off+3)+(delta ? delta[2] : 0),0,256);
+    unsigned b=face_clamp(face_output(&fine_layer,best,off+4)+(delta ? delta[3] : 0),0,256);
     unsigned w=2*face_clamp((a*a*384)>>17,0,face_clamp(383-bx,0,bx));
     unsigned h=2*face_clamp((b*b*256)>>17,0,face_clamp(255-by,0,by));
     if (w<16 || w>64 || h<8 || h>96 || peak<g[w>=32 && h>=32]) return 0;

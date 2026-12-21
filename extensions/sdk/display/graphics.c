@@ -11,7 +11,19 @@ static int has_draw;
 static u32 content_count;
 static u32 (*content[Z72_FEATURE_COUNT])(volatile u32 *);
 static u32 (*lcd_layout)(volatile u32 *);
+static int (*lcd_backdrop_clear)(const short rect[4]);
 static const struct z72_lcd_overlay_layout *overlay_layout;
+
+void z72_graphics_bind_lcd_backdrop(int (*clear)(const short rect[4]))
+{
+    __atomic_store_n(&lcd_backdrop_clear,clear,__ATOMIC_RELEASE);
+}
+
+int z72_graphics_clear_lcd_backdrop(const short rect[4])
+{
+    int (*clear)(const short *)=__atomic_load_n(&lcd_backdrop_clear,__ATOMIC_ACQUIRE);
+    return clear && clear(rect);
+}
 
 const struct z72_lcd_overlay_layout *z72_graphics_overlay_layout(void)
 {

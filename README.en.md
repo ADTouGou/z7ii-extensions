@@ -94,6 +94,7 @@ Follow the feature links for menu locations, supported modes, and on-camera test
 | [Custom DISP pages](docs/custom-disp.md) | Photo LCD page selection, four presets, eight shooting-information controls, native scrolling lists, and the native information display |
 | [Focal length display](docs/focal-length.md) | Shows the current focal length for manual zoom lenses that report it electronically. Toggle it separately in DISP settings |
 | [Manual focus distance](docs/focus-distance.md#english) | Shows meters or `∞` above the stock focus scale, including focus-ring adjustments in MF, AF-S, and AF-C and rear-monitor portrait layouts |
+| [Non-CPU lens focus assist](docs/non-cpu-focus-assist.md#english) | Shows sharpness within the focus point on the rear monitor, with direction arrows near the center. On by default. |
 | [Battery percentage display](docs/battery-percent.md) | Transparent-background percentage inside the rear-screen battery icon in photo and movie modes. The global switch defaults to off. |
 | [Photo capture status icons](docs/photo-capture-status.md) | Shows pixel shift, pre-capture, and trap focus status in live view |
 

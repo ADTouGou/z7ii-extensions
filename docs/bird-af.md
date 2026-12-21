@@ -20,6 +20,29 @@ Bird AF finds the body and head, then looks for an eye near the head. It keeps t
 
 The dedicated bird AF area is saved in `EXTENSIONS/BIRDDEV.CFG` on the module card. C1/C2 dimensions and subject choices use `EXTENSIONS/WIDEAF.CFG`. f2 mappings use `EXTENSIONS/AFAREA.CFG`.
 
+## v0.40.0
+
+鸟身、鸟头和小鸟联合模型使用全量训练数据及缩放增强重新训练。副 EXPEED 6 会比较多路运动候选，用相邻帧的位置和运动证据复核选点，并抑制持续停在同一位置且缺少运动支持的低置信度输出。使用 `1.70-r5` 时请一起更新主、副模块。鸟类区域继续使用 `BIRDDEV.CFG`。
+
+The joint body, head and small-bird detector was retrained on the full training set with scale augmentation. The second EXPEED 6 compares motion candidates across neighboring frames and suppresses persistent low-confidence points without motion support. Update both modules together on `1.70-r5`. Bird-area settings continue to use `BIRDDEV.CFG`.
+
+| 同批留出回放 / Matched held-out replay | 样本 / Samples | v0.39.4 | v0.40.0 |
+| --- | ---: | ---: | ---: |
+| FBD-SV-2024 副核小鸟命中 / Small-bird hits on the second E6 path | 3,737 | 967 | 1,034 |
+| FBD-SV-2024 500 ms 内首捕 / Tracks acquired within 500 ms | 106 | 57 | 63 |
+| FBD-SV-2024 无鸟帧触发 / Triggers on frames without bird labels ↓ | 823 | 4 | 4 |
+| FBD-SV-2024 有鸟帧框外误选 / Off-box selections on bird frames ↓ | 3,892 | 171 | 112 |
+| CUB 鸟身框 IoU ≥ 0.5 / Body box IoU ≥ 0.5 | 5,794 | 813 | 921 |
+| GBDD 鸟身框 IoU ≥ 0.5 / Body box IoU ≥ 0.5 | 5,175 | 1,040 | 1,432 |
+| MBAOD 鸟身框 IoU ≥ 0.5 / Body box IoU ≥ 0.5 | 471 | 73 | 73 |
+| CUB 鸟头命中 / Head hits | 5,785 | 3,349 | 3,120 |
+| MBAOD 小鸟命中 / Small-bird hits | 173 | 53 | 10 |
+| MBAOD 无鸟标注图触发 / Triggers on images without bird labels ↓ | 2,987 | 604 | 194 |
+
+FBD 统计 83 段视频的副核逐帧结果，500 ms 从小鸟在标注中首次出现起算。静态图统计单帧选点和最高分鸟身框。Z 7II 实机验证中，副核双核完成 361 次推理，零超时，整帧平均 68 ms。首捕和 IoU 表格来自离线回放。
+
+FBD measures frame-by-frame output from the second processor across 83 clips, with acquisition timed from the first annotated frame of each small bird. Still-image metrics measure single-frame selections and the highest-scoring body box. On a Z 7II, the second E6 completed 361 dual-core runs with zero timeouts and a mean end-to-end processing time of 68 ms per frame. The acquisition and IoU figures come from offline replay.
+
 ## v0.39.0
 
 照片拍摄菜单新增[主体识别 AF 防遮挡](subject-af-shield.md)，默认关闭。在 `1.70-r5` 上开启后，AF-S 与 AF-C 会核对主体内部的测距格，降低前景枝条干扰对焦的机会。

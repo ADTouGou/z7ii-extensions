@@ -15,6 +15,8 @@
 
 原厂没有返回脸框、识别图像偏暗时，扩展会提高模型输入的亮度。取景显示、曝光和照片不受影响。宽区域内，扩展可在 384×256 灰度图上沿水平和垂直方向各搜索最多 8 像素，按匹配位置同步移动补检框和眼点。位置校验使用原始灰度，结果超过 180 毫秒或中心移出区域时丢弃。
 
+v0.40.0 更新了头脸联合模型的权重，沿用 16 通道 FPN。扩展根据亮度补偿前的取景平均灰度，分档调整弱光输入补偿、人头检测阈值和候选框定位。请成对更新主、副模块。 [定点回放对比](#v0400)
+
 ## 回放对比 / Replay comparison
 
 以下比较 v0.36.0 和 v0.37.0。普通人像回放把同一批相机记录的原厂结果与各版本的补检结果合并。每张图只统计一次，最后一行按眼框个数统计。回放反映候选和定位表现，实机显示、追焦和合焦还取决于相机后续处理。
@@ -51,7 +53,7 @@
 
 ## 运行日志 / Camera log
 
-在设定菜单「自定义固件版本」下选择「导出日志」，查看 `[people_af]` 的 `model=portrait_fpn16_hh`。保留原有字段名，`head_runs` 统计联合检测次数，`peer_hits` 统计副 E6 返回的有效候选，`head_frames` 和 `eye_frames` 分别统计实际补交人物框和眼框的帧数。`single_frames` 统计原厂没有眼点时扩展补交单眼的帧数。`slave_dual_runs` 统计双核共同计算次数，`local_runs` 统计主 E6 回退次数。`detect_avg_ms`、`detect_max_ms` 和 `eye_avg_ms`、`eye_max_ms` 分别记录联合检测和人眼定位的平均与最大耗时。人眼耗时包含按需执行的镜像复核。
+在设定菜单「自定义固件版本」下选择「导出日志」。v0.40.0 的 `[people_af]` 显示 `model=portrait_fpn16_full_dim_refit`。`head_runs` 统计联合检测次数，`peer_hits` 统计副 E6 返回的有效候选，`head_frames` 和 `eye_frames` 分别统计实际补交人物框和眼框的帧数。`single_frames` 统计原厂没有眼点时扩展补交单眼的帧数。`slave_dual_runs` 统计双核共同计算次数，`local_runs` 统计主 E6 回退次数。`detect_avg_ms`、`detect_max_ms` 和 `eye_avg_ms`、`eye_max_ms` 分别记录联合检测和人眼定位的平均与最大耗时。人眼耗时包含按需执行的镜像复核。
 
 ## English
 
@@ -65,6 +67,8 @@ On host `1.70-r5`, place matching `Z72APP.BIN` and `Z72SLV.BIN` files in the roo
 
 The 16-channel feature pyramid in v0.37.0 adds a finer detection pass when the coarse pass finds no usable candidate. Head training included 24,000 frames from HollywoodHeads. When the camera returns no face, the extension can brighten a dark input for inference without changing live view, exposure or photographs. In wide-area modes, it checks the original grayscale image for motion up to eight pixels along each axis and shifts the supplemental box and eye points together. Results expire after 180 ms.
 
+v0.40.0 updates the joint head and face weights and retains the 16-channel feature pyramid. It uses the mean live-view grayscale level before correction to choose low-light input compensation, head detection thresholds, and box adjustments. Update both modules together. [Fixed-point replay comparison](#v0400)
+
 On 256 grayscale images with the same recorded stock detections, v0.36.0 and v0.37.0 produced 222 and 227 images with a head or face box. At least one eye was correctly located in 197 and 198 images, and both eyes in 180 and 181. Incorrect eye boxes increased from 14 to 15. Neither version produced boxes on 32 background crops.
 
 When grayscale values were reduced to one quarter and stock results excluded, the number of images with an accepted box rose from 3 to 134. Correct localization of at least one eye rose from 1 to 56. This simulation includes the new input correction and does not reproduce sensor noise or lens defocus.
@@ -73,9 +77,32 @@ The [head detector comparison](#困难场景专项回放--difficult-scenes) uses
 
 On 528 single-eye crops, correct single-eye results increased from 30 to 74 and incorrect ones from 3 to 9. These replay results do not measure lens focus or tracking.
 
-Use **Export log** below **Custom firmware version** in the Setup Menu. The `[people_af]` section identifies the model as `portrait_fpn16_hh`. It reports dual-core participation, local fallback, timings and submitted candidates. `single_frames` counts frames where the extension supplied a single eye when no stock eye was present. Eye timings include mirror confirmation when used.
+Use **Export log** below **Custom firmware version** in the Setup Menu. In v0.40.0, the `[people_af]` section identifies the model as `portrait_fpn16_full_dim_refit`. It reports dual-core participation, local fallback, timings and submitted candidates. `single_frames` counts frames where the extension supplied a single eye when no stock eye was present. Eye timings include mirror confirmation when used.
 
 ## 版本更新 / Version history
+
+### v0.40.0
+
+v0.40.0 的头脸联合模型使用保留校准、测试及其他专项分区后可用于训练的全部样本，包括 HollywoodHeads 216,719 帧、CrowdHuman 14,200 张和 WIDER FACE 10,603 张。该方案已通过 Z 7 II 实机验证。
+
+两个版本在同一套独立测试集上运行各自的定点补检流程。HollywoodHeads 和 CrowdHuman 统计人头，WIDER FACE 统计人脸。模拟弱光把同一张图的灰度降至约四分之一。每图最多计一个候选，与有效标注的 IoU 至少为 0.5 算命中。有有效标注的图上出框却未匹配计为错框，纯背景出框另计。
+
+The v0.40.0 joint model used all samples available for training after reserving calibration, test, and other evaluation splits. That covered 216,719 HollywoodHeads frames, 14,200 CrowdHuman images, and 10,603 WIDER FACE images. The configuration passed on-camera testing on a Z 7 II.
+
+Each version ran its own fixed-point detector on the same held-out images. HollywoodHeads and CrowdHuman measure heads, and WIDER FACE measures faces. Simulated low light reduces the grayscale values to approximately one quarter. Replay counts up to one candidate per image. A candidate is a hit at IoU ≥ 0.5 with an eligible annotation. A box that fails to match on an image with eligible annotations counts as a wrong box. Background detections are counted separately.
+
+| 测试集 / Test set | 输入 / Input | v0.39.3 命中 / 错框 / 背景<br>Hits / Wrong boxes / Background | v0.40.0 命中 / 错框 / 背景<br>Hits / Wrong boxes / Background |
+| --- | --- | ---: | ---: |
+| CrowdHuman | 原灰度 / Original | 1,536 / 400 / 85 | 1,554 / 384 / 94 |
+| CrowdHuman | 约 ¼ 灰度 / Approx. ¼ | 1,436 / 308 / 64 | 1,455 / 306 / 54 |
+| HollywoodHeads | 原灰度 / Original | 326 / 52 / — | 340 / 51 / — |
+| HollywoodHeads | 约 ¼ 灰度 / Approx. ¼ | 161 / 20 / — | 314 / 33 / — |
+| WIDER FACE | 原灰度 / Original | 1,098 / 409 / 108 | 1,099 / 349 / 84 |
+| WIDER FACE | 约 ¼ 灰度 / Approx. ¼ | 996 / 357 / 93 | 1,043 / 297 / 76 |
+
+CrowdHuman 模拟弱光多命中 19 张、少 2 个错框。HollywoodHeads 模拟弱光多命中 153 张、增加 13 个错框。CrowdHuman 和 WIDER FACE 分别另测了 4,043 和 3,389 个背景视图。回放衡量候选框检测和定位，实机追焦和合焦取决于相机后续处理。
+
+In simulated low light, CrowdHuman gained 19 hits and had 2 fewer wrong boxes. HollywoodHeads gained 153 hits and had 13 more wrong boxes. The CrowdHuman and WIDER FACE runs included 4,043 and 3,389 separate background views, respectively. Replay measures candidate detection and localization. Tracking and lens focus also depend on the camera’s subsequent processing.
 
 ### v0.37.0
 

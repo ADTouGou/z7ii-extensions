@@ -57,6 +57,7 @@ int z72_f2_prepare(struct z72_menu_page *initial);
 void z72_f2_install(void);
 z72_u32 z72_f2_current_button(void);
 z72_u32 z72_f2_native_assignment(z72_u32 button);
+int z72_f2_photo_view(void); /* Shooting app state independent of monitor routing. */
 int z72_f2_photo_context(void);
 int z72_f2_pressed(z72_u32 packet,z72_u32 button);
 int z72_f2_held(z72_u32 packet,z72_u32 button);

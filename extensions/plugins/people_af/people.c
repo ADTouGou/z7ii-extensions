@@ -143,13 +143,23 @@ static void measure(struct portrait_duration *duration,u32 start)
     if (elapsed>LOAD(duration->max)) STORE(duration->max,elapsed);
 }
 
-/* Worker-private preprocessing. Keep the raw snapshot for motion checks. */
-static unsigned portrait_gain(const unsigned char *raw)
+/* Use the same raw samples for the detection profile and brightness correction. */
+static unsigned portrait_scene_mean(const unsigned char *raw)
 {
     unsigned sum=0;
     for (unsigned y=8;y<256;y+=16)
         for (unsigned x=8;x<384;x+=16) sum+=raw[y*384+x];
-    unsigned mean=sum/384u;
+    return sum/384u;
+}
+
+static unsigned portrait_gain(unsigned mean)
+{
+    unsigned profile=portrait_profile(mean);
+    if (profile>=2) {
+        const struct portrait_dim_profile *p=&portrait_dim_profiles[profile-2];
+        unsigned gain=z72_subject_af_div(p->target*256u,mean);
+        return gain>p->cap ? p->cap : gain;
+    }
     if (mean>=80 || !mean) return 256;
     return mean<=26 ? 768 : z72_subject_af_div(80u*256u,mean);
 }
@@ -168,14 +178,17 @@ static const unsigned char *portrait_input(const unsigned char *raw,unsigned gai
     return corrected;
 }
 
-static unsigned find_person(struct people_sample *job,const unsigned char *input)
+static unsigned find_person(struct people_sample *job,const unsigned char *input,unsigned dim)
 {
     struct z72_subject_af_hit hit;
+    unsigned request=dim==3 ? PORTRAIT_MID_REQUEST : dim==2 ? PORTRAIT_DEEP_REQUEST :
+                     dim==1 ? PORTRAIT_DIM_REQUEST : 0;
     INC(head_runs);
-    int found=z72_subject_af_peer_infer(Z72_SUBJECT_AF_PEOPLE,input,&job->roi,job->epoch,current,&hit);
+    int found=z72_subject_af_peer_infer_with_data(Z72_SUBJECT_AF_PEOPLE,input,&job->roi,job->epoch,
+                                                 request,current,&hit);
     if (found<0) {
         INC(local_frames);
-        return current(job->epoch) ? joint_detect(input,&job->roi,&job->box) : 0;
+        return current(job->epoch) ? joint_detect(input,&job->roi,&job->box,dim) : 0;
     }
     unsigned source=PORTRAIT_HEAD;
 #ifdef Z72_BIRD_S4
@@ -202,8 +215,9 @@ static void portrait_refresh(struct people_result *next)
     const unsigned char *input=pixels;
     if (!job->is_face) {
         u32 start=z72_subject_af_tick();
-        input=portrait_input(pixels,portrait_gain(pixels));
-        source=find_person(job,input);
+        unsigned mean=portrait_scene_mean(pixels);
+        input=portrait_input(pixels,portrait_gain(mean));
+        source=find_person(job,input,portrait_profile(mean));
         measure(&detection,start);
         if (!source || !current(job->epoch) || z72_subject_af_tick()-job->tick>MAX_AGE_MS) return;
     }
@@ -232,7 +246,7 @@ static void portrait_refresh(struct people_result *next)
 
 static void refresh_stats(struct z72_diagnostic_log *log)
 {
-    z72_diagnostics_text(log,"model","portrait_fpn16_hh");
+    z72_diagnostics_text(log,"model","portrait_fpn16_full_dim_refit");
     z72_diagnostics_u32(log,"slave_rows",LOAD(joint_rows_total));
     z72_diagnostics_u32(log,"slave_assist_rows",LOAD(joint_assisted));
     z72_diagnostics_u32(log,"slave_dual_runs",LOAD(dual_frames));

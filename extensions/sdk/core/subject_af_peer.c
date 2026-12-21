@@ -113,11 +113,11 @@ static enum peer_result try_peer(enum z72_subject_af_model model,const unsigned 
     return result;
 }
 
-int z72_subject_af_peer_infer(enum z72_subject_af_model model,const unsigned char *frame,
-                              const struct z72_subject_af_roi *roi,u32 epoch,int (*current)(u32),
-                              struct z72_subject_af_hit *hit)
+int z72_subject_af_peer_infer_with_data(enum z72_subject_af_model model,const unsigned char *frame,
+                                      const struct z72_subject_af_roi *roi,u32 epoch,u32 request_data,
+                                      int (*current)(u32),struct z72_subject_af_hit *hit)
 {
-    enum peer_result result=try_peer(model,frame,roi,epoch,0,current,hit);
+    enum peer_result result=try_peer(model,frame,roi,epoch,request_data,current,hit);
     return result==PEER_LOCAL ? -1 : result==PEER_HIT;
 }
 

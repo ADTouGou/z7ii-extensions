@@ -1,2 +1,2 @@
-static const int head_gates[3]={224,112,208};
-static const int face_gates[3]={-16,72,-80};
+static const int head_gates[3]={128,96,96};
+static const int face_gates[3]={-40,128,-80};

@@ -16,7 +16,7 @@ struct z72_subject_af_peer_request {
     volatile uint32_t sequence;
     struct z72_subject_af_roi roi;
     uint32_t model;
-    /* Bird history uses capture time, not the variable completion time. */
+    /* Capture time for Bird, model-specific request data for People. */
     uint32_t epoch,source_tick;
 };
 _Static_assert(sizeof(struct z72_subject_af_peer_request)<=64,"AF request must fit one cache line");
@@ -60,9 +60,15 @@ extern __attribute__((visibility("hidden"))) z72_subject_af_infer *const
 struct z72_subject_af_detector;
 int z72_subject_af_bird_peer_ready(void);
 /* Worker-only. Returns -1 if the companion or requested model is unavailable. */
-int z72_subject_af_peer_infer(enum z72_subject_af_model model,const unsigned char *frame,
-                              const struct z72_subject_af_roi *roi,uint32_t epoch,
-                              int (*current)(uint32_t),struct z72_subject_af_hit *hit);
+int z72_subject_af_peer_infer_with_data(enum z72_subject_af_model model,const unsigned char *frame,
+                                      const struct z72_subject_af_roi *roi,uint32_t epoch,uint32_t request_data,
+                                      int (*current)(uint32_t),struct z72_subject_af_hit *hit);
+static inline int z72_subject_af_peer_infer(enum z72_subject_af_model model,const unsigned char *frame,
+                                            const struct z72_subject_af_roi *roi,uint32_t epoch,
+                                            int (*current)(uint32_t),struct z72_subject_af_hit *hit)
+{
+    return z72_subject_af_peer_infer_with_data(model,frame,roi,epoch,0,current,hit);
+}
 int z72_subject_af_run_detector(const struct z72_subject_af_detector *detector,const unsigned char *frame,
                                 const struct z72_subject_af_roi *roi,uint32_t epoch,uint32_t source_tick,
                                 struct z72_subject_af_hit *hit);

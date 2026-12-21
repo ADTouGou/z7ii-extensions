@@ -48,7 +48,7 @@ static int bird_joint_box(const struct bird_joint_result *result,const struct z7
     return target;
 }
 
-static int bird_joint_detect(const unsigned char *frame,const struct z72_subject_af_roi *roi,
+static __attribute__((unused)) int bird_joint_detect(const unsigned char *frame,const struct z72_subject_af_roi *roi,
                              uint32_t epoch,int (*current)(uint32_t),struct z72_subject_af_hit *hit)
 {
     struct bird_joint_result result=bird_joint_locate(frame,roi);

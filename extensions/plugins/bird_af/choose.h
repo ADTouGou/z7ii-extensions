@@ -1,6 +1,10 @@
 /* SPDX-License-Identifier: MIT */
 #ifndef BF_CHOOSE_H
 #define BF_CHOOSE_H
+struct bf_confirmation_trace {
+    int reject,active,px,py,radius,branch,waiting,before_kind,peak,support,pending,miss;
+};
+static struct bf_confirmation_trace bf_confirm_trace;
 struct bf_lock {
     int x,y,vx,vy,age,miss,px,py,pending,weak;
 };
@@ -29,16 +33,22 @@ static struct bf_choice bf_choose(struct bf_lock *tr,int kind,int x,int y,int qu
     }
     int raw=kind>0 && kind<4 && !reject;
     int remote=active && raw && bf_dist(x,y,px,py)>radius;
+    int branch=reject?3:0;
     if(reject)result=(struct bf_choice){0,0,0,3};
     if(follow && (!raw || remote) && (kind!=1 || remote)) {
+        branch=1;
         result=(struct bf_choice){follow->x,follow->y,3,1};
     } else if(best && (!raw || (kind!=1 && best->support && peak>=BF_SWITCH && bf_dist(x,y,best->x,best->y)>6)) &&
               peak>=(best->support?BF_FOLLOW:BF_FRESH)) {
+        branch=2;
         result=(struct bf_choice){best->x,best->y,3,1};
     }
+    bf_confirm_trace=(struct bf_confirmation_trace){reject,active,px,py,radius,branch,0,
+        result.kind,peak,best?best->support:0,tr->pending,tr->miss};
     int present=result.kind>0 && result.kind<4;
     int jump=present && active && bf_dist(px,py,result.x,result.y)>radius;
     if(jump && !(tr->pending && bf_dist(result.x,result.y,tr->px,tr->py)<=bound)) {
+        bf_confirm_trace.waiting=1;
         tr->pending=1; tr->px=result.x; tr->py=result.y;
         result=(struct bf_choice){0,0,0,2};
         present=0;

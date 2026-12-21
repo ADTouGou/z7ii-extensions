@@ -8,7 +8,13 @@ __attribute__((visibility("hidden"))) int z72_people_af_infer(
     if (!joint_begin()) return 0;
 #endif
     struct face_hit box;
-    unsigned source=joint_detect(pixels,roi,&box);
+    unsigned dim=0;
+#ifdef Z72_BIRD_S4
+    unsigned request=z72_subject_af_request()->source_tick;
+    dim=request==PORTRAIT_MID_REQUEST ? 3 : request==PORTRAIT_DEEP_REQUEST ? 2 :
+        request==PORTRAIT_DIM_REQUEST;
+#endif
+    unsigned source=joint_detect(pixels,roi,&box,dim);
 #ifdef Z72_BIRD_S4
     if (JOINT_READ(joint_job.state)!=JOINT_IDLE) return 0;
     joint_work.target=source;

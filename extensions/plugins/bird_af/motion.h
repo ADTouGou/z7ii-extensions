@@ -35,6 +35,8 @@ static int bm_score(const int *f)
     return sum;
 }
 
+static int bm_confirm_n,bm_confirm_next,bm_confirm_triple,bm_confirm_quality,bm_confirm_reason,bm_confirm_perch;
+
 static int bm_update(const uint8_t *frame,const int16_t *fine,const int16_t *body,
                      const struct z72_subject_af_roi *roi,uint32_t epoch,uint32_t tick,uint32_t sequence,
                      int kind,struct z72_subject_af_hit *hit)
@@ -72,6 +74,7 @@ static int bm_update(const uint8_t *frame,const int16_t *fine,const int16_t *bod
     }
     int x=kind?(hit->x*384)>>16:0,y=kind?(hit->y*256)>>16:0;
     int quality=kind==Z72_BIRD_SMALL?bf_quality(frame,fine,body,x,y):9999;
+    bm_confirm_n=n; bm_confirm_next=next; bm_confirm_triple=triple; bm_confirm_quality=quality;
     struct bf_choice pick=bf_choose(&bm.track,kind,x,y,quality,bm.points,n,BF_RADIUS,BF_HOLD,BF_WEAK);
     if(pick.reason==1) {
         hit->x=z72_subject_af_fraction(pick.x,384);
@@ -79,7 +82,10 @@ static int bm_update(const uint8_t *frame,const int16_t *fine,const int16_t *bod
         hit->width=z72_subject_af_fraction(8,384);
         hit->height=z72_subject_af_fraction(8,256);
     }
+    struct z72_subject_af_hit before=*hit;
     kind=bp_update(frame,fine,body,roi,next,tick,bm.track.age,pick.kind,hit,pick.reason==2);
+    bm_confirm_reason=pick.reason;
+    bm_confirm_perch=kind!=pick.kind || hit->x!=before.x || hit->y!=before.y;
     bm_store(&bm.frames[bm.slot],frame,fine);
     bm.slot^=1;
     bm.paired=next;bm.interval=gap;

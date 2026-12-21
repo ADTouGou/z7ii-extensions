@@ -8,19 +8,33 @@
 
 建议更新到 `1.70-r5`宿主, `1.70-r5`增加了对另外一颗 e6 的控制. [快速开始](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md)
 
-当前 v0.39.4 主模块支持 `1.70-r4` 和 `1.70-r5` 宿主。要使用照片 3D LUT，或让鸟类、飞机、车辆 AF 和增强人脸识别使用副 E6，需使用 `1.70-r5`，并在同一卡根目录放置配对的 `Z72APP.BIN` 和 `Z72SLV.BIN`。 [快速开始](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md)
+当前 v0.40.0 主模块支持 `1.70-r4` 和 `1.70-r5` 宿主。要使用照片 3D LUT，或让鸟类、飞机、车辆 AF 和增强人脸识别使用副 E6，需使用 `1.70-r5`，并在同一卡根目录放置配对的 `Z72APP.BIN` 和 `Z72SLV.BIN`。 [快速开始](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md)
 
 USB 外接识别请下载 ZBridge。 [下载与连接说明](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/usb-external-af.md)
 
 We recommend updating to host firmware `1.70-r5`, which adds support for controlling the second EXPEED 6 processor. [Quick Start](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md#english)
 
-The v0.39.4 main module supports host firmware `1.70-r4` and `1.70-r5`. To use photo 3D LUTs or enable the second EXPEED 6 for Bird, Aircraft, Vehicle AF, or Enhanced face detection, use `1.70-r5` and place matching `Z72APP.BIN` and `Z72SLV.BIN` files in the root of the same card. [Quick Start](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md#english)
+The v0.40.0 main module supports host firmware `1.70-r4` and `1.70-r5`. To use photo 3D LUTs or enable the second EXPEED 6 for Bird, Aircraft, Vehicle AF, or Enhanced face detection, use `1.70-r5` and place matching `Z72APP.BIN` and `Z72SLV.BIN` files in the root of the same card. [Quick Start](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md#english)
 
 For USB external recognition, install ZBridge. [Download and setup](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/usb-external-af.md#english)
 
 <!-- release-compatibility:end -->
 
 <!-- 将新版本放在宿主固件要求下方、已有版本上方，使用 `## vX.Y.Z` 或 `## vX.Y.Z-preview.N` 作为标题。 -->
+
+## v0.40.0
+
+- 新增「照片拍摄菜单 → 非 CPU 镜头合焦辅助」，默认开启。后屏清晰度条跟随对焦框，中央附近可显示往近或往远调焦的箭头。 [非 CPU 镜头合焦辅助](docs/non-cpu-focus-assist.md)
+- Added **Photo Shooting Menu → Non-CPU lens focus assist**, on by default. The rear-monitor sharpness bar follows the focus point, with near and far direction arrows near the center. [Non-CPU lens focus assist](docs/non-cpu-focus-assist.md#english)
+
+- 修复构图参考图在眼感应器自动切回 LCD 后消失的问题，以及参考图与水平仪同屏时出现的中央方框。已通过 Z 7 II 实机验证。 [构图辅助](docs/composition-reference.md#v0400) · [水平仪样式](docs/virtual-horizon.md#v0400)
+- Fixed the composition reference disappearing when the eye sensor switches back to the rear monitor and the central rectangle that appeared when the reference and virtual horizon were visible together. Verified on a Z 7 II. [Composition reference](docs/composition-reference.md#v0400) · [Virtual horizon](docs/virtual-horizon.md#v0400)
+
+- 更新鸟类 AF 联合检测和副核确认。同批回放相比 v0.39.4，副核小鸟命中从 967 增至 1,034，500 ms 内首捕从 57 增至 63；无鸟帧触发维持 4 次，有鸟帧框外误选从 171 降至 112。已通过 Z 7 II 实机验证。请成对更新主、副模块。 [鸟类 AF 模型对比](docs/bird-af.md#v0400)
+- Updated joint bird detection and second-processor confirmation. In matched replay against v0.39.4, small-bird hits grew from 967 to 1,034 and acquisition within 500 ms from 57 to 63. Triggers on frames without bird labels held at 4 and off-box selections fell from 171 to 112. Verified on a Z 7 II. Update both modules together. [Bird AF model comparison](docs/bird-af.md#v0400)
+
+- 「增强人脸识别」使用重新训练的头脸联合模型，并按亮度补偿前的取景灰度分档调整弱光检测。同一套 CrowdHuman 测试集上，相比 v0.39.3，原灰度多命中 18 张、少 16 个错框，约四分之一灰度下多命中 19 张、少 2 个错框。已通过 Z 7 II 实机验证。请成对更新主、副模块。 [增强人脸识别对比](docs/enhanced-face-detection.md#v0400)
+- Enhanced face detection uses retrained joint head and face weights and adapts low-light detection to the live-view grayscale level before correction. On the same CrowdHuman test set, compared with v0.39.3, it gained 18 hits and had 16 fewer wrong boxes at original grayscale. At approximately one-quarter grayscale, it gained 19 hits and had 2 fewer wrong boxes. Verified on a Z 7 II. Update both modules together. [Enhanced face detection comparison](docs/enhanced-face-detection.md#v0400)
 
 ## v0.39.4
 
