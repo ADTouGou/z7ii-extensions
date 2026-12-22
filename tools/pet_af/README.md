@@ -52,4 +52,4 @@ $run = 'artifacts/pet-af-body'
 - `pet_replay.dll` / `pet_replay.so`：`pet_replay_frame` 接收连续 `384×256` 灰度字节和长度为 5 的 `int32_t` 数组，输出 `[score_q9, x, y, width, height]`；`z72_main` 用于 `tools/module.py` + Unicorn 的 Cortex-A7 逐位一致性校验。
 - `metrics.json`：按来源和目标框尺寸统计浮点和定点单候选 AP50、框召回率、中心命中率与负样本误报率。
 
-当前分支仅提供离线训练、导出和回放框架，尚未在公开数据集上完成训练，也未在 Z 7II 真机上验证耗时与连续对焦效果。
+当前分支提供离线训练、导出和回放框架。`body` 模式已在 Oxford-IIIT Pet、Stanford Dogs 与 COCO 2017 上完成首次正式离线试跑（24 epochs），结果、数据划分和复现命令见 [首次正式离线试跑报告](RESULTS.md)。模型尚未集成到机内菜单，也未在 Z 7II 真机上验证耗时与连续对焦效果。
