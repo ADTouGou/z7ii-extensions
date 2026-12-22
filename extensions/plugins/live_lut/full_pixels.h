@@ -360,7 +360,7 @@ static inline void full_row(unsigned char *y,unsigned char *uv,unsigned width,co
  * Planar tiles allow the slave mover to submit Y and UV independently. */
 enum { STRIP_ROWS=8, TILE_WIDTH=128 };
 static inline void full_strip_pinned(unsigned char *data,unsigned width,unsigned rows,const uint32_t *table,
-                                     uint32_t pinned,unsigned weight)
+                                     uint32_t pinned,unsigned weight,struct film_grain grain)
 {
     for(unsigned first=0;first<rows;first+=STRIP_ROWS) {
         uint32_t alias=pinned ? pinned : pin_lookup();
@@ -373,12 +373,16 @@ static inline void full_strip_pinned(unsigned char *data,unsigned width,unsigned
             }
         }
         if(!pinned) unpin_lookup(alias);
+        if(grain.seed) {
+            for(unsigned i=first;i<end;++i)
+                film_grain_row(data+i*width,width,film_grain_offset(grain,i));
+        }
     }
 }
 
 static inline void full_strip(unsigned char *data,unsigned width,unsigned rows,const uint32_t *table,
-                              unsigned weight)
+                              unsigned weight,struct film_grain grain)
 {
-    full_strip_pinned(data,width,rows,table,0,weight);
+    full_strip_pinned(data,width,rows,table,0,weight,grain);
 }
 #endif

@@ -49,6 +49,7 @@ int z72_photo_menu_prepare(z72_open_setup_choice open,struct z72_menu_page *firs
             u32 *event=photo.events[i][n];
             if (event[0]==0x257 || event[0]==0x25c || event[0]==0x270 || event[0]==0x27d) {
                 event[1]=(u32)added[i].callback;
+                event[2]=0;
                 event[3]=0x430;
             }
         }
@@ -75,7 +76,13 @@ void z72_photo_menu_refresh_status(const struct z72_feature_setup *setup)
         const struct z72_feature_setup *s=z72_feature_registry[i]->setup;
         if (!s || s->group!=Z72_PHOTO_GROUP) continue;
         if (s==setup) {
-            setup_set_row_status(PAGE,&photo.rows[row][5],row,s->value());
+            u32 *item=photo.rows[row];
+            u32 value;
+            if ((item[4]&8u) && s->value_text_slot) {
+                value=s->value_text_slot();
+                if (!value) return;
+            } else value=s->value();
+            setup_set_row_status(PAGE,&item[5],row,value);
             return;
         }
         ++row;

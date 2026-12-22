@@ -64,6 +64,10 @@ Starting with v0.33.0, the slow-shutter section also reports settings load and s
 
 The `state` field in `[shoulder_countdown]` reports whether the exposure countdown initialized. `active` means the exposure callbacks are installed. [Control-panel exposure countdown](shoulder-countdown.md#english)
 
+飞机与车辆的 `[aircraft_af_perf]` 和 `[vehicle_af_perf]` 把主 E6 推理、副 E6 推理及往返耗时分别记录为 `local_*`、`slave_*` 和 `peer_*`，单位为微秒。鸟类和人物继续使用 `[bird_eye]` 与 `[people_af]`。[飞机实机计时](aircraft-af.md#v0410) · [车辆实机计时](vehicle-af.md#v0410)
+
+The `[aircraft_af_perf]` and `[vehicle_af_perf]` sections report main-processor inference, second-processor inference and complete round trips as `local_*`, `slave_*` and `peer_*`, in microseconds. Bird and People AF retain `[bird_eye]` and `[people_af]`. [Aircraft timing](aircraft-af.md#v0410) · [Vehicle timing](vehicle-af.md#v0410)
+
 ## 版本更新 / Version history
 
 ### v0.39.0

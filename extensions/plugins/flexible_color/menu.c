@@ -1316,10 +1316,54 @@ static const struct z72_menu_resources lut_resources={
 
 /* Same non-modal display service as screenshots. Only the GUI task may
  * post or dismiss a panel. A native warning always takes precedence. */
+static void cloud_jpeg_notice(void)
+{
+    static u32 panel[8],posted;
+    if(!lut_label || z72_photo_powering_off()) return;
+    static u32 last_error;
+    u32 status=full_raw_status();
+    u32 now=FN(0x1062e59du,u32,void)();
+    if(status!=2) last_error=0;
+    enum full_jpeg_activity activity=full_jpeg_activity();
+    u32 label=0;
+    if(activity==FULL_JPEG_FILM || activity==FULL_JPEG_COMBINED)
+        label=cloud_film_notice_label(activity==FULL_JPEG_COMBINED);
+    else if(activity==FULL_JPEG_LUT || status==1 || (status==2 && (!last_error || now-last_error<2000)))
+        label=lut_label+status;
+    if(!label && !posted) return;
+    int master_notice=activity==FULL_JPEG_FILM && full_master_grain_busy();
+    u32 menu=CLOUD_BYTE(0xb1824f0cu),playback=CLOUD_BYTE(0xb1828174u);
+    int show=label && cloud_photo_mode() && !(menu>=1 && menu<=3) &&
+             !(playback>=1 && playback<=3) && !cloud_picker_is_active();
+    int visible=FN(0x10712c25u,u32,void)()!=0;
+    if(posted) {
+        int own=visible && FN(0x1071259fu,u32,void)()==posted;
+        if(own) {
+            if(!show || posted!=label) {
+                FN(0x107125a5u,void,void)();
+                posted=0;
+            } else if(master_notice) full_master_grain_notice_visible();
+        } else posted=0;
+        return;
+    }
+    if(!show || visible || FN(0x106355a1u,u32,void)()) return;
+    for(u32 i=0;i<8;++i) panel[i]=WORD(0x1094104cu+4*i);
+    if(label==lut_label+2 && !last_error) last_error=now;
+    panel[0]=posted=label;
+    FN(0x10711badu,void,u32,u32,const void *,u32,u32)(1,posted,panel,1,0);
+    if(master_notice && FN(0x10712c25u,u32,void)() && FN(0x1071259fu,u32,void)()==posted)
+        full_master_grain_notice_visible();
+}
+
+static void cloud_before_live(void)
+{
+    if(full_master_grain_busy()) cloud_jpeg_notice();
+    cloud_before_live_update();
+}
+
 static void cloud_after_live(void)
 {
     cloud_install_shooting_menu();
-    static u32 panel[8],posted;
     static enum z72_inline_result hud_hook=Z72_INLINE_BUSY;
     if(hud_hook==Z72_INLINE_BUSY && cloud_picker_ready() && z72_color_photo_ready() &&
        WORD(0x1094aa8cu)==CLOUD_HUD_DESCRIPTOR && WORD(0x10949b98u)==CLOUD_HUD_UPDATE &&
@@ -1331,32 +1375,7 @@ static void cloud_after_live(void)
     cloud_restore_selection();
     full_update_release();
     cloud_picture_hud_refresh();
-    if(!lut_label || z72_photo_powering_off()) return;
-    static u32 last_error;
-    u32 status=full_raw_status();
-    u32 now=FN(0x1062e59du,u32,void)();
-    if(status!=2) last_error=0;
-    int grading=full_grading() || status==1 || (status==2 && (!last_error || now-last_error<2000));
-    if(!grading && !posted) return;
-    u32 menu=CLOUD_BYTE(0xb1824f0cu),playback=CLOUD_BYTE(0xb1828174u);
-    int show=grading && cloud_photo_mode() && !(menu>=1 && menu<=3) &&
-             !(playback>=1 && playback<=3) && !cloud_picker_is_active();
-    int visible=FN(0x10712c25u,u32,void)()!=0;
-    if(posted) {
-        int own=visible && FN(0x1071259fu,u32,void)()==posted;
-        if(own) {
-            if(!show || posted!=lut_label+status) {
-                FN(0x107125a5u,void,void)();
-                posted=0;
-            }
-        } else posted=0;
-        return;
-    }
-    if(!show || visible || FN(0x106355a1u,u32,void)()) return;
-    for(u32 i=0;i<8;++i) panel[i]=WORD(0x1094104cu+4*i);
-    if(status==2 && !last_error) last_error=now;
-    panel[0]=posted=lut_label+status;
-    FN(0x10711badu,void,u32,u32,const void *,u32,u32)(1,posted,panel,1,0);
+    cloud_jpeg_notice();
 }
 
 static void cloud_diagnostics(struct z72_diagnostic_log *log)
@@ -1380,8 +1399,8 @@ __attribute__((visibility("hidden"))) const struct z72_feature z72_flexible_colo
     .photo_i=&photo_i,
     .consume_shutter=full_guard_shutter,
     .diagnostics=&diagnostics,
-    .update_live=cloud_before_live_update,
+    .update_live=cloud_before_live,
     .after_live=cloud_after_live,
-    .before_live_idle=cloud_before_live_update,
+    .before_live_idle=cloud_before_live,
     .after_live_idle=cloud_after_live
 };

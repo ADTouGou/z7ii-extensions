@@ -15,6 +15,9 @@ int z72_graphics_prepare(void);
 void z72_graphics_publish(void);
 void z72_graphics_native(volatile z72_u32 *message);
 void z72_graphics_draw_content(volatile z72_u32 *message);
+/* Continue a clear from its current content handler. Reports whether another
+ * handler painted it or the native renderer processed it alone. */
+int z72_graphics_draw_content_after(z72_u32 (*handler)(volatile z72_u32 *),volatile z72_u32 *message);
 
 /* Let the backdrop owner handle a native LCD clear before the next widget paints. */
 void z72_graphics_bind_lcd_backdrop(int (*clear)(const short rect[4]));

@@ -3,6 +3,7 @@
 import argparse
 from pathlib import Path
 import tempfile
+import zlib
 
 if __package__:
     from .tools import inline_hooks, module, wifi_aux
@@ -41,6 +42,7 @@ CORE = (
     "menu/raw_input.c",
     "menu/menu_font.c",
     "menu/movie_menu.c",
+    "menu/my_menu.c",
     "menu/photo_menu.c",
     "menu/photo_af.c",
     "menu/photo_af_dial.c",
@@ -82,6 +84,7 @@ FEATURES = {
         "flexible_color/catalog.c", "flexible_color/menu.c", "flexible_color/render.c", "live_lut/isp_peer.c",
         "flexible_color/shooting_menu.c", "flexible_color/lut_menu.c", "live_lut/full_master.c",
     ),
+    "z72_film_simulation": ("flexible_color/film_menu.c", "live_lut/master_grain.c"),
     "z72_starlight_view": ("starlight_view/boost.c", "starlight_view/menu.c"),
     "z72_pixel_merge": ("pixel_merge/job.c", "pixel_merge/gallery.c", "pixel_merge/menu.c", "pixel_merge/output.c"),
     "z72_release_mode": ("release_mode/settings.c",),
@@ -106,6 +109,7 @@ FEATURES = {
     "z72_afc_feedback": ("afc_feedback/feedback.c", "afc_feedback/menu.c"),
     "z72_af_area_shortcut": ("af_area_shortcut/input.c", "af_area_shortcut/menu.c", "af_area_shortcut/settings.c"),
     "z72_f2_controls": ("f2_controls/controls.c", "f2_controls/native_input.c", "f2_controls/native_menu.c"),
+    "z72_photo_xpan": ("photo_xpan/xpan.c", "photo_xpan/menu.c"),
     "z72_composition_reference": (
         "composition_reference/overlay.c", "composition_reference/menu.c",
         "composition_reference/picker.c", "composition_reference/settings.c",
@@ -177,8 +181,13 @@ def build(*, defines=("Z72_BIRD_S4",)):
                 "static const unsigned char preview_data[] = {\n    " + ",\n    ".join(rows) + "\n};\n",
                 encoding="ascii")
         build_wireless(directory)
+        favorite_keys = [zlib.crc32(name.encode("ascii")) | 0x80000000 for name in FEATURES]
+        if len(set(favorite_keys)) != len(favorite_keys):
+            raise ValueError("My Menu feature key collision")
+        keys = ", ".join(f"{key:#010x}u" for key in favorite_keys)
         (directory / "feature_registry.h").write_text(
-            f"#define Z72_FEATURE_COUNT {len(FEATURES)}u\n", encoding="ascii")
+            f"#define Z72_FEATURE_COUNT {len(FEATURES)}u\n"
+            f"#define Z72_FEATURE_MENU_KEYS {{{keys}}}\n", encoding="ascii")
         declarations = "".join(f'extern __attribute__((visibility("hidden"))) '
                                f'const struct z72_feature {name};\n' for name in FEATURES)
         entries = ", ".join(f"&{name}" for name in FEATURES)

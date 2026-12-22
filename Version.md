@@ -8,19 +8,40 @@
 
 建议更新到 `1.70-r5`宿主, `1.70-r5`增加了对另外一颗 e6 的控制. [快速开始](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md)
 
-当前 v0.40.0 主模块支持 `1.70-r4` 和 `1.70-r5` 宿主。要使用照片 3D LUT，或让鸟类、飞机、车辆 AF 和增强人脸识别使用副 E6，需使用 `1.70-r5`，并在同一卡根目录放置配对的 `Z72APP.BIN` 和 `Z72SLV.BIN`。 [快速开始](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md)
+当前 v0.41.0 主模块支持 `1.70-r4` 和 `1.70-r5` 宿主。要使用照片 3D LUT、胶片模拟，或让鸟类、飞机、车辆 AF 和增强人脸识别使用副 E6，需使用 `1.70-r5`，并在同一卡根目录放置配对的 `Z72APP.BIN` 和 `Z72SLV.BIN`。 [快速开始](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md)
 
 USB 外接识别请下载 ZBridge。 [下载与连接说明](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/usb-external-af.md)
 
 We recommend updating to host firmware `1.70-r5`, which adds support for controlling the second EXPEED 6 processor. [Quick Start](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md#english)
 
-The v0.40.0 main module supports host firmware `1.70-r4` and `1.70-r5`. To use photo 3D LUTs or enable the second EXPEED 6 for Bird, Aircraft, Vehicle AF, or Enhanced face detection, use `1.70-r5` and place matching `Z72APP.BIN` and `Z72SLV.BIN` files in the root of the same card. [Quick Start](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md#english)
+The v0.41.0 main module supports host firmware `1.70-r4` and `1.70-r5`. To use photo 3D LUTs or Film simulation, or to enable the second EXPEED 6 for Bird, Aircraft, Vehicle AF, or Enhanced face detection, use `1.70-r5` and place matching `Z72APP.BIN` and `Z72SLV.BIN` files in the root of the same card. [Quick Start](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md#english)
 
 For USB external recognition, install ZBridge. [Download and setup](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/usb-external-af.md#english)
 
 <!-- release-compatibility:end -->
 
 <!-- 将新版本放在宿主固件要求下方、已有版本上方，使用 `## vX.Y.Z` 或 `## vX.Y.Z-preview.N` 作为标题。 -->
+
+## v0.41.0
+
+- 原厂「我的菜单」支持添加、删除和排序扩展项。收藏和顺序只保存在实际加载 `Z72APP.BIN` 的卡上，无需刷写宿主。已通过 Z 7 II 实机验证。 [我的菜单](docs/my-menu.md)
+- Nikon **My Menu** supports adding, removing, and ranking extension favorites. The list and its order are saved on the card that loaded `Z72APP.BIN`. Verified on a Z 7 II. [My Menu](docs/my-menu.md#english)
+
+- 新增「照片拍摄菜单 → 胶片模拟」。胶片颗粒可独立开启，提供强度、粗细和中间调偏向三项调节。支持原厂优化校准和 3D LUT 的 JPEG 成片，已通过 Z 7 II 实机验证。[胶片模拟](docs/film-simulation.md)
+- Added **Photo Shooting Menu → Film simulation** with a dedicated grain switch and controls for strength, coarseness, and mid-tone bias. Grain works with stock Picture Controls and 3D LUTs in JPEG capture. Verified on a Z 7 II. [Film simulation](docs/film-simulation.md#english)
+
+- 新增「照片拍摄菜单 → 取景区域」。LCD 和 EVF 支持 1:1、5:4、4:3、16:9、2:1、2.39:1 和 65:24 XPAN 遮幅，默认使用原厂取景。JPEG、NEF、预览和回放沿用原厂影像区域。取景功能已通过 Z 7 II 实机验证。 [取景区域](docs/viewfinder-area.md)
+- Added **Photo Shooting Menu → Viewfinder area**. The rear monitor and EVF offer framing masks for 1:1, 5:4, 4:3, 16:9, 2:1, 2.39:1, and 65:24 XPAN. The default is Original. JPEG, NEF, previews, and playback retain the Nikon image area. The framing feature passed testing on a Z 7 II. [Viewfinder area](docs/viewfinder-area.md#english)
+
+- 更新飞机、车辆、鸟类和人物 AF 的识别权重及门限。对照 v0.40.0 的同帧回放显示，飞机总体框召回由 40.95% 升至 62.86%，车辆 CompCars 框召回由 89.73% 升至 97.30%，CUB 鸟身框召回由 15.98% 升至 27.11%。更新后的四模型组合已通过 Z 7 II 实机验收。[飞机](docs/aircraft-af.md#v0410) · [车辆](docs/vehicle-af.md#v0410) · [鸟类](docs/bird-af.md#v0410) · [人物](docs/enhanced-face-detection.md#v0410)
+- Updated Aircraft, Vehicle, Bird and People AF weights and thresholds. In matched replay against v0.40.0, aircraft box recall increased from 40.95% to 62.86%, CompCars vehicle recall from 89.73% to 97.30% and CUB bird body recall from 15.98% to 27.11%. The four-model build passed on-camera acceptance on a Z 7 II. [Aircraft](docs/aircraft-af.md#v0410) · [Vehicle](docs/vehicle-af.md#v0410) · [Bird](docs/bird-af.md#v0410) · [People](docs/enhanced-face-detection.md#v0410)
+- 赞美 [nie-yuki](https://github.com/nie-yuki) 贡献本版四套 AF 模型的权重和识别门限。 [飞机 PR #27](https://github.com/JKWTCN/z7ii-extensions/pull/27) · [车辆 PR #29](https://github.com/JKWTCN/z7ii-extensions/pull/29) · [鸟类 PR #32](https://github.com/JKWTCN/z7ii-extensions/pull/32) · [人物 PR #30](https://github.com/JKWTCN/z7ii-extensions/pull/30)
+- Thanks to [nie-yuki](https://github.com/nie-yuki) for the weights and detection thresholds for this release’s four AF models. [Aircraft PR #27](https://github.com/JKWTCN/z7ii-extensions/pull/27) · [Vehicle PR #29](https://github.com/JKWTCN/z7ii-extensions/pull/29) · [Bird PR #32](https://github.com/JKWTCN/z7ii-extensions/pull/32) · [People PR #30](https://github.com/JKWTCN/z7ii-extensions/pull/30)
+- 「设定菜单 → 导出日志」增加飞机和车辆 AF 的主 E6 推理、副 E6 推理及请求往返三组计时。副 E6 需要使用 1.70-r5 和配对的主、副模块。[诊断字段](docs/firmware-version.md#导出日志--export-log)
+- **Setup Menu → Export log** adds separate main-processor inference, second-processor inference and round-trip timings for Aircraft and Vehicle AF. The second processor requires host 1.70-r5 and matching modules. [Log fields](docs/firmware-version.md#导出日志--export-log)
+
+- 赞美 [jackControls](https://github.com/jackControls) 贡献连拍组删修复和 macOS 版 Z7II Tools。组删时若 RAW 和 JPEG 有配对记录但缺少其中一份，会保留剩余文件。macOS 版提供简体中文和英文界面，以及五个可独立运行的命令行工具。 [组删 PR #24](https://github.com/JKWTCN/z7ii-extensions/pull/24) · [macOS PR #31](https://github.com/JKWTCN/z7ii-extensions/pull/31) · [macOS 构建说明](tools/macos/README.md)
+- Thanks to [jackControls](https://github.com/jackControls) for the burst deletion fix and Z7II Tools for macOS. Burst deletion keeps the remaining file if one member of a recorded RAW/JPEG pair is missing. The macOS app has Simplified Chinese and English interfaces, and all five tools can also run from the command line. [Burst deletion PR #24](https://github.com/JKWTCN/z7ii-extensions/pull/24) · [macOS PR #31](https://github.com/JKWTCN/z7ii-extensions/pull/31) · [macOS build instructions](tools/macos/README.md)
 
 ## v0.40.0
 

@@ -7,6 +7,7 @@
 #include "menu_input.h"
 #include "setup_switch.h"
 #include "movie_menu.h"
+#include "my_menu.h"
 #include "photo_menu.h"
 #include "photo_capture_hooks.h"
 #include "photo_af.h"
@@ -134,6 +135,7 @@ z72_u32 z72_main(const struct z72_api *api)
     z72_playback_i_publish();
     z72_movie_menu_publish();
     z72_photo_menu_publish();
+    z72_my_menu_install();
     z72_movie_ui_install();
     z72_photo_capture_hooks_install();
     z72_features_install_hooks();

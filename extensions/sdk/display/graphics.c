@@ -45,11 +45,24 @@ void z72_graphics_defer_completion(u32 command,u32 result)
     (void)command;(void)result;
 }
 
+static int draw_content_from(u32 first,volatile u32 *message)
+{
+    for (u32 i=first;i<content_count;++i)
+        if (content[i](message)) return 1;
+    z72_graphics_native(message);
+    return 0;
+}
+
 void z72_graphics_draw_content(volatile u32 *message)
 {
-    for (u32 i=0;i<content_count;++i)
-        if (content[i](message)) return;
-    z72_graphics_native(message);
+    draw_content_from(0,message);
+}
+
+int z72_graphics_draw_content_after(u32 (*handler)(volatile u32 *),volatile u32 *message)
+{
+    u32 first=0;
+    while (first<content_count && content[first]!=handler) ++first;
+    return draw_content_from(first+1u,message);
 }
 
 static void dispatch(volatile u32 *message)

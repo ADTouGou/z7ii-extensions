@@ -24,12 +24,13 @@ struct jpeg_rows { _Alignas(64) unsigned char data[2*STRIP_ROWS*MAX_WIDTH]; };
 static struct jpeg_rows capture_rows;
 static u32 processing,table_ready;
 /* Snapshotted by the JPEG caller and copied into each private tile job. */
-static u32 capture_weight;
+static u32 capture_weight,capture_workers;
 static u32 *jpeg_table;
 
 struct surface {
     u32 y,uv,pitch_y,pitch_uv,width,height;
     int cached_y,cached_uv;
+    struct film_grain grain;
 };
 
 static u32 core_id(void)
@@ -88,7 +89,8 @@ static int decode(u32 descriptor,struct surface *surface)
      * straddle this image and a different writer. */
     if (cached_y<0 || cached_uv<0 || overlap(y,y_size,uv,uv_size) ||
         (cached_y && (pitch_y&31u)) || (cached_uv && (pitch_uv&31u))) return 0;
-    *surface=(struct surface){y,uv,pitch_y,pitch_uv,width,height,cached_y,cached_uv};
+    *surface=(struct surface){y,uv,pitch_y,pitch_uv,width,height,cached_y,cached_uv,
+                              {0,0,0,FILM_GRAIN_FINE,FILM_GRAIN_BIAS_DEFAULT}};
     return 1;
 }
 
@@ -104,7 +106,7 @@ static int disjoint(const struct surface *a,const struct surface *b)
  * its tile alone until acknowledged and finish the actual surface locally. */
 static int tile_idle(struct lut_lane *lane)
 {
-    z72_slave_peer_invalidate(&lane->completed,4);
+    z72_slave_peer_invalidate(&lane->completed,8);
     return *(volatile u32 *)&lane->completed==lane->job.serial;
 }
 
@@ -317,23 +319,27 @@ static void warm_worker(void)
 enum { HELPER_ROWS=32, IDLE=0, QUEUED, WORKING };
 struct helper_slot {
     u32 width,pinned,weight;
+    struct film_grain grain;
     _Alignas(64) unsigned char tile[2*HELPER_ROWS*FULL_WIDTH];
 };
 static struct helper_slot helpers[2];
 
 #include "jpeg_wbwa.h"
 
+static void grade_grain_rows(const struct surface *s,u32 first,u32 count);
+
 static int dma_copy_tile(const struct surface *s,u32 first,int commit,unsigned char *tile,u32 rows,int remote,u32 *cursor)
 {
     u32 bytes=rows*s->width;
-    if(!dma_ready || dma_disabled || s->width<512 || s->cached_y || s->cached_uv ||
-       s->pitch_y!=s->width || s->pitch_uv!=s->width || bytes<32768 || (bytes&63u))
+    int chroma=capture_weight!=0;
+    if(!dma_ready || dma_disabled || s->width<512 || s->cached_y || s->pitch_y!=s->width ||
+       (chroma && (s->cached_uv || s->pitch_uv!=s->width)) || bytes<32768 || (bytes&63u))
         return 0;
     u32 y=s->y+first*s->width,uv=s->uv+first*s->width;
-    if(!dma_identity(y,bytes) || !dma_identity(uv,bytes) ||
-       !dma_identity((u32)tile,2*bytes)) return 0;
+    if(!dma_identity(y,bytes) || (chroma && !dma_identity(uv,bytes)) ||
+       !dma_identity((u32)tile,(chroma ? 2u : 1u)*bytes)) return 0;
     u32 channels[2];
-    int count=dma_acquire(channels);
+    int count=dma_acquire(channels,chroma ? 2 : 1);
     if(!count) return 0;
     u32 a=(u32)tile,b=a+bytes;
     struct helper_slot *slot=tile==helpers[0].tile ? &helpers[0] :
@@ -341,24 +347,31 @@ static int dma_copy_tile(const struct surface *s,u32 first,int commit,unsigned c
     int clean_result=commit && (remote || slot);
     /* Once IDLE, a helper has cleaned its entire last output. No CPU
      * writes it again before refill. Keep the post-DMA invalidate. */
-    int refill=!commit && slot && slot->width==s->width;
+    int refill=!commit && slot && slot->width==s->width && (slot->weight!=0)==chroma;
     /* Worker results are already clean. Local scratch still needs a clean. */
     /* Each plane spans whole cache lines. Prepare UV while Y is in
      * flight, then retire Y independently while the UV channel runs. */
     if(!clean_result && !refill) full_tile_sync(tile,bytes,commit);
     dma_start(channels[0],commit ? y : a,commit ? a : y,bytes);
-    if(!clean_result && !refill) full_tile_sync(tile+bytes,bytes,commit);
-    else if(clean_result && count==1) full_tile_sync(tile+bytes,bytes,0);
-    if(count==2)
-        dma_start(channels[1],commit ? uv : b,commit ? b : uv,bytes);
-    else
-        full_copy_aligned((void *)(commit ? uv : b),(const void *)(commit ? b : uv),bytes);
+    if(chroma) {
+        if(!clean_result && !refill) full_tile_sync(tile+bytes,bytes,commit);
+        else if(clean_result && count==1) full_tile_sync(tile+bytes,bytes,0);
+        if(count==2)
+            dma_start(channels[1],commit ? uv : b,commit ? b : uv,bytes);
+        else
+            full_copy_aligned((void *)(commit ? uv : b),(const void *)(commit ? b : uv),bytes);
+    }
 
     /* Only the JPEG owner advances the unreserved front. The helper
      * transfer is at the far end. Never recurse into a scratch copy or
      * undo completed front rows if this transfer needs a CPU retry. */
-    if(cursor && count==2 && s==mapped_surface && grade_alias_strip(s,*cursor,4)) {
-        *cursor+=4;
+    if(cursor && s==mapped_surface) {
+        if(!chroma) {
+            grade_grain_rows(s,*cursor,4);
+            *cursor+=4;
+        } else if(count==2 && grade_alias_strip(s,*cursor,4)) {
+            *cursor+=4;
+        }
     }
     int ok=dma_finish(channels[0]);
     if(!commit && !remote) full_tile_sync(tile,bytes,0);
@@ -369,7 +382,7 @@ static int dma_copy_tile(const struct surface *s,u32 first,int commit,unsigned c
     }
     /* DMA writes are already visible to the master. With one channel
      * only the CPU-copied UV plane needs a clean before handoff. */
-    if(!commit && remote && count==1) full_tile_sync(tile+bytes,bytes,1);
+    if(chroma && !commit && remote && count==1) full_tile_sync(tile+bytes,bytes,1);
     if(!ok) {
         dma_disabled=1;
         return 0;
@@ -380,31 +393,37 @@ static int dma_copy_tile(const struct surface *s,u32 first,int commit,unsigned c
 static void transfer_tile(const struct surface *s,u32 first,int commit,unsigned char *tile,u32 rows,struct lut_lane *lane,u32 *cursor)
 {
     u32 plane=rows*s->width;
+    int chroma=capture_weight!=0;
+    u32 bytes=(chroma ? 2u : 1u)*plane;
     int moved=dma_copy_tile(s,first,commit,tile,rows,lane!=0,cursor);
     if(!moved) {
-        if(commit && lane) full_tile_sync(tile,2*plane,0);
-        for(u32 i=0;i<rows;++i) {
+        if(commit && lane) full_tile_sync(tile,bytes,0);
+        if(!chroma && !s->cached_y && s->pitch_y==s->width) {
+            unsigned char *y=(void *)(s->y+first*s->pitch_y);
+            copy_line(commit ? y : tile,commit ? tile : y,plane);
+        } else for(u32 i=0;i<rows;++i) {
             unsigned char *row=tile+i*s->width;
             unsigned char *y=(void *)(s->y+(first+i)*s->pitch_y);
             unsigned char *uv=(void *)(s->uv+(first+i)*s->pitch_uv);
             if(s->cached_y) z72_slave_peer_invalidate(y,s->width);
-            if(s->cached_uv) z72_slave_peer_invalidate(uv,s->width);
+            if(chroma && s->cached_uv) z72_slave_peer_invalidate(uv,s->width);
             if(commit) {
                 copy_line(y,row,s->width);
-                copy_line(uv,row+plane,s->width);
+                if(chroma) copy_line(uv,row+plane,s->width);
                 if(s->cached_y) z72_slave_peer_clean(y,s->width);
-                if(s->cached_uv) z72_slave_peer_clean(uv,s->width);
+                if(chroma && s->cached_uv) z72_slave_peer_clean(uv,s->width);
             } else {
                 copy_line(row,y,s->width);
-                copy_line(row+plane,uv,s->width);
+                if(chroma) copy_line(row+plane,uv,s->width);
             }
         }
     }
     if(!commit && lane) {
-        if(!moved) full_tile_sync(tile,2*plane,1);
+        if(!moved) full_tile_sync(tile,bytes,1);
         lane->job.width=s->width;
         lane->job.rows=rows;
         lane->job.weight=capture_weight;
+        lane->job.grain=film_grain_offset(s->grain,first);
         ++lane->job.serial;
         z72_slave_peer_clean(&lane->job,sizeof(lane->job));
     }
@@ -466,6 +485,10 @@ static void adapt_columns(const struct surface *s)
 
 static void grade_rows(const struct surface *s,struct jpeg_rows *scratch,u32 first,u32 count)
 {
+    if(!capture_weight) {
+        grade_grain_rows(s,first,count);
+        return;
+    }
     /* Only the encoder task may write the actual JPEG surface. Keep
      * mixed mappings and partial cache lines on the scratch path. */
     if(s->cached_y==1 && s->cached_uv==1 && !((s->width|s->pitch_y|s->pitch_uv)&63u)) {
@@ -475,6 +498,7 @@ static void grade_rows(const struct surface *s,struct jpeg_rows *scratch,u32 fir
             z72_slave_peer_invalidate(y,s->width);
             z72_slave_peer_invalidate(uv,s->width);
             full_row(y,uv,s->width,jpeg_table,capture_weight);
+            if(s->grain.seed) film_grain_row(y,s->width,film_grain_offset(s->grain,i));
             z72_slave_peer_clean(y,s->width);
             z72_slave_peer_clean(uv,s->width);
         }
@@ -484,7 +508,8 @@ static void grade_rows(const struct surface *s,struct jpeg_rows *scratch,u32 fir
         u32 rows=count<STRIP_ROWS ? count : STRIP_ROWS;
         if(s!=mapped_surface || !grade_alias_strip(s,first,rows)) {
             transfer_tile(s,first,0,scratch->data,rows,0,0);
-            full_strip(scratch->data,s->width,rows,jpeg_table,capture_weight);
+            full_strip(scratch->data,s->width,rows,jpeg_table,capture_weight,
+                       film_grain_offset(s->grain,first));
             transfer_tile(s,first,1,scratch->data,rows,0,0);
         }
         first+=rows;
@@ -514,10 +539,15 @@ static void assist_rows(void)
             u32 state=QUEUED;
             if(!__atomic_compare_exchange_n(&shared.helper[slot-helpers].value,&state,WORKING,0,
                                              __ATOMIC_ACQUIRE,__ATOMIC_RELAXED)) continue;
-            if(!slot->pinned) prepare_table(core_id());
-            full_strip_pinned(slot->tile,slot->width,HELPER_ROWS,jpeg_table,slot->pinned,slot->weight);
-            unpin_lookup(slot->pinned);
-            full_tile_sync(slot->tile,2*slot->width*HELPER_ROWS,1);
+            if(slot->weight) {
+                if(!slot->pinned) prepare_table(core_id());
+                full_strip_pinned(slot->tile,slot->width,HELPER_ROWS,jpeg_table,slot->pinned,
+                                  slot->weight,slot->grain);
+                unpin_lookup(slot->pinned);
+            } else {
+                film_grain_tile(slot->tile,slot->width,HELPER_ROWS,slot->grain);
+            }
+            full_tile_sync(slot->tile,(slot->weight ? 2u : 1u)*slot->width*HELPER_ROWS,1);
             __atomic_store_n(&shared.helper[slot-helpers].value,IDLE,__ATOMIC_RELEASE);
             z72_slave_peer_clean(&shared.helper[index],4);
             next=index^1u;
@@ -531,7 +561,9 @@ static void start_helper(u32 core)
     static const struct z72_af_slave_task tasks[]={
         Z72_AF_SLAVE_TASK(assist_rows,1),Z72_AF_SLAVE_TASK(assist_rows,2)
     };
-    if(core>1) return;
+    static int attempted;
+    if(core>1 || attempted) return;
+    attempted=1;
     helper_core=core^1u;
     int id=CALL(0x1003bc3cu,int,const void *)(&tasks[helper_core]);
     if(id>0 && CALL(0x1003c2f0u,int,int,u32)(id,0)>=0) {
@@ -545,11 +577,13 @@ static int start_local_tile(const struct surface *s,u32 split,struct helper_slot
        __atomic_load_n(&shared.helper[slot-helpers].value,__ATOMIC_ACQUIRE)!=IDLE) return 0;
     /* A late helper can outlive the capture's lease guard. Transfer a
      * reader reference with its job so it never needs an unbuilt cache. */
-    slot->pinned=capture_direct ? pin_lookup() : 0;
-    if(capture_direct && !slot->pinned) return 0;
+    int pin=capture_weight && capture_direct;
+    slot->pinned=pin ? pin_lookup() : 0;
+    if(pin && !slot->pinned) return 0;
     transfer_tile(s,split,0,slot->tile,HELPER_ROWS,0,cursor);
     slot->width=s->width;
     slot->weight=capture_weight;
+    slot->grain=film_grain_offset(s->grain,split);
     __atomic_store_n(&shared.helper[slot-helpers].value,QUEUED,__ATOMIC_RELEASE);
     if(CALL(0x1003f000u,int,int)(helper_id)<0) {
         u32 state=QUEUED;
@@ -576,7 +610,7 @@ static int queue_preview(struct surface *main,u32 count,u32 *next,struct pending
         struct surface *small=main+i;
         if(small->width&3u) continue;
         u32 rows=small->height>128 ? 128 : small->height&~15u;
-        while(rows && !lut_job_valid(small->width,rows)) rows-=16;
+        while(rows && !lut_job_valid(small->width,rows,1)) rows-=16;
         if(!rows) continue;
         small->height-=rows;
         *job=(struct pending_tile){small,next[i-1],rows};
@@ -590,7 +624,9 @@ static void commit_lane(struct pending_tile *job,u32 index)
 {
     struct lut_lane *lane=&shared.lanes[index];
     if(lane->rejected) grade_rows(job->image,&capture_rows,job->first,job->rows);
-    else transfer_tile(job->image,job->first,1,lane->tile,job->rows,lane,0);
+    else {
+        transfer_tile(job->image,job->first,1,lane->tile,job->rows,lane,0);
+    }
     job->image=0;
 }
 
@@ -604,7 +640,7 @@ static void grade_parallel(struct surface *s,u32 count)
     }
     /* Reserve copies from the bottom, consume local strips from the top.
      * Each worker gets another tile immediately on returning its last one. */
-    u32 first=0,end=s->height;
+    u32 first=0,end=s->height,remote_rows=capture_weight ? FULL_ROWS : 2u*FULL_ROWS;
     u32 next[THUMBNAILS]={0};
     struct pending_tile pending[2];
     pending[0].image=pending[1].image=0;
@@ -628,15 +664,15 @@ static void grade_parallel(struct surface *s,u32 count)
         }
         for(u32 i=0;i<2;++i) {
             struct lut_lane *lane=&shared.lanes[i];
-            if(!(shared.control.workers&(1u<<i)) || !tile_idle(lane)) continue;
+            if(!(capture_workers&(1u<<i)) || !tile_idle(lane)) continue;
             struct pending_tile *job=&pending[i];
             if(job->image) commit_lane(job,i);
-            if(end-first>=3*FULL_ROWS) {
+            if(end-first>=3*remote_rows) {
                 /* Give large previews a head start while both slave cores
                  * process the main image. Bound work by pixels, not rows. */
-                if(end-first<8*FULL_ROWS || !queue_preview(s,count,next,job)) {
-                    end-=FULL_ROWS;
-                    *job=(struct pending_tile){s,end,FULL_ROWS};
+                if(count==1 || end-first<8*FULL_ROWS || !queue_preview(s,count,next,job)) {
+                    end-=remote_rows;
+                    *job=(struct pending_tile){s,end,remote_rows};
                 }
                 transfer_tile(job->image,job->first,0,lane->tile,job->rows,lane,0);
                 dispatched=1;
@@ -677,37 +713,37 @@ static void grade_parallel(struct surface *s,u32 count)
     }
 }
 
-static enum lut_jpeg_gate grade_capture(u32 request)
+static void grade_grain_rows(const struct surface *s,u32 first,u32 count)
 {
-    if (!ram(request,0x10)) return LUT_JPEG_CONTEXT;
-    u32 context=WORD(request+0xcu);
-    if (!ram(context,0x4f8)) return LUT_JPEG_CONTEXT;
-    u32 output=WORD(context+0x41cu),settings=WORD(context+0x4f4u);
-    if (!ram(output,0x48) || !ram(settings,0x2c08)) return LUT_JPEG_OUTPUT;
-    if (WORD(output+8u)) return LUT_JPEG_ALREADY_SUBMITTED;
-    if (!CALL(0x10135ac1u,int,u32)(settings+0x200u)) return LUT_JPEG_MODE;
-    u32 image=WORD(context+0x408u),small=WORD(context+0x418u);
-    struct surface surfaces[1u+THUMBNAILS];
-    if (!ram(image,0x34) || !decode(image+0x18u,&surfaces[0])) {
-        return LUT_JPEG_SURFACE;
-    }
-    u32 count=1;
-    if (ram(small,0x68)) {
-        static const unsigned char descriptions[]={0x14,0x30,0x4c};
-        for (u32 index=0;index<THUMBNAILS;++index) {
-            if (WORD(small+8u+4u*index)!=1 ||
-                !decode(small+descriptions[index],&surfaces[count]) ||
-                surfaces[count].width>1920u || surfaces[count].height>1280u) continue;
-            u32 previous=0;
-            while (previous<count && disjoint(&surfaces[previous],&surfaces[count])) ++previous;
-            if (previous==count) ++count;
+    for(u32 row=first;row<first+count;++row) {
+        u32 address=s->y+row*s->pitch_y;
+        u32 alias=mapped_surface ? row_alias(address,s->width) : 0;
+        unsigned char *original=(void *)address;
+        unsigned char *pixels=alias ? (void *)alias : original;
+        if(alias) full_tile_sync(pixels,s->width,0);
+        else if(s->cached_y) z72_slave_peer_invalidate(pixels,s->width);
+        /* Keep per-pixel loads in cache even when the stock surface
+         * is uncached and a temporary alias could not be mapped. */
+        if(!alias && s->cached_y!=1) {
+            pixels=capture_rows.data;
+            copy_line(pixels,original,s->width);
         }
+        film_grain_row(pixels,s->width,film_grain_offset(s->grain,row));
+        if(pixels==capture_rows.data) copy_line(original,pixels,s->width);
+        if(alias) full_tile_sync(pixels,s->width,1);
+        else if(s->cached_y) z72_slave_peer_clean(original,s->width);
     }
-    static u32 sequence;
-    if(!++sequence) ++sequence;
+    __asm__ volatile("dsb sy" ::: "memory");
+}
+
+/* A false return leaves all pixels untouched. For Y3D4 a validated
+ * lease is required before starting any LUT work. */
+static int grade_lut_surfaces(struct surface *surfaces,u32 count,u32 sequence)
+{
     shared.direct_request=sequence;
     capture_direct=0;
-    shared.busy=LUT_GRADING;
+    int combined=surfaces[0].grain.seed!=0;
+    shared.busy=combined ? LUT_CHECKING : LUT_GRADING;
     z72_slave_peer_clean(&shared.busy,8);
     int own=!__atomic_exchange_n(&lease_guard,1,__ATOMIC_ACQUIRE);
     /* Raw has no dictionary. Allow the short heartbeat check to finish. */
@@ -732,7 +768,11 @@ static enum lut_jpeg_gate grade_capture(u32 request)
         if(own) __atomic_store_n(&lease_guard,0,__ATOMIC_RELEASE);
         shared.direct_request=0;
         z72_slave_peer_clean(&shared.busy,8);
-        return LUT_JPEG_SURFACE;
+        return 0;
+    }
+    if(combined) {
+        shared.busy=LUT_COMBINED_GRADING;
+        z72_slave_peer_clean(&shared.busy,4);
     }
     u32 core=core_id();
     static u32 generation,fallback_generation;
@@ -753,7 +793,7 @@ static enum lut_jpeg_gate grade_capture(u32 request)
     }
     dma_check();
     if(!__atomic_load_n(&direct_ready,__ATOMIC_ACQUIRE)) adapt_columns(&surfaces[0]);
-    wbwa_begin(&surfaces[0]);
+    wbwa_begin(&surfaces[0],1);
     grade_parallel(&surfaces[0],count);
     wbwa_release();
     for (u32 index=1;index<count;++index) {
@@ -764,6 +804,54 @@ static enum lut_jpeg_gate grade_capture(u32 request)
     if(own) {
         missed_beats=0;
         __atomic_store_n(&lease_guard,0,__ATOMIC_RELEASE);
+    }
+    return 1;
+}
+
+static enum lut_jpeg_gate grade_capture(u32 request,u32 level,u32 size,u32 bias)
+{
+    if (!ram(request,0x10)) return LUT_JPEG_CONTEXT;
+    u32 context=WORD(request+0xcu);
+    if (!ram(context,0x4f8)) return LUT_JPEG_CONTEXT;
+    u32 output=WORD(context+0x41cu),settings=WORD(context+0x4f4u);
+    if (!ram(output,0x48) || !ram(settings,0x2c08)) return LUT_JPEG_OUTPUT;
+    if (WORD(output+8u)) return LUT_JPEG_ALREADY_SUBMITTED;
+    if (!CALL(0x10135ac1u,int,u32)(settings+0x200u)) return LUT_JPEG_MODE;
+    u32 image=WORD(context+0x408u),small=WORD(context+0x418u);
+    struct surface surfaces[1u+THUMBNAILS];
+    if (!ram(image,0x34) || !decode(image+0x18u,&surfaces[0])) return LUT_JPEG_SURFACE;
+    u32 count=1;
+    if (capture_weight && ram(small,0x68)) {
+        static const unsigned char descriptions[]={0x14,0x30,0x4c};
+        for (u32 index=0;index<THUMBNAILS;++index) {
+            if (WORD(small+8u+4u*index)!=1 ||
+                !decode(small+descriptions[index],&surfaces[count]) ||
+                surfaces[count].width>1920u || surfaces[count].height>1280u) continue;
+            u32 previous=0;
+            while (previous<count && disjoint(&surfaces[previous],&surfaces[count])) ++previous;
+            if (previous==count) ++count;
+        }
+    }
+    static u32 sequence;
+    if(!++sequence) ++sequence;
+    if(level) {
+        u32 amplitude=(2u<<level)-1u;
+        surfaces[0].grain=(struct film_grain){
+            .seed=(sequence*0x85ebca6bu)|1u,.mask=amplitude*0x01010101u,.size=size,.bias=bias
+        };
+    }
+    if(!capture_weight || !grade_lut_surfaces(surfaces,count,sequence)) {
+        if(!level) return LUT_JPEG_SURFACE;
+        capture_weight=0;
+        shared.busy=LUT_FILM_GRADING;
+        z72_slave_peer_clean(&shared.busy,4);
+        if(surfaces[0].height>=2*HELPER_ROWS && !(surfaces[0].width&3u)) {
+            start_helper(core_id());
+            dma_check();
+        }
+        wbwa_begin(&surfaces[0],0);
+        grade_parallel(&surfaces[0],1);
+        wbwa_release();
     }
     return LUT_JPEG_GRADED;
 }
@@ -776,10 +864,18 @@ static u32 jpeg(u32 request,u32 a,u32 b,u32 c)
         shared.busy=LUT_CHECKING;
         z72_slave_peer_clean(&shared.busy,4);
         z72_slave_peer_invalidate(&shared.control,sizeof(shared.control));
-        capture_weight=shared.control.weight;
-        if(shared.control.enabled && capture_weight && capture_weight<=LUT_WEIGHT_FULL &&
-           __atomic_load_n(&jpeg_table,__ATOMIC_ACQUIRE) &&
-           (shared.control.bytes<=WIDE_LIMIT || shared.control.bytes==RAW_BYTES)) grade_capture(request);
+        u32 weight=shared.control.weight;
+        capture_weight=shared.control.enabled && weight<=LUT_WEIGHT_FULL &&
+            __atomic_load_n(&jpeg_table,__ATOMIC_ACQUIRE) &&
+            (shared.control.bytes<=WIDE_LIMIT || shared.control.bytes==RAW_BYTES) ? weight : 0;
+        z72_slave_peer_invalidate(&shared.grain,sizeof(shared.grain));
+        u32 packed=__atomic_load_n(&shared.grain,__ATOMIC_ACQUIRE);
+        u32 level=packed&255u,size=(packed>>8)&255u,bias=(packed>>16)&255u;
+        if(level>FILM_GRAIN_HIGH) level=FILM_GRAIN_OFF;
+        if(!level || size<FILM_GRAIN_FINE || size>FILM_GRAIN_COARSE) size=FILM_GRAIN_FINE;
+        if(!level || bias<FILM_GRAIN_BIAS_MIN || bias>FILM_GRAIN_BIAS_MAX) bias=FILM_GRAIN_BIAS_DEFAULT;
+        capture_workers=(capture_weight ? shared.control.workers : 0u) | (level ? (packed>>24)&3u : 0u);
+        if(capture_weight || level) grade_capture(request,level,size,bias);
         z72_slave_peer_clean(shared.helper,sizeof(shared.helper));
         shared.busy=LUT_IDLE;
         z72_slave_peer_clean(&shared.busy,4);

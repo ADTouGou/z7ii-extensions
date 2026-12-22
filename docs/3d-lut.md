@@ -56,6 +56,8 @@ Y3D4 在相机上分 64 个 768 KiB 数据块读取。双缓冲让读卡、优�
 
 ## 拍摄时的提示
 
+从 v0.41.0 起，同时开启[胶片颗粒](film-simulation.md)时，先套色再加颗粒，后屏显示「3D LUT + 胶片模拟中…」。
+
 按下快门后，后屏中央会在 JPEG 套色期间显示「正在应用 3D LUT...」。查表完成后提示自动消失，无需按 OK。此时相机可能仍在编码或写卡，取卡前请等存储卡访问指示灯熄灭。
 
 ![Z 7II 拍摄后在取景画面中央显示「正在应用 3D LUT...」](images/3d-lut/applying.png)
@@ -151,6 +153,8 @@ With host `1.70-r5`, install matching main and secondary modules from the same r
 Starting with v0.39.3, selecting an L slot switches continuous release to single frame (S). The self-timer keeps its delay and takes one shot per press. After you select a Nikon Picture Control or a B slot, the camera restores the previous continuous release setting (low, high, or high extended) and c2 self-timer shot count when shooting is idle. The module card stores pending settings in `LUTTIMER.CFG` for recovery after a restart.
 
 All three formats use the `.Y3D` extension and preserve every quantized lookup entry. The converter tries Y3D2 (5.125 MiB), then Y3D3 (up to 8.625 MiB), then uncompressed Y3D4 (48 MiB). Y3D4 loads in 64 chunks of 768 KiB. Double buffering overlaps card reads, transfers that prefer domain 0, and unpacking. Each EXPEED 6 verifies the data and expands three-byte entries into a 64 MiB aligned table. The main processor unpacks four entries at a time. The menu may pause during loading. Leave the camera on and the card in place.
+
+Starting with v0.41.0, enabling [film grain](film-simulation.md#english) alongside a LUT applies the LUT first, adds grain, and displays **3D LUT + Film simulation...**.
 
 After you take a photo, **Applying 3D LUT...** appears in the center of the display while the camera applies the lookup to the JPEG. The message clears automatically. Encoding and writing may continue, so wait for the card access lamp to go out before removing the card. [View the camera screenshot](images/3d-lut/applying.png).
 

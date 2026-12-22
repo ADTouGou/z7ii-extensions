@@ -3,6 +3,7 @@
 #define Z72_LUT_PEER_H
 
 #include <stdint.h>
+#include "film_grain.h"
 enum {
     FULL_EDGE=256, COLUMN_WORDS=16, DIRECTORY_WORDS=65536*COLUMN_WORDS,
     Y_PATTERNS=4096, C_PATTERNS=16384,
@@ -12,35 +13,38 @@ enum {
     CACHE_EDGE=32
 };
 
-enum { LUT_PEER_PROTOCOL=0x4c32375au, LUT_PEER_VERSION=37,
+enum { LUT_PEER_PROTOCOL=0x4c32375au,
+       LUT_PEER_VERSION=44,
        FULL_ROWS=16, FULL_WIDTH=8256, LUT_STRENGTH_MAX=10, LUT_WEIGHT_FULL=256 };
 
 static inline unsigned lut_strength_weight(unsigned step)
 {
     return (step*LUT_WEIGHT_FULL+LUT_STRENGTH_MAX/2)/LUT_STRENGTH_MAX;
 }
-/* Both nonzero states keep the master from replacing the table. */
-enum { LUT_IDLE, LUT_CHECKING, LUT_GRADING };
+/* Every nonzero state keeps the master from replacing the table. */
+enum { LUT_IDLE, LUT_CHECKING, LUT_GRADING, LUT_FILM_GRADING, LUT_COMBINED_GRADING };
 enum lut_jpeg_gate {
     LUT_JPEG_UNSEEN, LUT_JPEG_CONTEXT, LUT_JPEG_OUTPUT, LUT_JPEG_ALREADY_SUBMITTED,
     LUT_JPEG_MODE, LUT_JPEG_SURFACE, LUT_JPEG_GRADED
 };
 
 struct lut_lane {
-    _Alignas(64) struct { uint32_t serial,width,rows,weight; } job;
-    _Alignas(64) uint32_t completed,rejected;
+    _Alignas(64) struct { uint32_t serial,width,rows,weight; struct film_grain grain; } job;
+    _Alignas(64) uint32_t completed;
+    uint32_t rejected;
     _Alignas(64) unsigned char tile[2*FULL_ROWS*FULL_WIDTH];
 };
 
 /* The cross-E6 copy loop requires both planes together to span whole
  * 32-byte groups. Sixteen-row increments also align each DMA plane. */
-static inline int lut_job_valid(uint32_t width,uint32_t rows)
+static inline int lut_job_valid(uint32_t width,uint32_t rows,int chroma)
 {
     return width && width<=FULL_WIDTH && !(width&3u) && rows && rows<=128 &&
-           !(rows&15u) && width*rows<=FULL_WIDTH*FULL_ROWS;
+           !(rows&15u) && width*rows<=(chroma ? 1u : 2u)*FULL_WIDTH*FULL_ROWS;
 }
 
 struct lut_worker_state { _Alignas(64) uint32_t value; };
+
 
 struct lut_peer {
     /* The main E6 writes the header and table, only while consumers are idle. */
@@ -48,6 +52,8 @@ struct lut_peer {
         uint32_t enabled;
         uint32_t workers,generation,bytes,ticket,weight;
     } control;
+    /* Photo GUI publishes strength, size, bias and its worker mask in bytes 0–3. */
+    _Alignas(64) uint32_t grain;
     _Alignas(64) uint32_t ready;
     _Alignas(64) uint32_t busy;
     uint32_t direct_request;

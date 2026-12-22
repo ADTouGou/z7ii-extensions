@@ -35,6 +35,26 @@ __attribute__((used,section(".z72_peer"))) static const struct z72_slave_peer_he
 };
 #endif
 
+/* C 1.70 shares a 48 MHz physical counter between the two slave cores.
+ * Only core 0 advertises the frequency in CNTFRQ. The AF worker prefers
+ * core 1, which the on-camera dual-E6 CoreMark run measured at 48 MHz. */
+static int inference_clock_ready(void)
+{
+    u32 mode,midr;
+    __asm__ volatile("mrs %0, cpsr" : "=r"(mode));
+    mode&=31u;
+    if (mode!=0x13u && mode!=0x1fu) return 0;
+    __asm__ volatile("mrc p15,0,%0,c0,c0,0" : "=r"(midr));
+    return (midr&0xff00fff0u)==0x4100c070u;
+}
+
+static u32 inference_counter(void)
+{
+    u32 low,high;
+    __asm__ volatile("isb\n\tmrrc p15,0,%0,%1,c14" : "=&r"(low),"=&r"(high) :: "memory");
+    return low;
+}
+
 static void process_frame(void)
 {
     z72_slave_peer_invalidate(&mailbox.request,sizeof(mailbox.request));
@@ -45,13 +65,21 @@ static void process_frame(void)
     struct z72_subject_af_hit hit={0};
     z72_subject_af_infer *infer=model<Z72_SUBJECT_AF_MODEL_COUNT ? z72_subject_af_slave_models[model] : 0;
     int found=0;
+    int timed_model=z72_subject_af_has_inference_timing(model);
+    if (timed_model) {
+        mailbox.reply.inference_ticks=0;
+        mailbox.reply.inference_tag=Z72_SUBJECT_AF_TIMING_TAG;
+    }
 #ifdef Z72_BIRD_S4
     mailbox.reply.work.tag=0;
 #endif
     if (infer && roi.left<roi.right && roi.top<roi.bottom &&
         roi.right<=Z72_SUBJECT_AF_WIDTH && roi.bottom<=Z72_SUBJECT_AF_HEIGHT) {
         z72_slave_peer_invalidate(mailbox.pixels,sizeof(mailbox.pixels));
+        int timed=timed_model && inference_clock_ready();
+        u32 start=timed ? inference_counter() : 0;
         found=(*infer)(mailbox.pixels,&roi,&hit);
+        if (timed) mailbox.reply.inference_ticks=inference_counter()-start;
     }
     mailbox.reply.hit=hit;
     mailbox.reply.found=found;

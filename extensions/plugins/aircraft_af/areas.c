@@ -163,7 +163,9 @@ static const struct z72_menu_font font={glyphs,sizeof(glyphs)/sizeof(*glyphs),fo
 static const struct z72_menu_resources resources={
     .labels=3,.label=label,.icons=4,.images=images,.bind=bind,.menu_font=&font
 };
+extern const struct z72_diagnostics_source z72_aircraft_timing;
 __attribute__((visibility("hidden"))) const struct z72_feature z72_aircraft_af={
+    .diagnostics=&z72_aircraft_timing,
     .resources=&resources,.photo_af=areas,.subject_af=&aircraft_detector,.prepare_hooks=register_subject,
     .settings_profiles=profiles,.update_live=update
 };

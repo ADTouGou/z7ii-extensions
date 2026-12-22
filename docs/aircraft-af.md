@@ -33,6 +33,34 @@ The model takes 384×256 grayscale frames with an 8-pixel output stride and a Q9
 
 In the held-out test, none of the 117 frames with aircraft smaller than 8 pixels along the longest box edge had a qualifying box. Recall was 42.82% on 3,975 frames where that edge was at least 16 pixels in the 384×256 input.
 
+## v0.41.0
+
+更新飞机 Q9 权重和门限，另与早期 #27（82541db）比较。[权重提交 #27（c1fe583）](https://github.com/JKWTCN/z7ii-extensions/pull/27)
+
+Updated Aircraft AF weights and the detection gate. The table also includes the earlier #27 revision (82541db).
+
+表中两版使用同一批 384 × 256 灰度图和各自的阈值，运行定点 C 推理。框召回按候选框与标注的 IoU ≥ 0.50 统计。
+
+Both versions use the same 384 × 256 grayscale inputs, fixed-point C inference and their own thresholds. Box recall measures proposals with IoU ≥ 0.50.
+
+| 指标 / Metric | v0.40.0 | 前版 #27 / Prior #27 | v0.41.0 #27 |
+|---|---:|---:|---:|
+| 总体框召回 / Overall box recall | 1,707/4,168（40.95%） | 2,431/4,168（58.33%） | 2,620/4,168（62.86%） |
+| 总体中心命中 / Overall center hits | 1,909/4,168（45.80%） | 2,694/4,168（64.64%） | 3,004/4,168（72.07%） |
+| 无飞机帧误报 / False positives on aircraft-free frames | 135/2,850（4.74%） | 151/2,850（5.30%） | 120/2,850（4.21%） |
+| FGVC 框召回 / FGVC box recall | 1,590/3,333（47.70%） | 2,329/3,333（69.88%） | 2,505/3,333（75.16%） |
+| MBAOD 框召回 / MBAOD box recall | 117/708（16.53%） | 102/708（14.41%） | 115/708（16.24%） |
+| MBAOD 小于 16 px 框召回 / MBAOD box recall below 16 px | 5/66（7.58%） | 5/66（7.58%） | 1/66（1.52%） |
+| KI4Flight 框召回 / KI4Flight box recall | 0/127（0.00%） | 0/127（0.00%） | 0/127（0.00%） |
+
+总体取 FGVC-Aircraft、MBAOD 和 KI4Flight 的测试分区。小目标按缩到 384×256 后标注框的长边分组。框位置按机内检测函数返回的 Q16 坐标计算。
+
+Overall results combine the FGVC-Aircraft, MBAOD and KI4Flight test splits. Size groups use the longest side of the resized label. MBAOD box hits below 16 px fell from five to one.
+
+实机在 Z 7 II 的 1.70-r5 宿主上从 CFexpress 加载配对模块。360 次副 E6 回包都有计时，零超时。副 E6 推理平均 14.17 ms、峰值 14.22 ms；请求往返平均 30.02 ms、峰值 59.96 ms。飞机的主侧推理、副侧推理和往返分别记录在 `[aircraft_af_perf]` 的 `local_*`、`slave_*` 和 `peer_*`，单位为微秒。
+
+On a Z 7 II with host 1.70-r5 and both modules on CFexpress, all 360 second-processor replies carried timings, with zero timeouts. Inference averaged 14.17 ms and peaked at 14.22 ms. Round trips averaged 30.02 ms and peaked at 59.96 ms. The `[aircraft_af_perf]` section reports main-processor inference, second-processor inference and round-trip time in microseconds.
+
 ## 实机画面 / On-camera examples
 
 以下照片展示 AF 区域菜单和相机对着屏幕上的飞机画面取景时的识别框。 / The photos show the AF-area menu and the camera detecting aircraft shown on a screen.

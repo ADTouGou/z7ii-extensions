@@ -12,7 +12,7 @@
 
 装好兼容的宿主固件后，日常更新只需更换卡上模块。
 
-主模块支持 `1.70-r4` 和 `1.70-r5`。要让鸟类、飞机和车辆 AF 使用副 E6，需使用 `1.70-r5`。可在「设定菜单 → 自定义固件版本」查看已安装的宿主。 [双 E6 主体 AF](bird-af.md#v0320-双-expeed-6--dual-expeed-6)
+主模块支持 `1.70-r4` 和 `1.70-r5`。照片 3D LUT、胶片模拟，以及使用副 E6 的鸟类、飞机和车辆 AF，需要 `1.70-r5`。可在「设定菜单 → 自定义固件版本」查看已安装的宿主。 [双 E6 主体 AF](bird-af.md#v0320-双-expeed-6--dual-expeed-6)
 
 ```mermaid
 flowchart TD
@@ -71,7 +71,7 @@ flowchart TD
 | 名字                      | 用途                                            |
 | ------------------------- | ----------------------------------------------- |
 | Z72APP.BIN                | 核心模块,移除后恢复原厂功能                     |
-| Z72SLV.BIN                | 照片 3D LUT 必需的副 E6 模块，也可用于鸟类、飞机和车辆 AF。与配对的主模块放在同一卡根目录 |
+| Z72SLV.BIN                | 照片 3D LUT 和胶片模拟必需的副 E6 模块，也可用于鸟类、飞机和车辆 AF。与配对的主模块放在同一卡根目录 |
 | `LUT/` | [照片 3D LUT](3d-lut.md) 的同名 `.LUT` 和 `.Y3D` 文件。需 r5 和配套双模块 |
 | Z72NPCAL.BIN              | 风味灵活颜色校准文件,如果不使用该功能,可不复制. |
 | SHUTTER1.WAV-SHUTTER5.WAV | 5 个自定义快门声样例                            |
@@ -115,7 +115,7 @@ Back up your data, check the camera model, firmware version, and file checksums,
 
 Once a compatible host is installed, update the extensions by replacing the module on the memory card.
 
-The main module supports host firmware `1.70-r4` and `1.70-r5`. To use the second EXPEED 6 for Bird, Aircraft, or Vehicle AF, use `1.70-r5`. To check the installed host, open **Setup Menu → Custom firmware version**. [Dual EXPEED 6 subject AF](bird-af.md#v0320-双-expeed-6--dual-expeed-6)
+The main module supports host firmware `1.70-r4` and `1.70-r5`. Photo 3D LUTs, Film simulation, and second-processor support for Bird, Aircraft, or Vehicle AF require `1.70-r5`. To check the installed host, open **Setup Menu → Custom firmware version**. [Dual EXPEED 6 subject AF](bird-af.md#v0320-双-expeed-6--dual-expeed-6)
 
 ```mermaid
 flowchart TD
@@ -177,7 +177,7 @@ After copying the files, the root of the memory card should look like this.
 | Filename | Purpose |
 | --- | --- |
 | `Z72APP.BIN` | Main module. Removing it restores the camera's original functionality. |
-| `Z72SLV.BIN` | Required for photo 3D LUTs. Also supports Bird, Aircraft, and Vehicle AF on the second EXPEED 6. Place it beside the matching main module in the root of the same card. |
+| `Z72SLV.BIN` | Required for photo 3D LUTs and Film simulation. Also supports Bird, Aircraft, and Vehicle AF on the second EXPEED 6. Place it beside the matching main module in the root of the same card. |
 | `LUT/` | Matching `.LUT` and `.Y3D` files for [photo 3D LUTs](3d-lut.md#english). Requires r5 and both modules. |
 | `Z72NPCAL.BIN` | Flexible Color calibration file. Optional if you do not use Flexible Color. |
 | `SHUTTER1.WAV–SHUTTER5.WAV` | Five sample custom shutter sounds. |

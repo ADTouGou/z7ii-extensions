@@ -85,6 +85,37 @@ Use **Export log** below **Custom firmware version** in the Setup Menu. In v0.40
 
 ## 版本更新 / Version history
 
+### v0.41.0
+
+更新 16 通道 FPN 头脸联合权重和常规、弱光门限。[权重提交 #30（e9df573）](https://github.com/JKWTCN/z7ii-extensions/pull/30)
+
+Updated the 16-channel FPN head/face weights and normal- and low-light thresholds.
+
+表中两版使用同一批 384 × 256 灰度图和各自的阈值，运行定点 C 推理。框召回按候选框与标注的 IoU ≥ 0.50 统计。
+
+Both versions use the same 384 × 256 grayscale inputs, fixed-point C inference and their own thresholds. Box recall measures proposals with IoU ≥ 0.50.
+
+| 指标 / Metric | v0.40.0 | v0.41.0 #30 |
+|---|---:|---:|
+| CrowdHuman 人头 原灰度 框命中 / CrowdHuman head hits, original | 1,543/4,002（38.56%） | 1,644/4,002（41.08%） |
+| CrowdHuman 人头 原灰度 错框 / CrowdHuman wrong head boxes, original | 368/4,002（9.20%） | 598/4,002（14.94%） |
+| CrowdHuman 人头 ¼ 灰度 框命中 / CrowdHuman head hits, quarter | 1,453/4,002（36.31%） | 1,541/4,002（38.51%） |
+| CrowdHuman 人头 ¼ 灰度 错框 / CrowdHuman wrong head boxes, quarter | 306/4,002（7.65%） | 484/4,002（12.09%） |
+| WIDER FACE 人脸 原灰度 框命中 / WIDER FACE hits, original | 1,077/3,000（35.90%） | 1,170/3,000（39.00%） |
+| WIDER FACE 人脸 原灰度 错框 / WIDER FACE wrong boxes, original | 343/3,000（11.43%） | 241/3,000（8.03%） |
+| WIDER FACE 人脸 ¼ 灰度 框命中 / WIDER FACE hits, quarter | 1,014/3,000（33.80%） | 1,071/3,000（35.70%） |
+| WIDER FACE 人脸 ¼ 灰度 错框 / WIDER FACE wrong boxes, quarter | 287/3,000（9.57%） | 198/3,000（6.60%） |
+| COCO 无人图 原灰度 出框 / Detections on COCO images without person labels, original | 113/1,500（7.53%） | 51/1,500（3.40%） |
+| COCO 无人图 ¼ 灰度 出框 / Detections on COCO images without person labels, quarter | 78/1,500（5.20%） | 43/1,500（2.87%） |
+
+CrowdHuman 和 WIDER FACE 只纳入至少一个可用、宽高均达到 8 px 的对应标注。固定使用该数据集对应的人头或人脸分支。¼ 灰度先把同帧亮度降至四分之一，再经过各版本的机内亮度补偿。错框表示有候选但与所有可用标注均未达到 IoU 0.50。COCO 背景使用固定种子抽取无人类别标注的图，运行头脸联合选择。
+
+CrowdHuman evaluates head boxes and WIDER FACE evaluates face boxes on images with an eligible label at least 8 px wide and tall. Quarter-grayscale inputs are scaled before the camera's brightness compensation. Wrong boxes match no eligible label. The COCO sample uses a fixed seed and images without person labels, evaluated with joint head/face selection.
+
+实机 `[people_af]` 记录了 437 次检测，其中 433 次使用了副 E6 双核。检测平均 57 ms，峰值 153 ms。
+
+The on-camera `[people_af]` log recorded 437 detection attempts, 433 of which reported dual-core operation on the second processor. Detection averaged 57 ms and peaked at 153 ms.
+
 ### v0.40.0
 
 v0.40.0 的头脸联合模型使用保留校准、测试及其他专项分区后可用于训练的全部样本，包括 HollywoodHeads 216,719 帧、CrowdHuman 14,200 张和 WIDER FACE 10,603 张。该方案已通过 Z 7 II 实机验证。
