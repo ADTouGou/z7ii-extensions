@@ -19,6 +19,8 @@ Z7II Extensions is an open-source project based on Nikon’s **C 1.70** firmware
 
 ## Installation and updates
 
+On a Mac, [build Z7II Tools and its five standalone commands](tools/macos/README.md) locally. The camera runs the extensions from the card. No desktop app has to stay open.
+
 | Your current setup | What to do |
 | --- | --- |
 | First installation or host older than `1.70-r4` | Follow the [illustrated guide](docs/quick-start.md#install-the-host-firmware) to build and install the `1.70-r5` host from Nikon’s original C 1.70 update package, then copy the module files. |
