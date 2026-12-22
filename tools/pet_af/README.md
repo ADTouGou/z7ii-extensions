@@ -52,11 +52,11 @@ $run = 'artifacts/pet-af-body'
 - `pet_replay.dll` / `pet_replay.so`：`pet_replay_frame` 接收连续 `384×256` 灰度字节和长度为 5 的 `int32_t` 数组，输出 `[score_q9, x, y, width, height]`；`z72_main` 用于 `tools/module.py` + Unicorn 的 Cortex-A7 逐位一致性校验。
 - `metrics.json`：按来源和目标框尺寸统计浮点和定点单候选 AP50、框召回率、中心命中率与负样本误报率。
 
-当前分支提供离线训练、导出和回放框架。`body` 模式已在 Oxford-IIIT Pet、Stanford Dogs 与 COCO 2017 上完成首次正式离线试跑（24 epochs）；随后又完成了仅用 Oxford-IIIT Pet 头部框正样本的 `head` 预实验，以及独立的猫狗双眼关键点模型。三组结果、数据划分、限制与复现命令见 [猫狗识别离线试跑报告](RESULTS.md)。这些模型均尚未集成到机内菜单，也未在 Z 7II 真机上验证耗时与连续对焦效果。
+当前分支提供离线训练、导出和回放框架。`body` 模式已在 Oxford-IIIT Pet、Stanford Dogs 与 COCO 2017 上完成首次正式离线试跑（24 epochs）；随后完成了 `head` 预实验、独立的猫狗双眼关键点模型，以及把它们串联起来的 ROI 级联重训（body → head → eye）。结果、数据划分、限制与复现命令见 [猫狗识别离线试跑报告](RESULTS.md)。这些模型均尚未集成到机内菜单，也未在 Z 7II 真机上验证耗时与连续对焦效果。
 
 ## 双眼关键点预实验（CatFLW / DogFLW）
 
-`head`/`body` 框检测器回答“头或身体在哪里”，本节的眼模型只回答“在给定的头脸裁剪里，两只眼睛在哪里”。两者目前**没有串联**：训练/评测时从 FLW 标注框生成裁剪，还没有用检测器预测框做闭环回放，也没有把关键点接入机内 AF。
+`head`/`body` 框检测器回答“头或身体在哪里”，最初的眼模型只回答“在给定的头脸裁剪里，两只眼睛在哪里”。最初两者**没有串联**：训练/评测时从 FLW 标注框生成裁剪。下文追加的 ROI 级联已用检测器预测框做闭环评估，但仍没有把关键点接入机内 AF。
 
 - `train_eye.py`：从 384×256 归一化灰度帧的标注框中心取 32×32 方形裁剪（不足 20 或超过 240 时截断），输出左右眼各一张 16×16 热图；`prepare` 生成固定点 cache，`fit` 训练、选最佳 QAT 权重并导出 `pet_eye.pt`、`pet_eye_weights.h`、`pet_eye-q16.bin`、`network.json`、`metrics.json`。
 - `eye_replay.c` 与 `verify_eye.py`：独立的 Q9 x64 回放及可选 Cortex-A7 Unicorn 一致性检查；它只是离线验证参考，不是相机菜单或主机固件入口。
@@ -86,3 +86,30 @@ Copy-Item "$run/cache/dataset.json" $work
 ```
 
 报告中的误差以归一化 `384×256` 帧的像素计，只是离线 landmark 定位误差，不是相机对焦精度。实际部署前还需要可靠的头部框、更多物种/姿态/光照数据以及置信度门控与真机推理性能验证；详见报告的“优化方向”。
+
+## ROI 级联重训（body → head → eye）
+
+旧链把整帧分别交给 body、head 和 eye，头框误差会直接放大眼点误差。本轮从旧权重继续，不改推理主逻辑：微调 body；用微调后的 body 提议裁出放大 ROI，再从零训练 ROI head；把真实预测的头框和随机偏移共同用于眼睛训练；最后在同一组 FLW calibration/test 上比较旧全帧链与新级联。FLW 仅作离线研究，图片、cache 与权重仍全部位于被忽略的 `artifacts/pet-af-cascade-v1/`。
+
+- `cascade.py`：body 提议 → 外扩 8% 重采样 ROI → head → 由头框中心/边长取 32×32 eye 裁剪。`head-cache` 生成 ROI head cache，过滤掉被 ROI 边界截去超过 45% 的头框。
+- `eye_robust.py`：保留 5,199 个原始 GT-anchor 训练样本，追加 5,199 个实际预测头框 anchor 与 10,398 个确定性抖动样本；不修改 calibration/test。
+- `train.py`：沿用原检测器；本轮 `body-tuned` 微调 12 epochs，`head-tuned` 训练 32 epochs，各自按验证集选择权重。
+- `train_eye.py`：沿用 24 通道 / 6 blocks / 5,522 参数的双眼模型，从旧 w24 权重以 16 epochs 浮点 + 4 epochs QAT 微调；只按 calibration 平均眼误差选 QAT 权重。
+- `cascade_eval.py`：在 FLW calibration（540 帧）与 test（550 帧）保存旧链、新链及消融的逐帧预测。`cascade_report.py`：只用 calibration 选择平均眼置信度阈值，在 test 报告冻结阈值的覆盖率/误差，并生成样例叠图。
+
+可从仓库根目录复现（`$datasets` 布局同前；`$run` 指向 ignored 的产物目录）：
+
+```powershell
+$run = 'artifacts/pet-af-cascade-v1'
+& $python -B tools/pet_af/train.py artifacts/pet-af-body-v1/cache "$run/body-tuned" --epochs 12 --weights artifacts/pet-af-body-v1/base/pet.pt --threads 16
+& $python -B tools/pet_af/cascade.py head-cache $datasets artifacts/pet-af-head-v1/cache "$run/body-tuned/pet.pt" "$run/head-cache" --workers 16
+& $python -B tools/pet_af/train.py "$run/head-cache" "$run/head-tuned" --epochs 32 --threads 16
+& $python -B tools/pet_af/eye_robust.py prepare $datasets artifacts/pet-af-eye-v1/exp-w24 "$run/eye-robust" "$run/body-tuned/pet.pt" "$run/head-tuned/pet.pt"
+& $python -B tools/pet_af/train_eye.py fit "$run/eye-robust" --initial artifacts/pet-af-eye-v1/exp-w24/pet_eye.pt --epochs 16 --qat-epochs 4 --batch-size 256 --threads 16
+& $python -B tools/pet_af/cascade_eval.py $datasets "$run/eval" --old-body artifacts/pet-af-body-v1/base/pet.pt --old-head artifacts/pet-af-head-v1/base/pet.pt --old-eye artifacts/pet-af-eye-v1/exp-w24/pet_eye.pt --body "$run/body-tuned/pet.pt" --head "$run/head-tuned/pet.pt" --eye "tuned_eye=$run/eye-robust/pet_eye.pt"
+& $python -B tools/pet_af/cascade_report.py "$run/eval" --dataset $datasets
+```
+
+眼睛 Q9 参考库的编译与校验命令同上，把 `$work` 换成 `$run/eye-robust`。`cascade_report.py` 默认生成 `eval/operating_points.json` 与 `eval/test_examples.png`。
+
+**结果与边界。** ROI head 的 Oxford 验证 top1 AP50 从 24.90% 提至 34.89%；给定 GT 锚点下 Q9 眼模型 test 平均误差从 10.23 降至 9.36 px，双眼同时 ≤5 px 从 162/550 提至 170/550。旧全帧链 → 新级联（不门控）的 FLW test 平均误差从 40.74 → 33.17 px、中位 30.84 → 12.34 px，但 P90 仍为 90.68 px，双眼同时 ≤5 px 仅 95/550（17.27%），长尾不合格。平均双眼热图峰值 logit 是有效的弃权信号：用 calibration 前 30% 预算选出的阈值，test 覆盖 150/550（27.27%），平均误差 8.74 px、中位 4.19 px、双眼同时 ≤5 px 45.33%；覆盖仍只有约四分之一，不能当成全帧可用的成绩。注意 P90/P95 与“双眼同时命中”针对归一化 384×256 坐标，不是相机最终对焦精度。详细数值、Q9/ARM 回放和后续优化方向见 [报告](RESULTS.md) 新增的 ROI 级联章节；推荐把眼睛置信度作为**弃权/重检门**而非直接用旧严格检测门限拒绝九成帧。
