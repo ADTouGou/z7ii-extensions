@@ -2,11 +2,7 @@ name: Build Z7II card modules
 
 'on':
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'extensions/**'
-      - '.github/workflows/build-card-modules.yml'
+  workflow_call:
 
 permissions:
   contents: read
