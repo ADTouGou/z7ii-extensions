@@ -85,11 +85,13 @@ def select_validation_ids(sources, val_positive, rng, cap=3072):
     return np.sort(rng.choice(len(sources), size=cap, replace=False)), pos_sources
 
 
-def train(cache, output, epochs, batch_size, weights):
-    torch.set_num_threads(2)
+def train(cache, output, epochs, batch_size, weights, threads=2, gpu_memory_fraction=None, pause_ms=0):
+    torch.set_num_threads(threads)
     torch.manual_seed(72)
     rng = np.random.default_rng(72)
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+    if device.type == 'cuda' and gpu_memory_fraction is not None:
+        torch.cuda.set_per_process_memory_fraction(gpu_memory_fraction, device.index if device.index is not None else 0)
     torch.backends.cudnn.allow_tf32 = True
     train_x, train_y = arrays(cache, 'train')
     val_x, val_y = arrays(cache, 'val')
@@ -138,6 +140,10 @@ def train(cache, output, epochs, batch_size, weights):
             torch.nn.utils.clip_grad_norm_(model.parameters(), 10.)
             optimizer.step()
             scheduler.step()
+            if pause_ms > 0:
+                torch.cuda.synchronize(device)
+                import time
+                time.sleep(pause_ms / 1000)
             total += error.detach()
             if epoch == 0 and step % 50 == 0:
                 print(f'first epoch step {step}/{steps}, loss {float(total / step):.4f}', flush=True)
@@ -170,6 +176,11 @@ if __name__ == '__main__':
     parser.add_argument('--epochs', type=int, default=24)
     parser.add_argument('--batch-size', type=int, default=128)
     parser.add_argument('--weights', type=Path)
+    parser.add_argument('--threads', type=int, default=2, help='PyTorch CPU threads')
+    parser.add_argument('--gpu-memory-fraction', type=float,
+                        help='Cap this process at a fraction of one CUDA device memory')
+    parser.add_argument('--pause-ms', type=int, default=0, help='Yield between optimizer steps for shared GPUs')
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
-    train(args.cache, args.output, args.epochs, args.batch_size, args.weights)
+    train(args.cache, args.output, args.epochs, args.batch_size, args.weights, threads=args.threads,
+          gpu_memory_fraction=args.gpu_memory_fraction, pause_ms=args.pause_ms)

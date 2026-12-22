@@ -52,4 +52,37 @@ $run = 'artifacts/pet-af-body'
 - `pet_replay.dll` / `pet_replay.so`：`pet_replay_frame` 接收连续 `384×256` 灰度字节和长度为 5 的 `int32_t` 数组，输出 `[score_q9, x, y, width, height]`；`z72_main` 用于 `tools/module.py` + Unicorn 的 Cortex-A7 逐位一致性校验。
 - `metrics.json`：按来源和目标框尺寸统计浮点和定点单候选 AP50、框召回率、中心命中率与负样本误报率。
 
-当前分支提供离线训练、导出和回放框架。`body` 模式已在 Oxford-IIIT Pet、Stanford Dogs 与 COCO 2017 上完成首次正式离线试跑（24 epochs），结果、数据划分和复现命令见 [首次正式离线试跑报告](RESULTS.md)。模型尚未集成到机内菜单，也未在 Z 7II 真机上验证耗时与连续对焦效果。
+当前分支提供离线训练、导出和回放框架。`body` 模式已在 Oxford-IIIT Pet、Stanford Dogs 与 COCO 2017 上完成首次正式离线试跑（24 epochs）；随后又完成了仅用 Oxford-IIIT Pet 头部框正样本的 `head` 预实验，以及独立的猫狗双眼关键点模型。三组结果、数据划分、限制与复现命令见 [猫狗识别离线试跑报告](RESULTS.md)。这些模型均尚未集成到机内菜单，也未在 Z 7II 真机上验证耗时与连续对焦效果。
+
+## 双眼关键点预实验（CatFLW / DogFLW）
+
+`head`/`body` 框检测器回答“头或身体在哪里”，本节的眼模型只回答“在给定的头脸裁剪里，两只眼睛在哪里”。两者目前**没有串联**：训练/评测时从 FLW 标注框生成裁剪，还没有用检测器预测框做闭环回放，也没有把关键点接入机内 AF。
+
+- `train_eye.py`：从 384×256 归一化灰度帧的标注框中心取 32×32 方形裁剪（不足 20 或超过 240 时截断），输出左右眼各一张 16×16 热图；`prepare` 生成固定点 cache，`fit` 训练、选最佳 QAT 权重并导出 `pet_eye.pt`、`pet_eye_weights.h`、`pet_eye-q16.bin`、`network.json`、`metrics.json`。
+- `eye_replay.c` 与 `verify_eye.py`：独立的 Q9 x64 回放及可选 Cortex-A7 Unicorn 一致性检查；它只是离线验证参考，不是相机菜单或主机固件入口。
+- 当前提交的默认结构是 24 特征通道、6 个深度可分离残差块，共 5,522 参数、1,253,376 MACs；QAT 后 512 个 int16 Q9 输出的 payload 为 11,144 字节。
+- 数据仅用于非商业研究：CatFLW、DogFLW 未随仓库分发，训练/验证/测试划分和排除的异常标注见报告。不要把 FLW 图片、cache 或导出的权重当作可再分发的数据集。
+
+可从仓库根目录复现最终配置（需要 Python 3.12、PyTorch、NumPy、OpenCV 和 PATH 中的 LLVM Clang；ARM 校验另需 Unicorn）：
+
+```powershell
+$python = 'python'
+$datasets = 'path/to/datasets'
+$run = 'artifacts/pet-af-eye-v1'
+
+# FLW 根目录下应有 CatFLW/{images,labels} 与 DogFLW/{train,test}/{images,labels}。
+& $python -B tools/pet_af/train_eye.py prepare "$datasets/flw/CatFLW" "$datasets/flw/DogFLW" "$run/cache"
+
+# fit 目录需同时含 cache 的 npz，训练/导出产物也写入该目录。
+$work = "$run/exp-w24"
+New-Item -ItemType Directory -Force $work | Out-Null
+Copy-Item "$run/cache/*.npz" $work
+Copy-Item "$run/cache/dataset.json" $work
+& $python -B tools/pet_af/train_eye.py fit $work --epochs 40 --qat-epochs 6 --batch-size 128
+
+# 编译同一组 Q9 权重供 x64 与 Unicorn 回放（Windows x64 示例）。
+& clang -std=c11 -O3 -shared -ffreestanding -fno-builtin -fno-stack-protector -nostdlib -fuse-ld=lld '-Wl,/noentry' '-Wl,/nodefaultlib' -I extensions/plugins/bird_af -I $work tools/pet_af/eye_replay.c -o "$work/eye_replay.dll"
+& $python -B tools/pet_af/verify_eye.py $work $work --samples 12 --arm
+```
+
+报告中的误差以归一化 `384×256` 帧的像素计，只是离线 landmark 定位误差，不是相机对焦精度。实际部署前还需要可靠的头部框、更多物种/姿态/光照数据以及置信度门控与真机推理性能验证；详见报告的“优化方向”。

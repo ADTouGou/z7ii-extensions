@@ -296,7 +296,7 @@ def cap_rows(groups, limit, seed):
 
 
 def prepare(root, cache, target='body', sources=('auto',), max_train_neg=4000, max_eval_neg=1000,
-            limit=None, seed=72):
+            limit=None, seed=72, workers=8):
     cache.mkdir(parents=True, exist_ok=True)
     selected = detect_sources(root, target) if list(sources) == ['auto'] else list(sources)
     if not selected:
@@ -328,7 +328,7 @@ def prepare(root, cache, target='body', sources=('auto',), max_train_neg=4000, m
             return features(canvas, 8), boxes
 
         counts = Counter()
-        with ThreadPoolExecutor(max_workers=8) as pool:
+        with ThreadPoolExecutor(max_workers=workers) as pool:
             for first in range(0, len(rows), 256):
                 for i, (image, boxes) in enumerate(pool.map(sample, range(first, min(first + 256, len(rows)))), first):
                     pixels[i] = image
@@ -355,8 +355,9 @@ if __name__ == '__main__':
     parser.add_argument('--max-eval-neg', type=int, default=1000)
     parser.add_argument('--limit', type=int, help='Optional per-split, per-source sample cap for smoke tests')
     parser.add_argument('--seed', type=int, default=72)
+    parser.add_argument('--workers', type=int, default=8, help='Workers used to render the fixed-point feature cache')
     args = parser.parse_args()
     stats = prepare(args.dataset, args.cache, target=args.target, sources=args.sources,
                     max_train_neg=args.max_train_neg, max_eval_neg=args.max_eval_neg,
-                    limit=args.limit, seed=args.seed)
+                    limit=args.limit, seed=args.seed, workers=args.workers)
     (args.cache / 'dataset.json').write_text(json.dumps(stats, indent=2) + '\n', encoding='ascii')
