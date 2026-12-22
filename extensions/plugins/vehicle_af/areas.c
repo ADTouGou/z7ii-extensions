@@ -173,7 +173,9 @@ static const struct z72_menu_resources resources={
     .labels=3,.label=label,.icons=4,.images=images,.bind=bind,.menu_font=&font
 };
 
+extern const struct z72_diagnostics_source z72_vehicle_timing;
 __attribute__((visibility("hidden"))) const struct z72_feature z72_vehicle_af={
+    .diagnostics=&z72_vehicle_timing,
     .resources=&resources,.photo_af=areas,.prepare_hooks=register_subject,.settings_profiles=profiles,.update_live=update,
     .subject_af=&vehicle_detector
 };

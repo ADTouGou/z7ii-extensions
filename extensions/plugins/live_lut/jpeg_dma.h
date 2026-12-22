@@ -19,12 +19,12 @@ static volatile struct jpeg_channel *dma_channel(u32 i)
     return (volatile struct jpeg_channel *)JPEG_POOL+i;
 }
 
-static int dma_acquire(u32 channels[2])
+static int dma_acquire(u32 channels[2],int limit)
 {
     if((int)WORD(JPEG_EVENT)<=0 || (int)WORD(JPEG_LOCK)<=0 ||
        !CALL(0x100f972bu,int,u32,u32)(JPEG_LOCK,0)) return 0;
     int count=0;
-    for(u32 i=0;i<DMA_CHANNELS && count<2;++i) {
+    for(u32 i=0;i<DMA_CHANNELS && count<limit;++i) {
         volatile struct jpeg_channel *ch=dma_channel(i);
         if(ch->owner || ch->driver!=JPEG_DRIVER+36*i || ch->mask!=(1u<<i)) continue;
         ch->owner=1;
@@ -90,7 +90,7 @@ static int dma_check(void)
         return 0;
     }
     u32 channels[2];
-    int count=dma_acquire(channels);
+    int count=dma_acquire(channels,2);
     if(!count) return 0;
     for(u32 i=0;i<512;++i) {
         test_src[i]=(unsigned char)(i*37u+(i>>8));

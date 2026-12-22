@@ -5,12 +5,19 @@
 #include "subject_af_types.h"
 
 #define Z72_SUBJECT_AF_PEER_PROTOCOL 0x46414442u
+#define Z72_SUBJECT_AF_TIMING_TAG 0x324d5441u
+enum { Z72_SUBJECT_AF_COUNTER_MHZ=48 };
 enum { Z72_SUBJECT_AF_PEER_BIRD_V1=1u, Z72_SUBJECT_AF_PEER_V2=2u, Z72_SUBJECT_AF_PEER_VERSION=3u };
 
 enum z72_subject_af_model {
     Z72_SUBJECT_AF_LOCAL, Z72_SUBJECT_AF_BIRD, Z72_SUBJECT_AF_AIRCRAFT, Z72_SUBJECT_AF_VEHICLE,
     Z72_SUBJECT_AF_PEOPLE, Z72_SUBJECT_AF_MODEL_COUNT
 };
+
+static inline int z72_subject_af_has_inference_timing(enum z72_subject_af_model model)
+{
+    return model==Z72_SUBJECT_AF_AIRCRAFT || model==Z72_SUBJECT_AF_VEHICLE;
+}
 
 struct z72_subject_af_peer_request {
     volatile uint32_t sequence;
@@ -41,6 +48,9 @@ struct z72_subject_af_peer_reply {
 #ifdef Z72_BIRD_S4
     struct z72_subject_af_work work;
 #endif
+    /* Optional telemetry in the unused reply cache line tail. Legacy peers
+     * leave the tag unset. Only aircraft and vehicle replies publish it. */
+    uint32_t inference_ticks,inference_tag;
 };
 _Static_assert(sizeof(struct z72_subject_af_peer_reply)<=64,"AF reply must fit one cache line");
 
@@ -51,6 +61,10 @@ struct z72_subject_af_mailbox {
     _Alignas(64) struct z72_subject_af_peer_reply reply;
     _Alignas(64) unsigned char pixels[Z72_SUBJECT_AF_WIDTH*Z72_SUBJECT_AF_HEIGHT];
 };
+
+_Static_assert(__builtin_offsetof(struct z72_subject_af_mailbox,reply)==64 &&
+               __builtin_offsetof(struct z72_subject_af_mailbox,pixels)==128,
+               "AF mailbox must retain its published layout");
 
 typedef int z72_subject_af_infer(const unsigned char *,const struct z72_subject_af_roi *,
                                 struct z72_subject_af_hit *);

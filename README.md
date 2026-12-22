@@ -20,13 +20,15 @@ Z7II Extensions 是基于尼康原厂 **C 1.70** 的开源扩展项目。相机�
 
 ## 安装与更新
 
+macOS 用户可在本机[构建 Z7II Tools 和五个独立命令行工具](tools/macos/README.md)。相机从存储卡加载扩展，拍摄时无需运行电脑端工具。
+
 | 当前状态 | 下一步 |
 | --- | --- |
 | 首次安装，或宿主早于 `1.70-r4` | 按 [图文指南](docs/quick-start.md#刷入宿主固件) 从原厂 C 1.70 升级包生成并安装 `1.70-r5` 宿主，再复制模块。 |
 | 已安装 `1.70-r4` | 可直接更新主模块。使用下方需要 `1.70-r5` 的功能前，请先升级宿主。 |
 | 已安装 `1.70-r5` | 直接更新卡上文件。使用副模块时，请同时替换主、副模块。 |
 
-照片 3D LUT，以及让鸟类、飞机、车辆 AF 和增强人脸识别使用副 EXPEED 6，都需要 `1.70-r5`。请将同一发布包的 `Z72APP.BIN` 和 `Z72SLV.BIN` 放在同一张卡的根目录。[双 EXPEED 6 实机验证](docs/bird-af.md#双-e6-验证--dual-expeed-6-verification)
+照片 3D LUT、胶片模拟，以及让鸟类、飞机、车辆 AF 和增强人脸识别使用副 EXPEED 6，都需要 `1.70-r5`。请将同一发布包的 `Z72APP.BIN` 和 `Z72SLV.BIN` 放在同一张卡的根目录。[双 EXPEED 6 实机验证](docs/bird-af.md#双-e6-验证--dual-expeed-6-verification)
 
 [下载模块 ZIP（Releases）](https://github.com/JKWTCN/z7ii-extensions/releases/latest) · [逐个查看发布文件](releases/latest/) · [模块版本](releases/latest/VERSION) · [模块 SHA-256](releases/latest/SHA256SUMS) · [工具 SHA-256](releases/SHA256SUMS)
 
@@ -80,6 +82,7 @@ Z7II Extensions 是基于尼康原厂 **C 1.70** 的开源扩展项目。相机�
 | [自动拍摄](docs/auto-capture.md) | 按主体大小、运动方向和速度触发对焦及连拍，可设目标区域、张数和间隔 |
 | [像素变化拍摄](docs/pixel-shift.md) | 移位拍摄 4／8／16／32 张 14 位未压缩 NEF，可在机内或尼康工坊合成 |
 | [照片 3D LUT](docs/3d-lut.md) | 用 [Windows 转换器](releases/cube-to-lut.exe) 生成同名文件对，放入加载卡的 `LUT/`。L01–L16 支持 ISP 取景预览、256³ JPEG 直出、基础照片风格选择及强度调节 |
+| [胶片模拟](docs/film-simulation.md) | v0.41.0 新增。原厂优化校准和 3D LUT 的 JPEG 均可添加胶片颗粒，可调强度、粗细和中间调偏向 |
 | [风味灵活颜色](docs/flexible-color.md) | 在照片 i 菜单中预览加载卡上的 NP3 预设，使用独立的 B 插槽，开机恢复上次选择 |
 | [静音拍摄快门声音](docs/shutter-sound.md) | 从加载卡读取自定义 WAV，支持试听、五档音量和连拍播放设置 |
 
@@ -88,6 +91,7 @@ Z7II Extensions 是基于尼康原厂 **C 1.70** 的开源扩展项目。相机�
 | 功能 | 说明 |
 | --- | --- |
 | [构图辅助](docs/composition-reference.md) | 六格预览选图，支持从浏览器编辑上传，按键在照片取景中叠加参考图并可调整不透明度 |
+| [取景区域](docs/viewfinder-area.md) | LCD 和 EVF 支持七种照片取景遮幅，包括 65:24 XPAN，成片沿用原厂影像区域 |
 | [星光视图](docs/starlight-view.md) | 在照片实时取景中提亮暗部，方便暗光构图 |
 | [照片拍摄加亮显示](docs/photo-highlights.md) | LCD 与取景器的独立照片斑马纹，支持两种图案和八档阈值 |
 | [曝光图表与水平仪](docs/histogram-horizon.md) | 照片取景和视频待机、录制可选直方图或亮度波形图。照片水平仪页支持图表同显 |
@@ -119,6 +123,7 @@ Z7II Extensions 是基于尼康原厂 **C 1.70** 的开源扩展项目。相机�
 | [照片 f2 按钮自定义](docs/f2-custom-controls.md) | 方向键、OK、播放键、释放模式键和删除键可独立分配功能，机身图随焦点高亮 |
 | [AF 区域快捷切换](docs/af-area-shortcut.md) | 原厂自定义控制中为八个按键分配照片 AF 区域，按一次切换并保持 |
 | 双击 ISO 快捷切换 | 在设定菜单开启后，350 毫秒内双击 ISO 键可切换自动和手动 ISO |
+| [我的菜单](docs/my-menu.md) | 在原厂「我的菜单」中收藏、删除和排序扩展项，收藏和顺序保存在模块加载卡 |
 | [U1、U2、U3 扩展设置](docs/user-settings.md) | 通过原厂菜单按档保存和重设照片与视频扩展设置 |
 | [屏幕截图](docs/screen-capture.md) | 在 f2 分配按键，单按保存菜单、实时取景或回放画面，可选 JPEG、BMP 或同时保存两种格式 |
 | [菜单帮助与数值显示](docs/menu-help.md) | 五项照片扩展支持机内 `?` 帮助，相关设置用原厂样式的图片显示当前值 |

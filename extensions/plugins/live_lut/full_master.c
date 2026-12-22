@@ -23,6 +23,9 @@ static u32 *table,*remote_table;
 static u32 candidate_bytes;
 static u32 enabled,worker_mask,loaded,requested,changing,selected;
 static u32 base_paused,lookup_wanted;
+static u32 grain_enabled;
+static u32 grain_level=FILM_GRAIN_MEDIUM;
+static u32 grain_size=FILM_GRAIN_FINE,grain_bias=FILM_GRAIN_BIAS_DEFAULT;
 static u32 single_required,release_hook_ready,blocked_full_press;
 enum { RELEASE_SINGLE=0, RELEASE_CONTINUOUS=1, RELEASE_TIMER=4, TIMER_SHOT_COUNT=0x111c };
 enum { SAVED_TIMER_COUNT, SAVED_BURST, SAVED_RELEASE_WORDS };
@@ -43,6 +46,36 @@ static struct extension_settings_file release_settings=
 void full_load_release(void)
 {
     extension_settings_load_record(&release_settings,saved_release,SAVED_RELEASE_WORDS,valid_saved_release);
+}
+
+u32 full_grain_enabled(void)
+{
+    return __atomic_load_n(&grain_enabled,__ATOMIC_ACQUIRE);
+}
+
+void full_set_grain(u32 value)
+{
+    __atomic_store_n(&grain_enabled,value,__ATOMIC_RELEASE);
+}
+
+u32 full_grain_level(void)
+{
+    return __atomic_load_n(&grain_level,__ATOMIC_ACQUIRE);
+}
+
+void full_set_grain_level(u32 level)
+{
+    __atomic_store_n(&grain_level,level,__ATOMIC_RELEASE);
+}
+
+u32 full_grain_size(void) { return __atomic_load_n(&grain_size,__ATOMIC_ACQUIRE); }
+void full_set_grain_size(u32 size) { __atomic_store_n(&grain_size,size,__ATOMIC_RELEASE); }
+u32 full_grain_bias(void) { return __atomic_load_n(&grain_bias,__ATOMIC_ACQUIRE); }
+void full_set_grain_bias(u32 bias) { __atomic_store_n(&grain_bias,bias,__ATOMIC_RELEASE); }
+
+static u32 active_grain_level(void)
+{
+    return full_grain_enabled() ? full_grain_level() : FILM_GRAIN_OFF;
 }
 
 /* The stock release and c2 menus and the SDK setter share this entry. */
@@ -97,6 +130,7 @@ int full_guard_shutter(u32 callback)
 }
 
 static struct z72_subject_af_task workers[2];
+static u32 worker_starting;
 static _Alignas(64) unsigned char tiles[2][2*FULL_ROWS*FULL_WIDTH];
 
 static u32 servicing,master_shot,heartbeat_ms;
@@ -105,8 +139,13 @@ static void assist1(void *unused);
 
 static void start_workers(void)
 {
-    if(!(worker_mask&2) && z72_subject_af_start_task(&workers[1],2,assist1)) worker_mask|=2;
-    if(!(worker_mask&1) && z72_subject_af_start_task(&workers[0],1,assist0)) worker_mask|=1;
+    if(__atomic_load_n(&worker_mask,__ATOMIC_ACQUIRE)==3u ||
+       __atomic_exchange_n(&worker_starting,1,__ATOMIC_ACQUIRE)) return;
+    u32 mask=__atomic_load_n(&worker_mask,__ATOMIC_RELAXED);
+    if(!(mask&2u) && z72_subject_af_start_task(&workers[1],2,assist1)) mask|=2u;
+    if(!(mask&1u) && z72_subject_af_start_task(&workers[0],1,assist0)) mask|=1u;
+    __atomic_store_n(&worker_mask,mask,__ATOMIC_RELEASE);
+    __atomic_store_n(&worker_starting,0,__ATOMIC_RELEASE);
 }
 
 /* The menu owns the initial transaction. Worker zero can reload the
@@ -193,7 +232,7 @@ static int service_stream_copy(void)
 static int raw_expand(u32 *out)
 {
     u32 hash=remote->stream.seed;
-    int async=worker_mask&2u;
+    int async=__atomic_load_n(&worker_mask,__ATOMIC_ACQUIRE)&2u;
     if(!stream_read(0)) return 0;
     for(u32 i=0;i<RAW_CHUNKS;++i) {
         if(async) __atomic_store_n(&stream_copy_job,i+1,__ATOMIC_RELEASE);
@@ -354,20 +393,26 @@ static int run_tile(unsigned index)
     z72_slave_peer_invalidate(&lane->job,sizeof(lane->job));
     u32 next=*(volatile u32 *)&lane->job.serial;
     u32 width=lane->job.width,rows=lane->job.rows;
-    if(next==lane->completed || !lut_job_valid(width,rows)) return 0;
-    u32 bytes=2*rows*width;
-    u32 pinned=remote->control.bytes==RAW_BYTES ? pin_lookup() : 0;
-    lane->rejected=remote->control.bytes==RAW_BYTES && !pinned;
+    u32 weight=lane->job.weight;
+    if(next==lane->completed || !lut_job_valid(width,rows,weight!=0)) return 0;
+    u32 bytes=(weight ? 2u : 1u)*rows*width;
+    int raw=weight && remote->control.bytes==RAW_BYTES;
+    u32 pinned=raw ? pin_lookup() : 0;
+    lane->rejected=raw && !pinned;
     if(!lane->rejected) {
         full_tile_sync(lane->tile,bytes,0);
         full_copy_aligned(tile,lane->tile,bytes);
-        full_strip_pinned(tile,width,rows,table,pinned,lane->job.weight);
-        unpin_lookup(pinned);
+        if(weight) {
+            full_strip_pinned(tile,width,rows,table,pinned,weight,lane->job.grain);
+            unpin_lookup(pinned);
+        } else {
+            film_grain_tile(tile,width,rows,lane->job.grain);
+        }
         full_copy_aligned(lane->tile,tile,bytes);
         full_tile_sync(lane->tile,bytes,1);
     }
     lane->completed=next;
-    z72_slave_peer_clean(&lane->completed,4);
+    z72_slave_peer_clean(&lane->completed,8);
     return 1;
 }
 
@@ -428,6 +473,10 @@ static void assist(unsigned index)
             active_polls=12;
             continue;
         }
+        if(full_master_grain_worker(index)) {
+            active_polls=12;
+            continue;
+        }
         if(index && help_expand()) continue;
         u32 delay=__atomic_load_n(&enabled,__ATOMIC_ACQUIRE) ? 3 : 50;
         if(active_polls) { --active_polls; delay=1; }
@@ -457,6 +506,41 @@ static int connect_jpeg(void)
     if(!peer->ready) return 0;
     remote=peer;
     return 1;
+}
+
+int full_grain_ready(void)
+{
+    return connect_jpeg();
+}
+
+/* Only the photo GUI writes these settings after startup, on their own
+ * cache line. LUT changes and release restrictions use the LUT control. */
+void full_update_grain(void)
+{
+    static int attempted;
+    u32 level=active_grain_level();
+    if(!remote && (!level || !connect_jpeg())) return;
+    if(level && !attempted) {
+        start_workers();
+        attempted=1;
+    }
+    if(level) full_master_grain_install();
+    u32 workers=__atomic_load_n(&worker_mask,__ATOMIC_ACQUIRE);
+    u32 packed=level | (full_grain_size()<<8) | (full_grain_bias()<<16) | (workers<<24);
+    if(remote->grain==packed) return;
+    __atomic_store_n(&remote->grain,packed,__ATOMIC_RELEASE);
+    z72_slave_peer_clean(&remote->grain,sizeof(remote->grain));
+}
+
+uint32_t full_master_grain_settings(void)
+{
+    /* The alternate master encoder gets its own grain-only path.
+     * The existing LUT transaction still owns L-slot color processing. */
+    if(full_requires_single() && cloud_lut_strength()) return 0;
+    u32 level=active_grain_level();
+    if(!level) return 0;
+    return level | (full_grain_size()<<8) | (full_grain_bias()<<16) |
+           (__atomic_load_n(&worker_mask,__ATOMIC_ACQUIRE)<<24);
 }
 
 /* Validate every variable-length reference before either E6 uses the
@@ -501,7 +585,7 @@ static int read_table(const char *filename,int load,u32 preview_hash)
         if(!card_close(file)) return 0;
         candidate_bytes=RAW_BYTES;
         start_workers();
-        if(!(worker_mask&1)) return 0;
+        if(!(__atomic_load_n(&worker_mask,__ATOMIC_ACQUIRE)&1u)) return 0;
         for(u32 i=0;i<=n;++i) raw_candidate.path[i]=path[i];
         raw_candidate.seed=preview_hash;
         raw_candidate.checksum=info[1];
@@ -643,11 +727,16 @@ void full_update_release(void)
     FN(0x103d58fbu,void,u32 *)(cloud_style_mutex);
 }
 
-int full_grading(void)
+enum full_jpeg_activity full_jpeg_activity(void)
 {
-    if(!__atomic_load_n(&enabled,__ATOMIC_ACQUIRE)) return 0;
+    if(full_master_grain_busy()) return FULL_JPEG_FILM;
+    int lut=__atomic_load_n(&enabled,__ATOMIC_ACQUIRE);
+    if(!remote || (!lut && !full_grain_enabled())) return FULL_JPEG_IDLE;
     z72_slave_peer_invalidate(&remote->busy,4);
-    return remote->busy==LUT_GRADING;
+    u32 busy=*(volatile u32 *)&remote->busy;
+    if(busy==LUT_COMBINED_GRADING) return FULL_JPEG_COMBINED;
+    if(busy==LUT_FILM_GRADING) return FULL_JPEG_FILM;
+    return lut && busy==LUT_GRADING ? FULL_JPEG_LUT : FULL_JPEG_IDLE;
 }
 
 /* Wait outside the color mutex. A timeout leaves the previous selection
@@ -740,7 +829,7 @@ void full_finish(int saved)
         }
         if(!loaded) start_workers();
         remote->control.bytes=candidate_bytes;
-        remote->control.workers=worker_mask;
+        remote->control.workers=__atomic_load_n(&worker_mask,__ATOMIC_ACQUIRE);
         ++remote->control.generation;
         z72_slave_peer_clean(&remote->control,sizeof(remote->control));
     } else if(candidate_bytes==RAW_BYTES) {

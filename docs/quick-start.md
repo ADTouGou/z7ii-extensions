@@ -12,7 +12,7 @@
 
 装好兼容的宿主固件后，日常更新只需更换卡上模块。
 
-主模块支持 `1.70-r4` 和 `1.70-r5`。要让鸟类、飞机和车辆 AF 使用副 E6，需使用 `1.70-r5`。可在「设定菜单 → 自定义固件版本」查看已安装的宿主。 [双 E6 主体 AF](bird-af.md#v0320-双-expeed-6--dual-expeed-6)
+主模块支持 `1.70-r4` 和 `1.70-r5`。照片 3D LUT、胶片模拟，以及使用副 E6 的鸟类、飞机和车辆 AF，需要 `1.70-r5`。可在「设定菜单 → 自定义固件版本」查看已安装的宿主。 [双 E6 主体 AF](bird-af.md#v0320-双-expeed-6--dual-expeed-6)
 
 ```mermaid
 flowchart TD
@@ -28,6 +28,8 @@ flowchart TD
 [刷入宿主固件](#刷入宿主固件) · [复制模块](#复制模块)
 
 ### 刷入宿主固件
+
+在 macOS 上，可[本地构建 Z7II Tools](../tools/macos/README.md#简体中文)，从菜单栏选择 **Language / 语言 → 简体中文**。打开「相机更新 → 宿主固件」，选择尼康原厂 `Z7_2_0170.bin` 和另一个输出文件夹，点击「生成宿主固件」。生成后点击「复制到存储卡…」写入卡根目录。升级完成后关机，从卡中移走升级文件，再通过「卡上模块」复制配对模块。以下生成器截图为 Windows 版。
 
 #### 下载最新固件生成器
 
@@ -69,7 +71,7 @@ flowchart TD
 | 名字                      | 用途                                            |
 | ------------------------- | ----------------------------------------------- |
 | Z72APP.BIN                | 核心模块,移除后恢复原厂功能                     |
-| Z72SLV.BIN                | 照片 3D LUT 必需的副 E6 模块，也可用于鸟类、飞机和车辆 AF。与配对的主模块放在同一卡根目录 |
+| Z72SLV.BIN                | 照片 3D LUT 和胶片模拟必需的副 E6 模块，也可用于鸟类、飞机和车辆 AF。与配对的主模块放在同一卡根目录 |
 | `LUT/` | [照片 3D LUT](3d-lut.md) 的同名 `.LUT` 和 `.Y3D` 文件。需 r5 和配套双模块 |
 | Z72NPCAL.BIN              | 风味灵活颜色校准文件,如果不使用该功能,可不复制. |
 | SHUTTER1.WAV-SHUTTER5.WAV | 5 个自定义快门声样例                            |
@@ -113,7 +115,7 @@ Back up your data, check the camera model, firmware version, and file checksums,
 
 Once a compatible host is installed, update the extensions by replacing the module on the memory card.
 
-The main module supports host firmware `1.70-r4` and `1.70-r5`. To use the second EXPEED 6 for Bird, Aircraft, or Vehicle AF, use `1.70-r5`. To check the installed host, open **Setup Menu → Custom firmware version**. [Dual EXPEED 6 subject AF](bird-af.md#v0320-双-expeed-6--dual-expeed-6)
+The main module supports host firmware `1.70-r4` and `1.70-r5`. Photo 3D LUTs, Film simulation, and second-processor support for Bird, Aircraft, or Vehicle AF require `1.70-r5`. To check the installed host, open **Setup Menu → Custom firmware version**. [Dual EXPEED 6 subject AF](bird-af.md#v0320-双-expeed-6--dual-expeed-6)
 
 ```mermaid
 flowchart TD
@@ -129,6 +131,8 @@ flowchart TD
 [Install the host firmware](#install-the-host-firmware) · [Copy the module](#copy-the-module)
 
 ### Install the host firmware
+
+On macOS, [build Z7II Tools locally](../tools/macos/README.md#camera-update). In **Camera Update → Host firmware**, select Nikon’s original `Z7_2_0170.bin`, choose a separate output folder and click **Build Host Firmware**. Use **Copy to Card…** to prepare the card. After the camera finishes updating, turn it off, move the update BIN off the card and use **Card modules** to copy the matched pair. The screenshots below show the Windows workflow.
 
 #### Download the host firmware builder
 
@@ -173,7 +177,7 @@ After copying the files, the root of the memory card should look like this.
 | Filename | Purpose |
 | --- | --- |
 | `Z72APP.BIN` | Main module. Removing it restores the camera's original functionality. |
-| `Z72SLV.BIN` | Required for photo 3D LUTs. Also supports Bird, Aircraft, and Vehicle AF on the second EXPEED 6. Place it beside the matching main module in the root of the same card. |
+| `Z72SLV.BIN` | Required for photo 3D LUTs and Film simulation. Also supports Bird, Aircraft, and Vehicle AF on the second EXPEED 6. Place it beside the matching main module in the root of the same card. |
 | `LUT/` | Matching `.LUT` and `.Y3D` files for [photo 3D LUTs](3d-lut.md#english). Requires r5 and both modules. |
 | `Z72NPCAL.BIN` | Flexible Color calibration file. Optional if you do not use Flexible Color. |
 | `SHUTTER1.WAV–SHUTTER5.WAV` | Five sample custom shutter sounds. |

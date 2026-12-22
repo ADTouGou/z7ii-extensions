@@ -19,13 +19,15 @@ Z7II Extensions is an open-source project based on Nikon’s **C 1.70** firmware
 
 ## Installation and updates
 
+On a Mac, [build Z7II Tools and its five standalone commands](tools/macos/README.md) locally. The camera runs the extensions from the card. No desktop app has to stay open.
+
 | Your current setup | What to do |
 | --- | --- |
 | First installation or host older than `1.70-r4` | Follow the [illustrated guide](docs/quick-start.md#install-the-host-firmware) to build and install the `1.70-r5` host from Nikon’s original C 1.70 update package, then copy the module files. |
 | Host `1.70-r4` | Update the main module directly. Upgrade the host first if you need any of the `1.70-r5` features below. |
 | Host `1.70-r5` | Update the files on the card. If you use the companion module, replace both modules together. |
 
-Photo 3D LUTs and second-processor support for Bird AF, Aircraft AF, Vehicle AF, and enhanced face detection require host `1.70-r5`. Copy `Z72APP.BIN` and `Z72SLV.BIN` from the same release to the root of the same card. [Dual EXPEED 6 verification](docs/bird-af.md#双-e6-验证--dual-expeed-6-verification)
+Photo 3D LUTs, Film simulation, and second-processor support for Bird AF, Aircraft AF, Vehicle AF, and enhanced face detection require host `1.70-r5`. Copy `Z72APP.BIN` and `Z72SLV.BIN` from the same release to the root of the same card. [Dual EXPEED 6 verification](docs/bird-af.md#双-e6-验证--dual-expeed-6-verification)
 
 [Download the module ZIP](https://github.com/JKWTCN/z7ii-extensions/releases/latest) · [Browse release files](releases/latest/) · [Module version](releases/latest/VERSION) · [Module checksums](releases/latest/SHA256SUMS) · [Tool checksums](releases/SHA256SUMS)
 
@@ -79,6 +81,7 @@ Follow the feature links for menu locations, supported modes, and on-camera test
 | [Auto capture](docs/auto-capture.md#english) | Focus and shoot a burst based on subject size or motion direction and speed. Set the target area, shot count, and interval |
 | [Pixel shift shooting](docs/pixel-shift.md#english) | Capture 4, 8, 16, or 32 uncompressed 14-bit NEFs using sensor shift. Merge in-camera or in NX Studio |
 | [Photo 3D LUTs](docs/3d-lut.md#english) | Use the [Windows converter](releases/cube-to-lut.exe) to create file pairs in `LUT/` on the module card. L01–L16 offer ISP preview, a full 256³ lookup for JPEGs, and adjustable base Picture Control and strength |
+| [Film simulation](docs/film-simulation.md#english) | New in v0.41.0. Add adjustable grain to JPEGs with stock Picture Controls or 3D LUTs |
 | [Flexible Color](docs/flexible-color.md#english) | Preview NP3 presets from the module card in the photo i menu. Dedicated B slots retain your selection across restarts |
 | [Silent shutter sound](docs/shutter-sound.md) | Play custom WAV files from the module card, with preview, five volume levels, and burst playback options |
 
@@ -87,6 +90,7 @@ Follow the feature links for menu locations, supported modes, and on-camera test
 | Feature | Description |
 | --- | --- |
 | [Composition reference](docs/composition-reference.md#english) | Choose from six thumbnails, edit and upload via a browser, and press a button for an adjustable-opacity overlay in photo live view |
+| [Viewfinder area](docs/viewfinder-area.md#english) | Seven photo framing ratios on the rear monitor and EVF, including 65:24 XPAN. Photos retain the Nikon image area. |
 | [Starlight view](docs/starlight-view.md#english) | Lifts shadows in photo live view for low-light framing. |
 | [Photo shooting highlights](docs/photo-highlights.md) | Independent photo highlight stripes on LCD and EVF, with two patterns and eight thresholds |
 | [Exposure graph and virtual horizon](docs/histogram-horizon.md) | Histogram or luma waveform for photo live view, movie standby, and recording, with graph overlay on the photo virtual horizon page |
@@ -118,6 +122,7 @@ Follow the feature links for menu locations, supported modes, and on-camera test
 | [Photo f2 Custom controls](docs/f2-custom-controls.md#english) | Assign functions to the multi-selector directions, OK, playback, release mode, and delete buttons. The camera diagram highlights the selected button. |
 | [AF-area shortcuts](docs/af-area-shortcut.md) | Assign AF-area modes to eight buttons in Custom controls. Press once to switch and keep the selected mode |
 | Double-press ISO shortcut | Enable in the Setup Menu, then press ISO twice within 350 ms to switch between auto and manual ISO |
+| [My Menu](docs/my-menu.md#english) | Add, remove, and rank extension favorites in Nikon My Menu. The module card stores the list and its order. |
 | [U1, U2, and U3 extension settings](docs/user-settings.md#english) | Save and reset photo and movie extension settings per slot through the camera menus. Each extension has its own CFG on the module card. |
 | [Screen capture](docs/screen-capture.md#english) | Save menus, live view, or playback information as JPEG, BMP, or both with one assigned f2 button. |
 | [Menu help and values](docs/menu-help.md#english) | On-camera `?` help for five photo extensions and Nikon-style pictures for current settings |

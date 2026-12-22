@@ -15,6 +15,8 @@ static struct z72_subject_af_mailbox *mailbox;
 static int host_r5;
 static u32 sequence,peer_version,bird_peer_ready,peer_busy;
 
+#include "subject_af_peer_timing.h"
+
 #ifdef Z72_BIRD_S4
 /* Written and read on the main AF worker, only for completed bird replies. */
 static struct z72_subject_af_work bird_work;
@@ -51,7 +53,7 @@ static struct z72_subject_af_mailbox *connect_peer(void)
 
 static enum peer_result peer_detect(enum z72_subject_af_model model,const unsigned char *frame,
                                    const struct z72_subject_af_roi *roi,u32 epoch,u32 source_tick,int (*current)(u32),
-                                   struct z72_subject_af_hit *hit)
+                                   struct z72_subject_af_hit *hit,struct af_peer_sample *sample)
 {
     if (!mailbox) mailbox=connect_peer();
     if (!mailbox || (peer_version==Z72_SUBJECT_AF_PEER_BIRD_V1 && model!=Z72_SUBJECT_AF_BIRD) ||
@@ -71,6 +73,7 @@ static enum peer_result peer_detect(enum z72_subject_af_model model,const unsign
     }
     if (!++sequence) ++sequence;
     u32 start=z72_subject_af_tick();
+    u32 perf_start=sample ? af_perf_us() : 0;
     CALL(0x10360f44u,void,void *,const void *,u32)(mailbox->pixels,frame,sizeof(mailbox->pixels));
     z72_slave_peer_clean(mailbox->pixels,sizeof(mailbox->pixels));
     mailbox->request.roi=*roi;
@@ -87,6 +90,11 @@ static enum peer_result peer_detect(enum z72_subject_af_model model,const unsign
         if (z72_subject_af_tick()-start>=PEER_WAIT_MS) return PEER_TIMEOUT;
         if (reply->sequence==sequence) {
             __asm__ volatile("dmb sy" ::: "memory");
+            if (sample) {
+                sample->roundtrip_us=af_perf_us()-perf_start;
+                sample->slave_report=reply->inference_tag==Z72_SUBJECT_AF_TIMING_TAG;
+                if (sample->slave_report) sample->slave_ticks=reply->inference_ticks;
+            }
 #ifdef Z72_BIRD_S4
             if (model==Z72_SUBJECT_AF_BIRD) bird_work=reply->work;
             if (model==Z72_SUBJECT_AF_PEOPLE) people_work=reply->work;
@@ -101,14 +109,14 @@ static enum peer_result peer_detect(enum z72_subject_af_model model,const unsign
 
 static enum peer_result try_peer(enum z72_subject_af_model model,const unsigned char *frame,
                                  const struct z72_subject_af_roi *roi,u32 epoch,u32 source_tick,int (*current)(u32),
-                                 struct z72_subject_af_hit *hit)
+                                 struct z72_subject_af_hit *hit,struct af_peer_sample *sample)
 {
 #ifdef Z72_BIRD_S4
     if (model==Z72_SUBJECT_AF_PEOPLE) people_work.tag=0;
 #endif
     if (!current(epoch)) return PEER_CANCELLED;
     if (__atomic_exchange_n(&peer_busy,1,__ATOMIC_ACQUIRE)) return PEER_LOCAL;
-    enum peer_result result=peer_detect(model,frame,roi,epoch,source_tick,current,hit);
+    enum peer_result result=peer_detect(model,frame,roi,epoch,source_tick,current,hit,sample);
     __atomic_store_n(&peer_busy,0,__ATOMIC_RELEASE);
     return result;
 }
@@ -117,7 +125,7 @@ int z72_subject_af_peer_infer_with_data(enum z72_subject_af_model model,const un
                                       const struct z72_subject_af_roi *roi,u32 epoch,u32 request_data,
                                       int (*current)(u32),struct z72_subject_af_hit *hit)
 {
-    enum peer_result result=try_peer(model,frame,roi,epoch,request_data,current,hit);
+    enum peer_result result=try_peer(model,frame,roi,epoch,request_data,current,hit,0);
     return result==PEER_LOCAL ? -1 : result==PEER_HIT;
 }
 
@@ -129,9 +137,21 @@ int z72_subject_af_run_detector(const struct z72_subject_af_detector *detector,c
 #ifdef Z72_BIRD_S4
     u32 start=detector->timing ? z72_subject_af_tick() : 0;
 #endif
-    enum peer_result peer=model ? try_peer(model,frame,roi,epoch,source_tick,z72_subject_af_current,hit) : PEER_LOCAL;
-    if (peer==PEER_CANCELLED) return 0;
+    struct af_perf *perf=model==Z72_SUBJECT_AF_AIRCRAFT ? &aircraft_perf :
+                         model==Z72_SUBJECT_AF_VEHICLE ? &vehicle_perf : 0;
+    struct af_peer_sample sample={0};
+    enum peer_result peer=model ? try_peer(model,frame,roi,epoch,source_tick,z72_subject_af_current,hit,
+                                           perf ? &sample : 0) : PEER_LOCAL;
+    if (peer==PEER_CANCELLED) {
+        if (perf) af_record_perf(perf,peer,0,&sample,0);
+        return 0;
+    }
+    u32 local_start=perf && peer==PEER_LOCAL ? af_perf_us() : 0;
     int result=peer==PEER_LOCAL ? detector->detect(frame,roi,epoch,hit) : peer==PEER_HIT;
+    if (perf) {
+        u32 local_us=peer==PEER_LOCAL ? af_perf_us()-local_start : 0;
+        af_record_perf(perf,peer,local_us,&sample,result>0);
+    }
 #ifdef Z72_BIRD_S4
     if (model==Z72_SUBJECT_AF_BIRD && peer==PEER_LOCAL) {
         bird_work=(struct z72_subject_af_work){.target=result};

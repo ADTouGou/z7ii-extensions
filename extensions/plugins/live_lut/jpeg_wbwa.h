@@ -84,10 +84,11 @@ static int verify_plane(u32 addr,u32 size)
     return 1;
 }
 
-static void wbwa_begin(const struct surface *s)
+static void wbwa_begin(const struct surface *s,int chroma)
 {
     if(window_retired) return;
-    if(s->width<4096 || s->cached_y || s->cached_uv || ((s->pitch_y|s->pitch_uv|s->width)&63u)) return;
+    if(s->width<4096 || s->cached_y || ((s->pitch_y|s->width)&63u) ||
+       (chroma && (s->cached_uv || (s->pitch_uv&63u)))) return;
     if(!direct_context() || full_cache_stride()!=64) return;
     for(u32 i=0;i<WB_COUNT;++i) ((volatile u32 *)aliases)[i]=0;
     u32 y_bytes=s->pitch_y*s->height,uv_bytes=s->pitch_uv*s->height;
@@ -96,15 +97,15 @@ static void wbwa_begin(const struct surface *s)
         if(i>=(D64_VA>>20) && i<(D64_VA>>20)+D64_SECTIONS) continue;
         if((desc&0xfffffu)!=0x14426u || pa<0xc8000000u || pa==(i<<20)) continue;
         if(!((pa>>20)>=(s->y>>20) && pa<s->y+y_bytes) &&
-           !((pa>>20)>=(s->uv>>20) && pa<s->uv+uv_bytes)) continue;
+           !(chroma && (pa>>20)>=(s->uv>>20) && pa<s->uv+uv_bytes)) continue;
         aliases[(pa>>20)-WB_FIRST]=i<<20;
     }
-    if(!map_plane_sections(s->y,y_bytes) || !map_plane_sections(s->uv,uv_bytes)) {
+    if(!map_plane_sections(s->y,y_bytes) || (chroma && !map_plane_sections(s->uv,uv_bytes))) {
         wbwa_release();
         return;
     }
     sync_sections();
-    if(!verify_plane(s->y,y_bytes) || !verify_plane(s->uv,uv_bytes)) {
+    if(!verify_plane(s->y,y_bytes) || (chroma && !verify_plane(s->uv,uv_bytes))) {
         wbwa_release();
         return;
     }
@@ -132,6 +133,10 @@ static int grade_alias_strip(const struct surface *s,u32 first,u32 rows)
             lookup_row((void *)(y[i]+x),(void *)(uv[i]+x),n,jpeg_table,alias,capture_weight);
     }
     unpin_lookup(alias);
+    if(s->grain.seed) {
+        for(u32 i=0;i<rows;++i)
+            film_grain_row((void *)y[i],s->width,film_grain_offset(s->grain,first+i));
+    }
     for(u32 i=0;i<rows;++i)
         for(u32 x=0;x<s->width;x+=64) {
             __asm__ volatile("mcr p15,0,%0,c7,c14,1\n mcr p15,0,%1,c7,c14,1"

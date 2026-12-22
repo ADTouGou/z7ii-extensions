@@ -24,6 +24,36 @@ The dedicated bird AF area is saved in `EXTENSIONS/BIRDDEV.CFG` on the module ca
 
 鸟身、鸟头、小鸟与鸟眼的公开数据训练流程，包含小目标缩放合成与定点回放。 Public-data training for bird bodies, heads, small birds, and eyes. [训练指南 / Training guide](af-model-training.md)
 
+## v0.41.0
+
+更新 S4 联合检测和独立鸟眼权重。[权重提交 #32（aa53c2f）](https://github.com/JKWTCN/z7ii-extensions/pull/32)
+
+Updated the S4 joint detector and standalone eye weights.
+
+表中两版使用同一批 384 × 256 灰度图和各自的阈值，运行定点 C 推理。框召回按候选框与标注的 IoU ≥ 0.50 统计。
+
+Both versions use the same 384 × 256 grayscale inputs, fixed-point C inference and their own thresholds. Box recall measures proposals with IoU ≥ 0.50.
+
+| 指标 / Metric | v0.40.0 | v0.41.0 #32 |
+|---|---:|---:|
+| CUB 鸟身框 IoU ≥ 0.50 / CUB body IoU ≥ 0.50 | 926/5,794（15.98%） | 1,571/5,794（27.11%） |
+| CUB 鸟头命中 / CUB head hits | 3,107/5,785（53.71%） | 3,288/5,785（56.84%） |
+| CUB 鸟头出框但偏离容差 / CUB head detections outside tolerance | 872/5,785（15.07%） | 1,021/5,785（17.65%） |
+| CUB 整图眼点误差 ≤ 3 px / CUB full-frame eye error ≤ 3 px | 1,476/5,623（26.25%） | 1,705/5,623（30.32%） |
+| CUB 整图眼点误差 ≤ 5 px / CUB full-frame eye error ≤ 5 px | 2,094/5,623（37.24%） | 2,260/5,623（40.19%） |
+| CUB 固定标注头部裁剪的眼点误差 ≤ 3 px / CUB annotated head crop eye error ≤ 3 px | 864/5,622（15.37%） | 1,064/5,622（18.93%） |
+| GBDD 候选点落进鸟框 / GBDD point inside bird box | 3,359/5,175（64.91%） | 3,486/5,175（67.36%） |
+| GBDD 鸟身框 IoU ≥ 0.50 / GBDD body IoU ≥ 0.50 | 1,437/5,175（27.77%） | 1,472/5,175（28.44%） |
+| MBAOD 无鸟标注帧出框 / Detections on MBAOD frames without bird labels | 287/3,048（9.42%） | 229/3,048（7.51%） |
+
+鸟头容差取 5 px 与标注头尺寸 35% 中较大者。整图眼点以单帧选框定位，鸟眼通过分数及位移门限时使用鸟眼点。单独的固定裁剪以同一人工标注头部位置输入两版鸟眼。回放只评估单帧选点。GBDD 有 5 张本地图无法解码，两个版本共用余下的样本。
+
+Head hits use the greater of 5 px or 35% of the labeled head size. Full-frame eye scoring uses the eye point when it passes the score and displacement gates, and the single-frame proposal otherwise. The fixed crops use the same labeled head locations.
+
+实机 `[bird_eye]` 记录了 654 次副 E6 双核运行，平均往返 68.57 ms，峰值 133 ms，零超时。193 次鸟眼定位平均 6.47 ms。
+
+The on-camera `[bird_eye]` log recorded 654 dual-core runs on the second processor. Round trips averaged 68.57 ms and peaked at 133 ms, with zero timeouts. Eye localization averaged 6.47 ms across 193 runs.
+
 ## v0.40.0
 
 鸟身、鸟头和小鸟联合模型使用全量训练数据及缩放增强重新训练。副 EXPEED 6 会比较多路运动候选，用相邻帧的位置和运动证据复核选点，并抑制持续停在同一位置且缺少运动支持的低置信度输出。使用 `1.70-r5` 时请一起更新主、副模块。鸟类区域继续使用 `BIRDDEV.CFG`。

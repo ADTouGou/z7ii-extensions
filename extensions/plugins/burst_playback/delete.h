@@ -77,6 +77,10 @@ static int inspect_member(u32 index,u32 *mask)
         files|=1u<<type;
         locked|=protected;
     }
+    /* Only a single-format capture may be deleted as one file. A missing
+     * partner with a saved identity leaves its protection unknown. */
+    if ((files==1u && LOAD(capture_files[index][1].time)) ||
+        (files==2u && LOAD(capture_files[index][0].time))) return -1;
     if (generation!=LOAD(media_generation[card])) return -1;
     *mask=files;
     return locked;
