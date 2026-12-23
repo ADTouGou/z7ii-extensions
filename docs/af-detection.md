@@ -43,4 +43,4 @@ The camera's other availability rules still apply. The detection setting applies
 
 QEMU loaded both modules on the development host 1.70-r5. With a temporary virtual card, the photo menu exposed all nine area names and seven subject choices. A saved Birds setting survived startup. Moving to Vehicles and pressing Left preserved Birds. Confirming OFF updated the parent row and selected OFF on reopening.
 
-A separate ARM test in QEMU checked the AF-S and AF-C lists, legacy assignments and subject transitions with simulated camera services. The virtual lens reported MF in live view. Real autofocus behavior, detection quality and operation of the AF-area controls with a lens remain unverified.
+A separate ARM test in QEMU checked the AF-S and AF-C lists, legacy assignments and subject transitions with simulated camera services. The virtual lens reported MF in live view. The [on-camera test of Cycle AF-area mode](af-area-shortcut.md) confirmed that a custom button can cycle areas on a Z 7 II. Autofocus performance and subject detection accuracy remain unverified.
