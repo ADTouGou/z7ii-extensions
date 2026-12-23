@@ -80,6 +80,8 @@ Follow the feature links for menu locations, supported modes, and on-camera test
 | [Trap focus](docs/trap-focus.md#english) | Releases on camera-confirmed focus, with button or continuous detection and a selectable shot count |
 | [Auto capture](docs/auto-capture.md#english) | Focus and shoot a burst based on subject size or motion direction and speed. Set the target area, shot count, and interval |
 | [Pixel shift shooting](docs/pixel-shift.md#english) | Capture 4, 8, 16, or 32 uncompressed 14-bit NEFs using sensor shift. Merge in-camera or in NX Studio |
+| [Advanced pixel-shift merge](docs/advanced-pixel-shift/README.md) | Two extra merge formats, "DNG advanced: fast" and "DNG advanced: adaptive" (sub-pixel alignment, motion-robust merge), plus a desktop tool for Z 7II NEFs. Experimental. **Not tested on a camera** |
+| [Viltrox lens metadata](docs/advanced-pixel-shift/LENS_METADATA.md) | Normalised lens names, LensInfo and Lensfun-based DNG opcodes for the Viltrox AF 35mm F1.2 LAB Z and AF 14mm F4.0 Air Z in the advanced DNG; optional `lens_exif` setting "Viltrox lens name in NEF" (off by default) writes the Exif lens names into NEFs. Experimental. **Not tested on a camera** |
 | [Photo 3D LUTs](docs/3d-lut.md#english) | Use the [Windows converter](releases/cube-to-lut.exe) to create file pairs in `LUT/` on the module card. L01–L16 offer ISP preview, a full 256³ lookup for JPEGs, and adjustable base Picture Control and strength |
 | [Film simulation](docs/film-simulation.md#english) | New in v0.41.0. Add adjustable grain to JPEGs with stock Picture Controls or 3D LUTs |
 | [Flexible Color](docs/flexible-color.md#english) | Preview NP3 presets from the module card in the photo i menu. Dedicated B slots retain your selection across restarts |
@@ -237,4 +239,4 @@ Both scripts extract the two EXPEED 6 firmware members from the original package
 
 ## License
 
-[MIT](LICENSE) © 2026 JKWTCN. The supplemental menu glyphs for trap focus, silent shutter sound, filtered playback, and the browser gallery carry their own [font license](releases/menu-font-license.txt).
+[MIT](LICENSE) © 2026 JKWTCN. The supplemental menu glyphs for trap focus, silent shutter sound, filtered playback, and the browser gallery carry their own [font license](releases/menu-font-license.txt). The lens table of the advanced pixel-shift merge contains data derived from the Lensfun database under CC BY-SA 3.0; see [NOTICE](NOTICE).

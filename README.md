@@ -81,6 +81,8 @@ macOS 用户可在本机[构建 Z7II Tools 和五个独立命令行工具](tools
 | [陷阱对焦](docs/trap-focus.md) | 原厂合焦后自动拍摄，支持按键启动、持续检测和每次拍摄张数 |
 | [自动拍摄](docs/auto-capture.md) | 按主体大小、运动方向和速度触发对焦及连拍，可设目标区域、张数和间隔 |
 | [像素变化拍摄](docs/pixel-shift.md) | 移位拍摄 4／8／16／32 张 14 位未压缩 NEF，可在机内或尼康工坊合成 |
+| [高级像素偏移合成](docs/advanced-pixel-shift/README.md) | 合成菜单新增「DNG advanced: fast」和「DNG advanced: adaptive」两种格式（亚像素对齐、抗运动合成），并提供 Z 7II NEF 桌面工具。实验性功能（文档为英文）。未经实机测试 |
+| [Viltrox 镜头元数据](docs/advanced-pixel-shift/LENS_METADATA.md) | 高级 DNG 为 Viltrox AF 35mm F1.2 LAB Z 和 AF 14mm F4.0 Air Z 写入规范镜头名称、LensInfo 及基于 Lensfun 的 DNG 操作码；可选设置 `lens_exif`「Viltrox lens name in NEF」（默认关闭）将 Exif 镜头名称写入 NEF。实验性功能。未经实机测试 |
 | [照片 3D LUT](docs/3d-lut.md) | 用 [Windows 转换器](releases/cube-to-lut.exe) 生成同名文件对，放入加载卡的 `LUT/`。L01–L16 支持 ISP 取景预览、256³ JPEG 直出、基础照片风格选择及强度调节 |
 | [胶片模拟](docs/film-simulation.md) | v0.41.0 新增。原厂优化校准和 3D LUT 的 JPEG 均可添加胶片颗粒，可调强度、粗细和中间调偏向 |
 | [风味灵活颜色](docs/flexible-color.md) | 在照片 i 菜单中预览加载卡上的 NP3 预设，使用独立的 B 插槽，开机恢复上次选择 |
@@ -238,4 +240,4 @@ python -B tools/build-master.py --stock-package "path/to/original/Z7_2_0170.bin"
 
 ## 许可证
 
-采用 [MIT 许可证](LICENSE)，版权所有 © 2026 JKWTCN。「陷阱对焦」「静音拍摄快门声音」「筛选的播放」和「浏览器相册」使用的补充字形采用单独的[字体许可证](releases/menu-font-license.txt)。
+采用 [MIT 许可证](LICENSE)，版权所有 © 2026 JKWTCN。「陷阱对焦」「静音拍摄快门声音」「筛选的播放」和「浏览器相册」使用的补充字形采用单独的[字体许可证](releases/menu-font-license.txt)。高级像素偏移合成的镜头表含有源自 Lensfun 数据库的数据，采用 CC BY-SA 3.0 许可，详见 [NOTICE](NOTICE)。

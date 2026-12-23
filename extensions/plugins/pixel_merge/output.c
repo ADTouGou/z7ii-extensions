@@ -11,7 +11,9 @@ static _Alignas(64) unsigned char nx_scan[NX_SCAN_BYTES];
 #include "lens_correction.h"
 
 enum { MERGE_READ_CHUNK=0x10000, MERGE_KEEP_OPEN=4 };
-static const char *const merge_extensions[]={"TIF","NEFX","JPG","DNG"};
+static const char *const merge_extensions[]={"TIF","NEFX","JPG","DNG","DNG","DNG"};
+_Static_assert(sizeof(merge_extensions)/sizeof(*merge_extensions)==MERGE_FORMAT_END-MERGE_TIFF,
+               "One extension per output format");
 _Static_assert((unsigned)MERGE_INPUT_BYTES>=MERGE_READ_CHUNK,"Merge input fits a compressed read");
 
 struct merge_lossless {
@@ -46,6 +48,7 @@ struct merge_source {
 };
 struct merge_color {
     unsigned black[3], gain[3], wb[3], orientation;
+    unsigned black4[4];  /* RGGB MakerNote black levels, for ps_core (advanced.h) */
 };
 static struct merge_source merge_sources[PIXEL_MAX_SHOTS+1];
 
@@ -115,6 +118,7 @@ static int merge_read_note(z72_u32 *file,z72_u32 note,z72_u32 size,struct merge_
     color->black[0]=nx_u16(nx_scan);
     color->black[1]=(nx_u16(nx_scan+2)+nx_u16(nx_scan+4))/2;
     color->black[2]=nx_u16(nx_scan+6);
+    for (unsigned i=0;i<4;++i) color->black4[i]=nx_u16(nx_scan+2*i);
     if (!nx_read(file,note+10+wb_at,nx_scan,32)) return 0;
     unsigned gains[4];
     for (unsigned i=0;i<4;++i) {
@@ -138,8 +142,11 @@ static int merge_read_note(z72_u32 *file,z72_u32 note,z72_u32 size,struct merge_
     return 1;
 }
 
+/* metadata/profile: first frame only (all fields, lens shot, CA profile). series: the other
+ * frames, only the fields that must match the first frame (metadata.h merge_read_series). */
 static int merge_read_layout(z72_u32 file[10],struct merge_source *source,struct merge_color *color,
-                             struct merge_metadata *metadata,struct merge_ca_profile *profile)
+                             struct merge_metadata *metadata,struct merge_ca_profile *profile,
+                             struct merge_metadata *series)
 {
     z72_u32 note,size,root;
     int packed=0;
@@ -161,9 +168,19 @@ static int merge_read_layout(z72_u32 file[10],struct merge_source *source,struct
     if (source->strip<8 || source->strip>source->size || !bytes || bytes>source->size-source->strip)
         return 0;
     source->compressed.end=source->strip+bytes;
+    /* NikonNEFInfo of the raw SubIFD: located now, read after the CA profile (both use
+     * nx_scan). Type UNDEFINED, value always out of line. */
+    const unsigned char *nefinfo=metadata ? nx_entry(nx_scan,0xc7d5) : 0;
+    unsigned nefinfo_offset=0,nefinfo_bytes=0;
+    if (nefinfo && nx_u16(nefinfo+2)==7) {
+        nefinfo_bytes=nx_u32(nefinfo+4);
+        nefinfo_offset=nx_u32(nefinfo+8);
+    }
     if (profile) merge_ca_read(file,profile);
+    if (metadata) merge_read_lens_shot(file,nefinfo_offset,nefinfo_bytes);
     if (!merge_read_note(file,note,size,source,color)) return 0;
     if (metadata) merge_read_metadata(file,root,metadata);
+    if (series) merge_read_series(file,root,series);
     return 1;
 }
 
@@ -177,7 +194,8 @@ static unsigned merge_prepare(const z72_u32 *ids,unsigned count,struct merge_col
         z72_u32 file[10];
         if (!pixel_nef_path(ids[i],source->path) || !card_open(file,source->path)) return MERGE_FILE_ERROR;
         struct merge_color current;
-        int layout=merge_read_layout(file,source,&current,i ? 0 : metadata,i ? 0 : profile);
+        int layout=merge_read_layout(file,source,&current,i ? 0 : metadata,i ? 0 : profile,
+                                     i ? &merge_series_scratch : 0);
         if (!nx_close(file)) return MERGE_FILE_ERROR;
         if (!layout) return MERGE_LAYOUT_ERROR;
         if (!i) {
@@ -186,12 +204,16 @@ static unsigned merge_prepare(const z72_u32 *ids,unsigned count,struct merge_col
                 color->black[c]=current.black[c];
                 color->wb[c]=current.wb[c];
             }
+            for (unsigned c=0;c<4;++c) color->black4[c]=current.black4[c];
             color->orientation=current.orientation;
         } else {
             if (current.orientation!=color->orientation || source->path[0]!=merge_sources[0].path[0])
                 return MERGE_LAYOUT_ERROR;
             for (unsigned c=0;c<3;++c)
                 if (current.black[c]!=color->black[c]) return MERGE_LAYOUT_ERROR;
+            /* One series = one exposure through one lens: the merge would otherwise mix
+             * frames of different brightness, noise or geometry under frame 0's tags. */
+            if (!merge_same_series(metadata,&merge_series_scratch)) return MERGE_SERIES_ERROR;
         }
         progress(merge_ratio(5*(i+1),count));
     }
@@ -535,22 +557,45 @@ static int merge_output_paths(char final[MERGE_OUTPUT_PATH_SIZE],char temp[MERGE
             if (!nx_close(file)) return 0;
         } else if (card_open(file,temp)) {
             if (!nx_close(file)) return 0;
+            /* A .TMP without its final name was left by a power loss or a card removal
+             * during an earlier merge: only this worker writes these names and only one merge
+             * runs at a time. Delete it and reuse the name, so stale files neither fill the
+             * card nor use up the 100 names. The name is used only if the file is gone. */
+            CALL(0x105beb81u,z72_u32,const char *)(temp);
+            if (!card_open(file,temp)) return 1;
+            if (!nx_close(file)) return 0;
         } else return 1;
     }
     return 0;
 }
 
+#include "advanced.h"
+
+/* merge_write_image runs only on the merge worker (job.c), one call at a time. The first
+ * frame's metadata (1,112 bytes) and the TIFF header (1 KiB, 64-byte aligned, which also made
+ * the frame realign the stack) are module statics, not locals: the advanced path calls ps_core
+ * from this frame, and on the 8 KiB native task stack that saves about 2.2 KB under every
+ * card read of the merge (scripts/check_stack.sh). */
+static struct merge_metadata merge_first_metadata;
+static _Alignas(64) unsigned char merge_tiff_header_buffer[MERGE_HEADER_BYTES];
+
 unsigned merge_write_image(const z72_u32 *ids,unsigned count,int (*stop_requested)(void),
-                                  unsigned *ca_status,unsigned format,void (*progress)(unsigned))
+                                  unsigned *ca_status,unsigned *used,unsigned format,
+                                  void (*progress)(unsigned))
 {
+    *used=0;
     if (count<4 || count>PIXEL_MAX_SHOTS || (count&(count-1u)) ||
         format<MERGE_TIFF || format>=MERGE_FORMAT_END) return MERGE_LAYOUT_ERROR;
     if (stop_requested()) return MERGE_CANCELLED;
+    const int advanced=format==MERGE_DNG_FAST || format==MERGE_DNG_ADAPTIVE;
+    /* Before any card access: refuse at once when pool 0 cannot hold even the smallest
+     * advanced arena (advanced.h adv_preflight). */
+    if (advanced && adv_preflight(count,format)) return MERGE_MEMORY_ERROR;
 
     struct merge_color color;
-    struct merge_metadata metadata;
+    struct merge_metadata *const metadata=&merge_first_metadata;
     struct merge_ca_profile profile;
-    unsigned status=merge_prepare(ids,count,&color,&metadata,&profile,stop_requested,progress);
+    unsigned status=merge_prepare(ids,count,&color,metadata,&profile,stop_requested,progress);
 
     if (status) return status;
     if (format==MERGE_NEFX) {
@@ -562,6 +607,13 @@ unsigned merge_write_image(const z72_u32 *ids,unsigned count,int (*stop_requeste
     const char *extension=merge_extensions[format-MERGE_TIFF];
     for (unsigned i=0;extension[i];++i) final[MERGE_OUTPUT_NAME_OFFSET+9+i]=extension[i];
     if (!merge_output_paths(final,temp)) return MERGE_OUTPUT_ERROR;
+    if (advanced) {
+        /* ps_core does not use the lateral CA profile: not reported as a missing correction. */
+        *ca_status=MERGE_CA_NOT_USED;
+        return merge_write_advanced(count,format,&color,metadata,temp,final,stop_requested,progress,
+                                    used);
+    }
+    *used=count;
     const unsigned scale=count>=16 ? 2u : 1u,repeated=(count==8 || count==32);
     const unsigned pixels=MERGE_WIDTH*MERGE_ROWS*scale*scale;
     const unsigned band_bytes=pixels*6,raw_bytes=(MERGE_ROWS+MERGE_HALO)*MERGE_RAW_WIDTH*2;
@@ -626,15 +678,16 @@ unsigned merge_write_image(const z72_u32 *ids,unsigned count,int (*stop_requeste
             status=nefx_write_header(file,&merge_sources[0],dirs,&nefx,input,count,scale,
                                      *ca_status==MERGE_CA_APPLIED,stop_requested);
         } else if (format==MERGE_DNG) {
-            merge_dng_header(input,scale,&color,&metadata);
+            adv_lens_names(metadata);
+            merge_dng_header(input,scale,&color,metadata);
             status=merge_write(file,input,MERGE_DNG_HEADER) ? 0 : MERGE_OUTPUT_ERROR;
         } else if (jpeg) {
-            merge_jpeg_header(jpeg,MERGE_WIDTH*scale,MERGE_HEIGHT*scale,color.orientation,&metadata);
+            merge_jpeg_header(jpeg,MERGE_WIDTH*scale,MERGE_HEIGHT*scale,color.orientation,metadata);
             status=merge_jpeg_flush(file,jpeg) ? 0 : MERGE_OUTPUT_ERROR;
         } else {
-            _Alignas(64) unsigned char header[MERGE_HEADER_BYTES];
-            merge_tiff_header(header,scale,color.orientation,&metadata);
-            status=merge_write(file,header,sizeof(header)) ? 0 : MERGE_OUTPUT_ERROR;
+            unsigned char *const header=merge_tiff_header_buffer;
+            merge_tiff_header(header,scale,color.orientation,metadata);
+            status=merge_write(file,header,MERGE_HEADER_BYTES) ? 0 : MERGE_OUTPUT_ERROR;
         }
 
         if (!status) {
