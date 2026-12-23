@@ -1,0 +1,23 @@
+{
+  "parameters": 5522,
+  "conv_weights": 4896,
+  "weight_bytes": 9888,
+  "bias_bytes": 1256,
+  "macs": 1253376,
+  "eyes": [
+    "left_image_eye",
+    "right_image_eye"
+  ],
+  "input_width": 32,
+  "input_height": 32,
+  "output_width": 16,
+  "output_height": 16,
+  "channels": 2,
+  "payload_bytes": 11144,
+  "payload_sha256": "6eb59961e32c03658cdbf53d1f49c94924e4eba2f2b3f6f85e876d7774a9b50a",
+  "best_epoch": 41,
+  "seed": 72460,
+  "calibration_only_checkpoint_selection": true,
+  "feature_channels": 24,
+  "blocks": 6
+}

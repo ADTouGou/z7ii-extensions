@@ -1,6 +1,6 @@
 # 猫狗 AF 离线试跑报告：整身、头部与双眼
 
-本报告先记录 `feat/pet-af-training`（代码提交 `7f4321c`）的正式 `body` 离线试跑，再追加同一分支上的 `head` 预实验和独立双眼关键点预实验。三类模型的训练、Q9 导出与离线评测均已完成；除下述共享推理/训练工具的定点及资源适配外，没有修改受版本控制的推理主逻辑，也没有把数据集、cache、图片或权重二进制提交进仓库。三组结果都只是离线实验，不是可发布的机内宠物 AF 权重。
+本报告先记录 `feat/pet-af-training`（代码提交 `7f4321c`）的正式 `body` 离线试跑，再追加同一分支上的 `head` 预实验和独立双眼关键点预实验。三类模型的训练、Q9 导出与离线评测均已完成；除下述共享推理/训练工具的定点及资源适配外，没有修改受版本控制的推理主逻辑。数据集、cache 和图片不提交；报告实际使用的 6 组权重归档在 [`tools/pet_af/weights/`](weights/)，带字节数/SHA-256 清单和评测入口。三组结果以及后续级联结果仍都只是离线实验，不是已经发布或经过真机验证的机内宠物 AF 权重。
 
 ## 首次正式试跑（`body`）：结论与适用范围
 
@@ -23,7 +23,7 @@ $run = 'artifacts/pet-af-body-v1'
 & $python -B tools/pet_af/evaluate.py "$run/cache" "$run/base" $dataset --arm-parity
 ```
 
-数据根目录的布局与各数据集合的划分规则见 [README](README.md)。cache、`pet.pt`、`metrics.json`、`training.json`、`network.json`、`pet-q16.bin` 和 `pet_weights.h` 等产物位于被 git 忽略的 `artifacts/pet-af-body-v1/`。
+数据根目录的布局与各数据集合的划分规则见 [README](README.md)。本次运行的完整产物（含 `metrics.json`、`training.json`、cache 等）位于被 git 忽略的 `artifacts/pet-af-body-v1/`。其中实际使用的 `pet.pt`、`pet_weights.h`、`pet-q16.bin`、`network.json` 已归档到 [`weights/baseline/body/`](weights/baseline/body/)，校验和见 [`weights/manifest.json`](weights/manifest.json)。
 
 ## 数据划分
 
@@ -89,7 +89,7 @@ FP32 与 Q9 基本一致，说明目前的主要瓶颈是检测/泛化能力，�
 | val / COCO 负背景 | 1,000 | 50 | — / 0% | — | **5.00%** | — |
 | test / COCO 负背景 | 1,000 | 45 | — / 0% | — | **4.50%** | — |
 
-`metrics.json` 中 Oxford 验证浮点 AP50 为 24.90%，定点为 24.72%；框尺寸分组显示至少 64 px 的头部 AP50 为 28.54%，16–64 px 仅 2.25%，小头的召回/定位尤其弱。**没有 Oxford 测试正样本**：官方可用的头框标注都在 trainval，当前 test cache 只有 COCO 负样本，因此不能把上表 val 指标当作独立测试泛化结果，也不能声称头框已达可部署精度。当前导出 payload 为 16,136 字节，SHA-256 `b4b0123adcf53b95ae953cb9d8cf095061e30470cfadf5760b036d6669fc975c`。产物保存在 `artifacts/pet-af-head-v1/base/`。
+`metrics.json` 中 Oxford 验证浮点 AP50 为 24.90%，定点为 24.72%；框尺寸分组显示至少 64 px 的头部 AP50 为 28.54%，16–64 px 仅 2.25%，小头的召回/定位尤其弱。**没有 Oxford 测试正样本**：官方可用的头框标注都在 trainval，当前 test cache 只有 COCO 负样本，因此不能把上表 val 指标当作独立测试泛化结果，也不能声称头框已达可部署精度。当前导出 payload 为 16,136 字节，SHA-256 `b4b0123adcf53b95ae953cb9d8cf095061e30470cfadf5760b036d6669fc975c`。完整产物保存在 ignored 的 `artifacts/pet-af-head-v1/base/`；实际使用的 `pet.pt`、`pet_weights.h`、`pet-q16.bin` 与 `network.json` 同时归档在 [`weights/baseline/head/`](weights/baseline/head/)，未改动文件内容。
 
 ## 追加：双眼关键点预实验（CatFLW / DogFLW）
 
@@ -107,7 +107,7 @@ CatFLW 共 2,079 张、339 个身份组，按固定种子的组哈希分成 70%/
 | DogFLW | 3,731 | 240 | 239 | train 124、官方 test 1 |
 | **合计 / 眼睛数** | **5,199 / 10,398** | **540 / 1,080** | **550 / 1,100** | 缺失眼点、无效框或眼中心落在框外 |
 
-两集均为 CC BY-NC 4.0，只作非商业研究；未向仓库提交图片、cache 或权重。误差单位均为归一化 `384×256` 灰度帧的像素，不是原始 FLW 分辨率像素，也不是实测相机对焦误差。选权重只看 calibration，test 只做最终报告；结果仅一个训练种子，没有多 seed 置信区间。
+两集均为 CC BY-NC 4.0，只作非商业研究；未向仓库提交 FLW 图片或 cache，仅归档研究复现所需的实验权重及导出描述，不构成数据、衍生权重商业使用或再分发的授权。误差单位均为归一化 `384×256` 灰度帧的像素，不是原始 FLW 分辨率像素，也不是实测相机对焦误差。选权重只看 calibration，test 只做最终报告；结果仅一个训练种子，没有多 seed 置信区间。
 
 ### 训练与精度
 
@@ -132,7 +132,7 @@ test 每帧两只眼同时 ≤2/3/5 px 的帧数分别为 **35 / 78 / 162（总 
 - Cortex-A7 Unicorn 回放对 x64 C：6,144/6,144 个值逐位相等（最大差 0），24/24 只眼选点一致，`verify_eye.py --samples 12 --arm` 通过。
 - 将 x64 C 回放跑完全部 550 张 test：平均误差 10.2344 px、中位 5.3241 px、≤5 px 46.9091%，与上表 QAT 结果一致，说明导出后的整网输出没有出现选点退化。
 
-产物保存在被忽略的 `artifacts/pet-af-eye-v1/`：cache、`exp-w24/{pet_eye.pt,pet_eye_float.pt,pet_eye-q16.bin,pet_eye_weights.h,network.json,training.json,metrics.json,eye_replay.dll}`。未提交二进制；复现命令与 `verify_eye.py` 用法见 [README](README.md#双眼关键点预实验catflw--dogflw)。
+完整工作产物保存在被忽略的 `artifacts/pet-af-eye-v1/`：cache、`exp-w24/{pet_eye.pt,pet_eye_float.pt,pet_eye-q16.bin,pet_eye_weights.h,network.json,training.json,metrics.json,eye_replay.dll}`。实际评测使用的 `pet_eye.pt`、`pet_eye-q16.bin`、`pet_eye_weights.h`、`network.json` 已原样归档到 [`weights/baseline/eye/`](weights/baseline/eye/)；浮点过渡 checkpoint、cache 和 DLL 仍不提交。复现命令、校验和与 `verify_eye.py` 用法见 [README](README.md#双眼关键点预实验catflw--dogflw) 和 [权重说明](weights/README.md)。
 
 ## 优化方向（尚未验证）
 
@@ -165,6 +165,8 @@ test 每帧两只眼同时 ≤2/3/5 px 的帧数分别为 **35 / 78 / 162（总 
 
 ### 双眼 Q9 精度（给定 GT FLW 锚点，非端到端）
 
+本轮实际训练产物也已随仓库归档：微调 body 的 PyTorch 权重在 [`weights/cascade/body/pet.pt`](weights/cascade/body/pet.pt)，ROI head 在 [`weights/cascade/head/pet.pt`](weights/cascade/head/pet.pt)，最终稳健眼模型及 Q9 导出件在 [`weights/cascade/eye/`](weights/cascade/eye/)。这组三个模型与初始链权重共同构成 [`weights/manifest.json`](weights/manifest.json) 的 6 组记录；只新增权重文件和校验说明，没有改动训练所得数值或评测口径。
+
 | 集合与模型 | 眼睛数 | 平均 px | 中位 px | P90 px | P95 px | 眼点 ≤5 px | 同一帧双眼均 ≤5 px |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 旧 w24 test | 1,100 | 10.23 | 5.32 | 26.91 | 41.31 | 46.91% | 162/550 = 29.45% |
@@ -173,7 +175,7 @@ test 每帧两只眼同时 ≤2/3/5 px 的帧数分别为 **35 / 78 / 162（总 
 
 相对旧 w24，test 平均误差降低约 8.6%，但 calibration 平均误差略升（约 9.65 → 10.19），双眼同时 ≤5 px 只多 8 帧；提升幅度有限，不能把 GT-anchor 下的结果当作闭环精度。
 
-**定点导出与回放。** `artifacts/pet-af-cascade-v1/eye-robust/` 保存 QAT 权重、`pet_eye-q16.bin`（11,144 字节）、`pet_eye_weights.h` 与 `network.json`。x64 freestanding Q9 回放对 PyTorch QAT 跑全部 550 test 帧：281,600 个输出中 269,208 个逐值相等，最大差 8 个 Q9 最小单位，RMSE 0.325，**1,100/1,100 只眼 argmax 全一致**。再抽 12 帧编译 Cortex-A7 模块：host 对 QAT 最大差 3 Q9、24/24 argmax 一致；Unicorn ARM 对 x64 host **6,144/6,144 逐值相等，24/24 argmax 一致**。这里只证明数值一致，不是 Z 7II 耗时或真机对焦验证。
+**定点导出与回放。** QAT 权重、`pet_eye-q16.bin`（11,144 字节）、`pet_eye_weights.h` 与 `network.json` 已原样归档在 [`weights/cascade/eye/`](weights/cascade/eye/)，试验工作副本位于 ignored 的 `artifacts/pet-af-cascade-v1/eye-robust/`。x64 freestanding Q9 回放对 PyTorch QAT 跑全部 550 test 帧：281,600 个输出中 269,208 个逐值相等，最大差 8 个 Q9 最小单位，RMSE 0.325，**1,100/1,100 只眼 argmax 全一致**。再抽 12 帧编译 Cortex-A7 模块：host 对 QAT 最大差 3 Q9、24/24 argmax 一致；Unicorn ARM 对 x64 host **6,144/6,144 逐值相等，24/24 argmax 一致**。这里只证明数值一致，不是 Z 7II 耗时或真机对焦验证。
 
 ### 端到端 FLW 闭环：旧全帧链 vs 新级联
 

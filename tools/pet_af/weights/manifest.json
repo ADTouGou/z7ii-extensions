@@ -1,0 +1,108 @@
+{
+  "schema": 1,
+  "bundle": "pet-af-offline-research-weights",
+  "training_code_commit": "136037aab04b7aadb85e7624d80e533edc2eda10",
+  "description": "Trained cat/dog body, head and eye weights for the offline tools only. Research artifacts; not integrated or validated on a Z 7II camera.",
+  "files": [
+    {
+      "path": "baseline/body/metrics.json",
+      "bytes": 7829,
+      "sha256": "70402d638dc898b76aa3e4ac5798e25fa3898eb0dc2fa1bbd3315a30bd42d4d3"
+    },
+    {
+      "path": "baseline/body/network.json",
+      "bytes": 445,
+      "sha256": "941e1cec557b30609b3c010774b92717540ef5aefae6e26bf8b81446eb5fe0f3"
+    },
+    {
+      "path": "baseline/body/pet-q16.bin",
+      "bytes": 16136,
+      "sha256": "28a0c4906ce0eacc63ad6c7754411c3d6840ced2cfbaa214acd6f0ab44b406d8"
+    },
+    {
+      "path": "baseline/body/pet.pt",
+      "bytes": 58247,
+      "sha256": "a29165200fe1d0303b15b57a172f2ad345d0ca5ceb8812da8ba1f9c630e5aceb"
+    },
+    {
+      "path": "baseline/body/pet_weights.h",
+      "bytes": 41500,
+      "sha256": "765522f4dfac6e6960f4bfbbc02c6a0a51f5a350d39baeb657e01ca9476add8a"
+    },
+    {
+      "path": "baseline/eye/network.json",
+      "bytes": 544,
+      "sha256": "f8d02c3eb2f6ce88c1fc8848ea97f63b9540267de43b68b45a124845441a5d76"
+    },
+    {
+      "path": "baseline/eye/pet_eye-q16.bin",
+      "bytes": 11144,
+      "sha256": "6eb59961e32c03658cdbf53d1f49c94924e4eba2f2b3f6f85e876d7774a9b50a"
+    },
+    {
+      "path": "baseline/eye/pet_eye.pt",
+      "bytes": 46643,
+      "sha256": "9fb45e5c149b1454a74b0f5f4ea375ce851063f07becc3663ad8632d9820d650"
+    },
+    {
+      "path": "baseline/eye/pet_eye_weights.h",
+      "bytes": 29681,
+      "sha256": "d57b2cd6218ab0ceed08a0db8cca394c1eb2c41c6dcacc76f2de324971c3e223"
+    },
+    {
+      "path": "baseline/head/metrics.json",
+      "bytes": 3793,
+      "sha256": "1b76b0160d6bad85e59bd6846a4276b689abde60a5e8327efc2b8d383d914677"
+    },
+    {
+      "path": "baseline/head/network.json",
+      "bytes": 445,
+      "sha256": "2d679f2d12b1312dd5e2349c33063a797552e6484db9f624fd2d379baee89979"
+    },
+    {
+      "path": "baseline/head/pet-q16.bin",
+      "bytes": 16136,
+      "sha256": "b4b0123adcf53b95ae953cb9d8cf095061e30470cfadf5760b036d6669fc975c"
+    },
+    {
+      "path": "baseline/head/pet.pt",
+      "bytes": 58247,
+      "sha256": "275a621eee79152e6e02a9b2fa7860edc36bd14fd15b1513c990ee7dfbf4069a"
+    },
+    {
+      "path": "baseline/head/pet_weights.h",
+      "bytes": 42330,
+      "sha256": "c2d49f93428045f3c4d3def1b1d542c4c9c2b6c180261fb2ef2d2ce97cfee5c9"
+    },
+    {
+      "path": "cascade/body/pet.pt",
+      "bytes": 58247,
+      "sha256": "ba7eff421bc1aa201063f70b0b29719446dfbd8dc8c5ab46d82a191eaad0b028"
+    },
+    {
+      "path": "cascade/eye/network.json",
+      "bytes": 544,
+      "sha256": "3f056b6f9d46c551900a7e0b09eb74bcbc203cdec4ab39e762acd3819d10dc4a"
+    },
+    {
+      "path": "cascade/eye/pet_eye-q16.bin",
+      "bytes": 11144,
+      "sha256": "b21a01a4b76e8d00e4b464fb50c0128a84519e901f5688f9aa8d00f6f27c4eda"
+    },
+    {
+      "path": "cascade/eye/pet_eye.pt",
+      "bytes": 46643,
+      "sha256": "ccfd6c60bcccf090b3d2dabe19eca9f4a06ff004a744827b6e08828038b32a58"
+    },
+    {
+      "path": "cascade/eye/pet_eye_weights.h",
+      "bytes": 29460,
+      "sha256": "471e5e75874a1399e6cdf1a062a828b812ab46afa67e562d17631467b5e1b103"
+    },
+    {
+      "path": "cascade/head/pet.pt",
+      "bytes": 58247,
+      "sha256": "383abb69faa1e28b919430ac83c12be88a0d39569ccc19b676f05d60c11be90d"
+    }
+  ]
+}
