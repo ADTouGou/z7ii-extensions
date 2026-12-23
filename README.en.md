@@ -123,7 +123,7 @@ Follow the feature links for menu locations, supported modes, and on-camera test
 | Feature | Description |
 | --- | --- |
 | [Photo f2 Custom controls](docs/f2-custom-controls.md#english) | Assign functions to the multi-selector directions, OK, playback, release mode, and delete buttons. The camera diagram highlights the selected button. |
-| [AF-area shortcuts](docs/af-area-shortcut.md) | Assign AF-area modes to eight buttons in Custom controls. Press once to switch and keep the selected mode |
+| [AF-area shortcuts](docs/af-area-shortcut.md) | Assign a single area or **Cycle AF-area mode** to any of 13 photo controls. Choose the areas separately for each button |
 | Double-press ISO shortcut | Enable in the Setup Menu, then press ISO twice within 350 ms to switch between auto and manual ISO |
 | [My Menu](docs/my-menu.md#english) | Add, remove, and rank extension favorites in Nikon My Menu. The module card stores the list and its order. |
 | [U1, U2, and U3 extension settings](docs/user-settings.md#english) | Save and reset photo and movie extension settings per slot through the camera menus. Each extension has its own CFG on the module card. |

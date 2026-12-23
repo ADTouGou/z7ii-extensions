@@ -1,8 +1,31 @@
 # AF-area shortcuts / AF 区域快捷切换
 
-Assign a photo AF-area shortcut through the camera's native **f2 → Custom controls** menu. Fn1, Fn2, AF-ON, the sub-selector center, the movie-record button, the playback, release mode, and delete buttons, the four multi-selector directions, and OK each have an **AF-area mode** entry immediately below **Press**. Pressing an assigned button selects its configured area and keeps it selected after release. Holding the button does not repeat the action.
+In the **Custom Setting Menu → f2 Custom controls**, select Fn1, Fn2, AF-ON, the sub-selector center, movie-record in photo mode, playback, release mode, delete, any multi-selector direction or OK. The **Press** section has two area shortcuts.
 
-在原厂照片 **f2 → 自定义控制** 中，为 Fn1、Fn2、AF-ON、辅助选择器中央、录像键、播放键、释放模式键、删除键、四个方向按钮和 OK 提供 **AF 区域模式**。该项目位于「按下」标题的下一项。按一次切换到指定区域并保持，按住不重复触发，松开不恢复原区域。
+- **AF-area mode** assigns one fixed area. Press the button once to select it.
+- **Cycle AF-area mode** advances to the next checked area on each press. Holding the button does not repeat the action. The area stays selected after release.
+
+### Cycle AF-area mode
+
+1. Highlight **Cycle AF-area mode** and press Right or OK. Each button has its own list. All nine areas start checked on an unassigned button.
+2. Use Up and Down to highlight an area. Press Right or OK to toggle its checkmark. Keep at least one area checked.
+3. Select **Done** at the top and press OK to replace the previous assignment. Press Left to leave without changing it.
+
+For example, check only **Single-point AF**, **Wide-area AF (L)** and **Auto-area AF** on Fn1. Starting at Single-point, three presses select Wide L, Auto-area and Single-point in turn. Fn2 can have a different list.
+
+The cycle follows the order below, starting after the current area even when it is unchecked. It skips areas unavailable in the current focus mode. Pinpoint requires AF-S. Dynamic-area and Subject tracking require AF-C. If no other checked area is available, nothing changes. The [subject preference](af-detection.md#english) is preserved.
+
+### 循环切换 AF 区域模式
+
+在 **自定义设定菜单 → f2 自定义控制** 中选择 Fn1、Fn2、AF-ON、辅助选择器中央、录像键、播放键、释放模式键、删除键、四个方向按钮或 OK。在「按下」中选择「AF 区域模式」可直接切换到固定区域，选择「循环切换 AF 区域模式」则每按一次切换到下一个勾选的区域。按住不会连续切换，松开后保持新区域。
+
+1. 选中「循环切换 AF 区域模式」并按右键或 OK。每颗按键单独设置，初次分配时默认全选。
+2. 按上下键移动光标，按右键或 OK 勾选或取消勾选。至少保留一个区域。
+3. 选择顶部的「完成」并按 OK 保存。按左键退出可保留原分配。
+
+按下按钮后，从当前区域开始按下表顺序循环，自动跳过当前对焦模式不可用的区域。微点 AF 仅用于 AF-S，动态区域 AF 和主体跟踪仅用于 AF-C。若没有其他可用选项则保持原区域。[主体选择](af-detection.md)保持不变。
+
+### Available areas / 可选区域
 
 | AF area / 区域 | Choices / 选项 |
 | --- | --- |
@@ -15,13 +38,13 @@ Assign a photo AF-area shortcut through the camera's native **f2 → Custom cont
 | Auto-area / 自动区域 | Auto-area AF / 自动区域 AF |
 
 - Shortcuts are **unassigned by default**. Each button can select a different target.
-- The assignment row shows `--` until configured, then shows the selected area's icon. The native Custom controls overview shows the matching icon and localized area name.
+- The assignment row shows `--` until configured. A fixed area shows its icon, while a cycle shows a checkmark. The Custom controls overview shows the corresponding icon and name.
 - The scrolling assignment list preserves the original functions, submenus, and help actions. Choose **None**, or **Default function** for an added button, to clear the shortcut. Assigning another function also replaces it. Leaving the area submenu without confirming preserves the previous choice.
 - A shortcut selects an area; it does not start autofocus. Reassigning AF-ON therefore replaces its normal AF-ON action.
 - The shortcut applies to photo live view on LCD and EVF. Menus, playback, the information display, magnified view, and movie mode retain their native button handling. Native AF availability rules still apply, including the focus-mode restrictions for pinpoint and dynamic-area AF.
 
 - 各按键默认均**未分配**，可分别指定不同区域。
-- 未分配时列表右侧显示 `--`；分配后显示所选区域的图标。自定义控制总览显示对应图标和区域名称。
+- 未分配时列表右侧显示 `--`。固定区域显示所选区域的图标，循环切换显示勾选标记。自定义控制总览显示对应图标和名称。
 - 列表保留原厂功能、子菜单和帮助入口，右侧滚动条提示列表位置。选择「无」或新增按键的「原厂功能」可取消快捷功能。重新分配其他原厂功能后，新分配生效。进入区域子页后直接返回不会更改设置。
 - 此功能只切换区域，不启动自动对焦；把 AF-ON 改为此功能后，该键不再执行原来的 AF-ON 动作。
 - 适用于照片 LCD 和取景器取景。菜单、回放、参数信息页、放大取景及视频保留原厂按键行为。继续遵守原厂 AF 区域可用性规则，包括微点及动态区域与对焦模式之间的限制。
@@ -30,7 +53,11 @@ On the module card, `EXTENSIONS/AFAREA.CFG` stores the original five button assi
 
 原有五颗键的分配保存在加载卡的 `EXTENSIONS/AFAREA.CFG`，播放键、释放模式键和删除键的分配保存在 `EXTENSIONS/AFKEYS.CFG`。v0.38.0 新增的方向按钮和 OK 的分配保存在 `EXTENSIONS/AFNAV.CFG`。旧的带主体快捷键会选择对应的宽区域 AF（L）或自动区域 AF。请在 [AF 主体识别选项](af-detection.md) 中选择主体。
 
-## Verification / 验证
+The cycle lists use `AFCYCLE.CFG` in the [settings folder](quick-start.md#settings-folder). Each button has a separate mask keyed by the existing area IDs. Zero means unassigned. The fixed-area files keep their previous format. Reassigning a button through f2 replaces its previous function, including any previous cycle for that button.
+
+循环列表保存在[配置目录](quick-start.md#配置目录)中的 `AFCYCLE.CFG`。每颗按键单独保存，零表示未分配。固定区域配置文件沿用原格式。重新分配按键将替换该键原来的功能。
+
+## Earlier fixed-area shortcut verification / 原有固定区域快捷键验证
 
 **Hardware verified.** On November 13, 2026, the user confirmed the 50,140-byte complete combined module passed camera testing. The six photographs below show English and Simplified Chinese overviews, button assignment lists, and AF-area choices. Fn1 is assigned Single-point AF and Fn2 shows Wide-area AF (L); the overview retains its title and camera diagram while displaying the assigned name and icon.
 
