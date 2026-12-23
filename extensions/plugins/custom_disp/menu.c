@@ -24,33 +24,37 @@ struct list {
 static struct list lists[4];
 static struct setup_switch_menu choice;
 static z72_open_setup_choice opener;
-static u32 callbacks[5],layout[4],cursor[4],preset,first_label,*parent_status,parent_row;
+static u32 callbacks[5],layout[4],cursor[4],preset,first_label;
+static enum disp_target editing;
+struct binding { u32 title,*status,row; };
+static struct binding parents[DISP_TARGETS];
 static enum view current,choice_parent;
 
 static u32 grid_row(void)
 {
-    u32 style=z72_lcd_grid_style(disp_components(preset));
+    u32 style=z72_lcd_grid_style(disp_components(editing,preset));
     for (u32 i=0;i<sizeof(grid_styles);++i) if (grid_styles[i]==style) return i;
     return 0;
 }
 
 static u32 value(enum view view,u32 row)
 {
-    u32 flags=disp_settings();
+    u32 flags=disp_settings(editing);
     if (view==ROOT) {
         if (row==0) return flags&DISP_MASTER;
         return flags&(row==5 ? DISP_INFO_PAGE : 1u<<(row-1));
     }
-    if (view==INFORMATION) return disp_components(preset)&(1u<<row);
-    return row ? disp_components(preset)&overlay_bits[row-3] : flags&(1u<<preset);
+    if (view==INFORMATION) return disp_components(editing,preset)&(1u<<row);
+    return row ? disp_components(editing,preset)&overlay_bits[row-3] : flags&(1u<<preset);
 }
 
 static u32 boolean_status(u32 enabled) { return enabled ? 0xd2u : 0xd1u; }
-static u32 status(void) { return boolean_status(disp_settings()&DISP_MASTER); }
+static u32 status(void) { return boolean_status(disp_settings(DISP_LCD)&DISP_MASTER); }
+static u32 evf_status(void) { return boolean_status(disp_settings(DISP_EVF)&DISP_MASTER); }
 
 static void refresh(void)
 {
-    for (u32 r=0;r<counts[ROOT];++r) lists[ROOT].rows[r][5]=boolean_status(value(ROOT,r));
+    for (u32 r=0;r<1+disp_choices(editing);++r) lists[ROOT].rows[r][5]=boolean_status(value(ROOT,r));
     lists[EDITOR].rows[0][5]=boolean_status(value(EDITOR,0));
     lists[EDITOR].rows[1][5]=0xd7u;
     for (u32 r=3;r<=5;++r) lists[EDITOR].rows[r][5]=boolean_status(value(EDITOR,r));
@@ -108,23 +112,24 @@ static int save_switch(int enabled)
     u32 row=cursor[choice_parent],bit;
     if (choice_parent==ROOT || (choice_parent==EDITOR && row==0)) {
         bit=choice_parent==EDITOR ? 1u<<preset : row==0 ? DISP_MASTER : DISP_INFO_PAGE;
-        u32 flags=disp_settings();
-        if (!disp_save_flags(enabled ? flags|bit : flags&~bit)) return 0;
-        if (bit==DISP_MASTER) setup_switch_set_status(parent_status,parent_row,enabled);
+        u32 flags=disp_settings(editing);
+        if (!disp_save_flags(editing,enabled ? flags|bit : flags&~bit)) return 0;
+        if (bit==DISP_MASTER) setup_switch_set_status(parents[editing].status,parents[editing].row,enabled);
         return 1;
     }
     bit=choice_parent==INFORMATION ? 1u<<row : overlay_bits[row-3];
-    u32 layout_word=disp_components(preset);
-    return disp_save_components(preset,enabled ? layout_word|bit : layout_word&~bit);
+    u32 layout_word=disp_components(editing,preset);
+    return disp_save_components(editing,preset,enabled ? layout_word|bit : layout_word&~bit);
 }
 
 static u32 select_row(u32 row)
 {
+    if (current==ROOT && row>disp_choices(editing)) return 1;
     if (current==CHOICE) return save_switch(row==0) ? show(choice_parent) : 1;
     cursor[current]=row;
     if (current==GRID) {
-        u32 next=(disp_components(preset)&~DISP_GRID_MASK)|((u32)grid_styles[row]<<Z72_LCD_GRID_SHIFT);
-        return disp_save_components(preset,next) ? show(EDITOR) : 1;
+        u32 next=(disp_components(editing,preset)&~DISP_GRID_MASK)|((u32)grid_styles[row]<<Z72_LCD_GRID_SHIFT);
+        return disp_save_components(editing,preset,next) ? show(EDITOR) : 1;
     }
     if (current==ROOT && row>=1 && row<=4) {
         preset=row-1; cursor[EDITOR]=0;
@@ -133,7 +138,7 @@ static u32 select_row(u32 row)
     if (current==EDITOR) {
         if (row==1) { cursor[INFORMATION]=0; return show(INFORMATION); }
         if (row==2) return show(GRID);
-        if (row==6) return disp_reset_components(preset) ? show(EDITOR) : 1;
+        if (row==6) return disp_reset_components(editing,preset) ? show(EDITOR) : 1;
     }
     choice_parent=current;
     return show(CHOICE);
@@ -145,12 +150,31 @@ PICK(0) PICK(1) PICK(2) PICK(3) PICK(4) PICK(5) PICK(6) PICK(7)
 #undef PICK
 static const z72_menu_callback picks[]={pick0,pick1,pick2,pick3,pick4,pick5,pick6,pick7};
 
+/* Setup and My Menu both open one editor on the GUI task. Keep the two
+ * parent bindings independent of each other and of the active live output. */
+static u32 open_editor(enum disp_target target)
+{
+    editing=target;
+    u32 count=1+disp_choices(target);
+    lists[ROOT].header[5]=(count<<16)|count;
+    lists[ROOT].title[0]=parents[target].title;
+    lists[EDITOR].title[0]=parents[target].title;
+    cursor[ROOT]=preset=0;
+    current=ROOT;
+    refresh();
+    return opener(lists[ROOT].header,callbacks);
+}
+
 static u32 open(u32 a,u32 b,u32 c,u32 d)
 {
     (void)a;(void)b;(void)c;(void)d;
-    cursor[ROOT]=0; current=ROOT;
-    refresh();
-    return opener(lists[ROOT].header,callbacks);
+    return open_editor(DISP_LCD);
+}
+
+static u32 open_evf(u32 a,u32 b,u32 c,u32 d)
+{
+    (void)a;(void)b;(void)c;(void)d;
+    return open_editor(DISP_EVF);
 }
 
 static void bind_events(u32 events[ROTATION_EVENTS][4],u32 row,enum view view)
@@ -167,7 +191,9 @@ static void bind_events(u32 events[ROTATION_EVENTS][4],u32 row,enum view view)
 
 static const struct setup_switch_menu *prepare(u32 label,u32 *parent,u32 row,z72_open_setup_choice entry)
 {
-    first_label=label; parent_status=parent; parent_row=row; opener=entry;
+    parents[DISP_LCD]=(struct binding){label,parent,row};
+    first_label=label;
+    opener=entry;
     setup_switch_prepare(&choice,ROW_ID+16*CHOICE,picks,choice_init);
     choice.title[1]=1;
     for (u32 i=0;i<5;++i) callbacks[i]=choice.callbacks[i];
@@ -212,15 +238,15 @@ static const struct setup_switch_menu *prepare(u32 label,u32 *parent,u32 row,z72
 static const unsigned short *label(u32 language,u32 offset)
 {
     static const unsigned short *const names[][LABEL_COUNT]={
-        {u"Custom photo DISP pages",u"Custom pages",u"Standard",u"Minimal",u"Composition",u"Exposure",u"Information display",
+        {u"Custom monitor shooting display",u"Custom pages",u"Standard",u"Minimal",u"Composition",u"Exposure",u"Information display",
          u"Page enabled",u"Shooting info",u"Framing grid",u"Histogram",u"Virtual horizon",u"Photo highlights",u"Reset preset",
          u"Shutter speed",u"Aperture",u"ISO sensitivity",u"Shooting mode",u"Release mode",u"Focus information",u"Other information",u"Focal length display",
          u"Off",u"Follow d12",u"2x2",u"3x3",u"4x4",u"Golden ratio"},
-        {u"自定义照片 DISP 页面",u"自定义页面",u"标准",u"极简",u"构图",u"曝光",u"参数信息页",
+        {u"自定义 LCD 拍摄显示",u"自定义页面",u"标准",u"极简",u"构图",u"曝光",u"参数信息页",
          u"页面启用",u"拍摄信息",u"取景网格",u"直方图",u"水平仪",u"照片加亮",u"恢复预设",
          u"快门速度",u"光圈",u"ISO 感光度",u"拍摄模式",u"释放模式",u"对焦信息",u"其他信息",u"焦距显示",
          u"关闭",u"使用 D12",u"2x2",u"3x3",u"4x4",u"黄金分割"},
-        {u"自訂照片 DISP 頁面",u"自訂頁面",u"標準",u"精簡",u"構圖",u"曝光",u"參數資訊頁",
+        {u"自訂 LCD 拍攝顯示",u"自訂頁面",u"標準",u"精簡",u"構圖",u"曝光",u"參數資訊頁",
          u"頁面啟用",u"拍攝資訊",u"取景網格",u"直方圖",u"水平儀",u"照片加亮",u"恢復預設",
          u"快門速度",u"光圈",u"ISO 感光度",u"拍攝模式",u"釋放模式",u"對焦資訊",u"其他資訊",u"焦距顯示",
          u"關閉",u"使用 D12",u"2x2",u"3x3",u"4x4",u"黃金分割"}
@@ -234,3 +260,19 @@ const struct z72_feature_setup disp_menu={
     .group=Z72_SETUP_GROUP,.label_count=LABEL_COUNT,.label=label,.open=open,.value=status,
     .prepare=prepare,.menu_font=&font
 };
+
+/* The preceding monitor entry prepares the common list and choice pages. */
+static const struct setup_switch_menu *prepare_evf(u32 label,u32 *parent,u32 row,z72_open_setup_choice entry)
+{
+    (void)entry;
+    parents[DISP_EVF]=(struct binding){label,parent,row};
+    return &choice;
+}
+
+static const struct z72_feature_setup evf_menu={
+    .group=Z72_SETUP_GROUP,
+    .labels={u"Custom viewfinder shooting display",u"自定义 EVF 拍摄显示",u"自訂 EVF 拍攝顯示"},
+    .open=open_evf,.value=evf_status,.prepare=prepare_evf
+};
+
+__attribute__((visibility("hidden"))) const struct z72_feature z72_custom_evf={.setup=&evf_menu};

@@ -1,8 +1,8 @@
 # Custom DISP pages / 自定义 DISP 页面
 
-In photo mode on the rear LCD, choose which pages participate in the DISP cycle and select each page's components. Disabled pages are skipped, and at least one page remains enabled. The Setup Menu entry **Custom DISP pages** follows the camera's language in English, Simplified Chinese, or Traditional Chinese.
+In photo mode, use **Setup Menu → Custom monitor shooting display** for the rear LCD and **Setup Menu → Custom viewfinder shooting display** for the electronic viewfinder (EVF). Each has its own **Custom pages** switch, enabled pages, component choices and remembered selection. The monitor defaults to On and the viewfinder to Off. Select **Custom pages → Enable** in the viewfinder menu to use its presets. DISP skips disabled pages. Each output must keep at least one page enabled. The menus support English, Simplified Chinese and Traditional Chinese.
 
-照片模式的后屏 LCD 支持自定义 DISP 循环：选择参与循环的页面，并分别设置每页组件。禁用页面自动跳过，至少保留一页启用。设定菜单中的「自定义DISP页面」支持简体中文、繁体中文和英文。
+照片模式下，设定菜单中依次提供「自定义 LCD 拍摄显示」和「自定义 EVF 拍摄显示」。后屏和取景器分别保存总开关、页面开关、各页组件和当前页。后屏默认启用，取景器默认关闭。要使用取景器预设，请在取景器菜单启用「自定义页面」。DISP 跳过禁用页面，每个显示设备至少保留一页。菜单支持简体中文、繁体中文和英文。
 
 | Page / 页面 | Default components / 默认组件 |
 | --- | --- |
@@ -10,11 +10,11 @@ In photo mode on the rear LCD, choose which pages participate in the DISP cycle 
 | Minimal / 极简 | Shutter speed, aperture, and ISO / 快门速度、光圈、ISO |
 | Composition / 构图 | Framing grid and virtual horizon / 取景网格、水平仪 |
 | Exposure / 曝光 | Shooting information, histogram, and photo highlights / 拍摄信息、直方图、照片加亮 |
-| Information display / 参数信息页 | Native full information display, excluded by default / 原厂完整参数界面，默认不加入循环 |
+| Information display / 参数信息页 | Rear monitor only, excluded by default / 仅后屏，默认不加入循环 |
 
-**Custom pages** is the master switch. Turning it off restores the native DISP cycle. Each preset has its own page-enabled switch, shooting-information selection, framing-grid style, and switches for histogram, virtual horizon, and photo highlights. **Reset preset** restores its default components while retaining its page-enabled state. The native information display has an independent enabled switch and can be the only enabled page; its contents and orientation remain native.
+Turning off **Custom pages** restores the native DISP cycle for that output. Each preset has a page switch, shooting information selection, framing grid style, and switches for the histogram, virtual horizon and photo highlights. **Reset preset** restores its default components and keeps the page switch. On the monitor, **Information display** has its own switch and can be the only enabled page. Its contents and orientation remain native.
 
-「自定义页面」是总开关，关闭后恢复原厂 DISP 循环。每套预设分别设置「页面启用」「拍摄信息」「取景网格」「直方图」「水平仪」「照片加亮」。「恢复预设」恢复该页默认组件，保留页面启用状态。「参数信息页」有独立开关，也可作为唯一启用的页面，内容和方向沿用原厂界面。
+关闭「自定义页面」后，相应的显示设备恢复原厂 DISP 循环。每套预设分别设置「页面启用」「拍摄信息」「取景网格」「直方图」「水平仪」「照片加亮」。「恢复预设」恢复该页默认组件，保留页面启用状态。后屏的「参数信息页」有独立开关，也可作为唯一启用的页面，内容和方向沿用原厂界面。
 
 Presets with the virtual horizon enabled use the style selected under **Setup Menu → Virtual horizon style**. [Virtual horizon style](virtual-horizon.md#english)
 
@@ -24,9 +24,9 @@ Use **Setup Menu → Battery percentage display** to control battery percentage 
 
 在「设定菜单 → 电量百分比显示」可统一控制照片和视频取景的电量显示。此全局开关默认关闭，独立于 DISP 预设。 [电量百分比显示](battery-percent.md)
 
-The global battery percentage setting also applies to movie LCD standby and recording. Recording-time display was hardware verified on November 15, 2026; custom DISP page selection and components remain photo-LCD features.
+The global battery percentage setting also applies to movie LCD standby and recording. Custom DISP presets apply only in photo mode.
 
-全局电量百分比开关也适用于视频 LCD 的待机和录制，录制期间保持显示已于 2026-11-15 通过实机验证；自定义 DISP 页面选择及组件设置仍面向照片 LCD。
+全局电量百分比开关也适用于视频 LCD 的待机和录制。自定义 DISP 预设仅适用于照片模式。
 
 ## Shooting information / 拍摄信息
 
@@ -53,9 +53,9 @@ The AF frame layer, unidentified controls, and native warnings retain their orig
 
 对焦框层、未识别控件和原厂警告沿用原有规则。
 
-Rear-LCD live-view presets follow Auto rotate info. The viewfinder, movie mode, physical MENU screens, playback, and magnified live view retain their existing display policies. Both LCD visibility-mask banks used before and during the observed focus operation follow the selected information groups; histogram placement temporarily extends the corresponding LCD masks and restores them afterward.
+Rear LCD presets follow Auto rotate info. Switching displays restores the previous output's native masks and page, then applies the new output's enabled preset once the eye sensor transition has settled. The two visibility banks used in normal and AF operation follow the selected information groups. Histogram placement temporarily extends the active output's masks. Movie mode, menus, playback and magnified live view keep their existing display policies.
 
-后屏取景预设遵循「自动旋转信息显示」。取景器、视频、实体 MENU、回放及放大取景沿用原有显示规则。普通取景和已观察到的对焦操作所用的两组 LCD 显示掩码都遵循信息组选项；直方图布局临时扩展对应掩码，完成后恢复。
+后屏取景预设遵循「自动旋转信息显示」。切换时先恢复原显示设备的掩码及页号，待眼感应器切换完成后再应用新设备上启用的预设。普通取景和对焦操作所用的两组显示掩码遵循信息组选项。直方图布局临时扩展当前设备的掩码。视频、菜单、回放及放大取景沿用原有显示规则。
 
 The label **水平仪／水平儀** uses a small supplemental glyph set to avoid missing-character boxes.
 
@@ -63,15 +63,19 @@ The label **水平仪／水平儀** uses a small supplemental glyph set to avoid
 
 ## Remembering the selected page / 记住当前页面
 
-The rear monitor returns to the selected photo DISP page and its components when it wakes. After a power cycle, the camera restores the last saved page. If that page is disabled, it moves to the next enabled page in the cycle.
+Each display remembers its own photo DISP page. When you switch displays, the selected page and its components return. After a power cycle, the module restores each display’s last saved page. If that page is disabled, it moves to the next enabled page in the cycle.
 
-照片后屏唤醒后会恢复息屏前的 DISP 页面及其组件。关机再开机时，相机会恢复上次保存的页面。如果该页已禁用，便按循环顺序显示下一个启用页。
+后屏和取景器分别记住各自的 DISP 页面。切换显示设备时会恢复对应的页面及其组件。关机再开机时，模块会恢复各自上次保存的页面。如果该页已禁用，便按循环顺序显示下一个启用页。
 
-Page settings and component choices are stored in `EXTENSIONS/DISPDEV.CFG` on the card that loaded `Z72APP.BIN`. Once you stop switching pages for at least 0.4 seconds, the module saves the final selection to `EXTENSIONS/DISPPAGE.CFG` on the same card when the display is idle.
+The module reads the settings directory on the card that loaded `Z72APP.BIN` (`EXTENSIONS`, or `Z72EXT` for short filenames). The monitor keeps `DISPDEV.CFG` and `DISPPAGE.CFG`. The EVF uses `EVFDISP.CFG` and `EVFPAGE.CFG`. In each pair the first file holds the layout and switches. The second stores the last selection after at least 0.4 seconds of idle time.
 
-页面开关和组件设置保存在加载 `Z72APP.BIN` 的卡上的 `EXTENSIONS/DISPDEV.CFG`。停止切页至少 0.4 秒后，模块会在显示空闲时把最后选中的页号保存到同卡的 `EXTENSIONS/DISPPAGE.CFG`。
+模块在加载 `Z72APP.BIN` 的卡上读取 `EXTENSIONS` 目录（短文件名时为 `Z72EXT`）。后屏沿用 `DISPDEV.CFG` 和 `DISPPAGE.CFG`，取景器使用 `EVFDISP.CFG` 和 `EVFPAGE.CFG`。前者保存组件和开关，后者在停止切页至少 0.4 秒后于空闲时保存页号。
 
 ## Verification / 验证
+
+The following results cover earlier rear monitor builds.
+
+以下记录适用于早期的后屏版本。
 
 **Hardware verified:** on November 13, 2026, the user confirmed the 47,708-byte complete combined build, including the seven-item root menu, Chinese/English labels, and the global battery percentage switch. Enabling the setting saves the 80-byte v9 configuration; v1–v8 records leave it off and retain the existing page selections. Local menu/configuration and native icon-restoration checks passed.
 
