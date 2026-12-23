@@ -132,7 +132,7 @@ FEATURES = {
     "z72_subject_shield": ("subject_shield/menu.c",),
     "z72_custom_wide_af": ("custom_wide_af/presets.c", "custom_wide_af/geometry.c",
                            "custom_wide_af/display.c", "custom_wide_af/menu.c"),
-    # Bird AF also supplies a subject option for the custom wide-area presets.
+    "z72_af_detection": ("custom_wide_af/detection.c",),
     "z72_bird_af": ("bird_af/areas.c", "bird_af/bird_af.c"),
     "z72_aircraft_af": ("aircraft_af/areas.c", "aircraft_af/detector.c"),
     "z72_vehicle_af": ("vehicle_af/areas.c", "vehicle_af/detect.c"),

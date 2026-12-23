@@ -1,6 +1,5 @@
 /* SPDX-License-Identifier: MIT */
-/* C 1.70 photo AF picker. Both entry points consume a snapshot of the
- * currently available registered areas; the camera filters its own rows. */
+/* C 1.70 photo AF picker. Both entry points use the same compact area list. */
 #include "photo_af.h"
 #include "photo_af_i.h"
 #include "setup_switch.h"
@@ -15,15 +14,15 @@ enum {
     AF_I_APP_STATE=0xb1821964u, AF_I_SETTING=0xb1824270u,
     AF_I_VALUES=0xb20327b4u, AF_I_CURSOR=0xb1824564u, AF_I_NAV=0xb203250cu,
     AF_I_AF_S_SCENE=0x47, AF_I_AF_C_SCENE=0x48,
-    AF_I_STOCK=9, AF_I_NATIVE_STATUS_ROWS=12,
+    AF_I_STOCK=9,
     AF_I_STOCK_SLOTS=16, AF_I_COLUMNS=5,
-    AF_I_CHOICES=AF_I_STOCK+Z72_AF_MAX-Z72_AF_NATIVE,
-    AF_I_ROW_PITCH=46, AF_I_TILE_HEIGHT=44, AF_I_ICON_HEIGHT=32, AF_I_TOP_SHIFT=44,
+    AF_I_CHOICES=Z72_AF_CHOICES,
+    AF_I_ROW_PITCH=46, AF_I_TILE_HEIGHT=44, AF_I_ICON_HEIGHT=32,
     AF_I_OK=0x1b, AF_I_TOUCH=0x50, AF_I_LAYOUT=0x1c,
     AF_I_MAIN_EVENTS=31, AF_I_SETTINGS_EVENTS=36
 };
 
-_Static_assert(AF_I_CHOICES<=4*AF_I_COLUMNS,"The photo AF grid has four visible rows");
+_Static_assert(AF_I_CHOICES<=AF_I_STOCK,"The compact picker must fit the native value table");
 
 static const struct {
     z72_u32 page,header,entries;
@@ -58,16 +57,8 @@ static void af_i_copy(void *destination,const void *source,z72_u32 bytes)
     ((void (*)(void *,const void *,z72_u32))0x10360facu)(destination,source,bytes);
 }
 
-static z72_u32 page_ids[Z72_AF_MAX-Z72_AF_NATIVE],page_count,page_scene;
+static z72_u32 page_ids[AF_I_CHOICES],page_count,page_scene;
 static void af_i_build(z72_u32 variant,z72_u32 choices);
-
-static z72_u32 selected_index(const z72_u32 *ids,z72_u32 stock,z72_u32 count,z72_u32 fallback)
-{
-    z72_u32 selected=z72_photo_af_selected_target();
-    for (z72_u32 i=stock;i<count;++i)
-        if (ids[i-stock]==selected) return i;
-    return fallback;
-}
 
 static z72_u32 af_i_is_open(void)
 {
@@ -80,34 +71,30 @@ static z72_u32 af_i_is_open(void)
     return 0;
 }
 
-static void af_i_extend(z72_u32 count)
+/* The native cursor setter previews one of nine hard-coded area/subject
+ * pairs. Keep navigation local and apply the actual target only on OK. */
+static void af_i_cursor_set(z72_u32 index)
 {
-    z72_u32 selected=selected_index(page_ids,AF_I_STOCK,count,WORD(AF_I_CURSOR+0xc));
-    if (selected>=count) selected=0;
-    for (z72_u32 i=AF_I_STOCK;i<count;++i) {
-        z72_u32 address=AF_I_VALUES+i*8;
-        WORD(address+4)=0;
-        WORD(address+8)=i;
-        if (i<AF_I_NATIVE_STATUS_ROWS) {
-            WORD(AF_I_VALUES+0x194+i*8)=0;
-            WORD(AF_I_VALUES+0x198+i*8)=0;
-        }
+    if (index>=page_count) return;
+    WORD(AF_I_CURSOR+0x1c)=WORD(AF_I_CURSOR+0xc);
+    WORD(AF_I_CURSOR+0xc)=index;
+    WORD(AF_I_NAV+4)=index;
+}
+
+static void af_i_populate(void)
+{
+    z72_u32 selected=z72_photo_af_index(page_ids,page_count);
+    for (z72_u32 i=0;i<page_count;++i) {
+        WORD(AF_I_VALUES+4+i*8)=0;
+        WORD(AF_I_VALUES+8+i*8)=i;
+        WORD(AF_I_VALUES+0x194+i*8)=0;
+        WORD(AF_I_VALUES+0x198+i*8)=0;
     }
-    HALF(AF_I_VALUES+2)=count;
-    WORD(AF_I_CURSOR+0xc)=selected;
+    HALF(AF_I_VALUES+2)=page_count;
+    WORD(AF_I_NAV)=page_count;
+    af_i_cursor_set(selected);
     WORD(AF_I_CURSOR+0x1c)=selected;
-    if (count<=AF_I_NATIVE_STATUS_ROWS) WORD(AF_I_VALUES+0x1f8)=selected;
-    else {
-        /* 1060262a reads twelve native status pairs. Its two later reads
-         * alias the scene-specific +1f4..+200 words. The expanded page uses
-         * the cursor and navigation records below. Clear the aliased status. */
-        WORD(AF_I_VALUES+0x1f4)=0;
-        WORD(AF_I_VALUES+0x1f8)=0;
-        WORD(AF_I_VALUES+0x1fc)=0;
-        WORD(AF_I_VALUES+0x200)=0;
-    }
-    WORD(AF_I_NAV)=count;
-    WORD(AF_I_NAV+4)=selected;
+    WORD(AF_I_VALUES+0x1f8)=selected;
 }
 
 static void af_i_refresh(void)
@@ -152,7 +139,7 @@ static z72_u32 af_i_draw(z72_u32 scene,z72_u32 lcd,z72_u32 evf,z72_u32 pool,z72_
     z72_u32 count=HALF(AF_I_VALUES+2);
     if (!lcd || !evf || !pool || WORD(0xb25519b8u) ||
         (scene!=AF_I_AF_S_SCENE && scene!=AF_I_AF_C_SCENE) || AF_I_BYTE(AF_I_VALUES)!=scene-0x24 ||
-        (count!=AF_I_STOCK && (page_scene!=scene || page_count<=AF_I_STOCK || count!=page_count)) ||
+        (count!=AF_I_STOCK && (page_scene!=scene || !page_count || count!=page_count)) ||
         CALL(0x104e6403u,z72_u32,void)()>=0xf)
         return CALL(0x10613a3du,z72_u32,z72_u32,z72_u32,z72_u32,z72_u32,z72_u32)(
             scene,lcd,evf,pool,parent);
@@ -164,16 +151,16 @@ static z72_u32 af_i_draw(z72_u32 scene,z72_u32 lcd,z72_u32 evf,z72_u32 pool,z72_
     z72_u32 variant=(first ? 0u : 2u)+scene-AF_I_AF_S_SCENE;
     if (count==AF_I_STOCK) {
         page_scene=scene;
-        page_count=AF_I_STOCK+z72_photo_af_available_targets(page_ids);
-        if (page_count==AF_I_STOCK)
+        page_count=z72_photo_af_available_targets(page_ids);
+        if (!page_count)
             return CALL(0x10613a3du,z72_u32,z72_u32,z72_u32,z72_u32,z72_u32,z72_u32)(
                 scene,lcd,evf,pool,parent);
-        af_i_extend(page_count);
+        af_i_populate();
     }
     struct af_i_page *view=&af_i_pages[variant];
     if (view->title_spec[2]!=page_count) af_i_build(variant,page_count);
-    for (z72_u32 i=AF_I_STOCK;i<page_count;++i) {
-        z72_u32 id=page_ids[i-AF_I_STOCK];
+    for (z72_u32 i=0;i<page_count;++i) {
+        z72_u32 id=page_ids[i];
         view->title_rows[i][2]=z72_photo_af_name(id);
         view->icons[i][2]=z72_photo_af_icon(id);
     }
@@ -216,19 +203,9 @@ static z72_u32 af_i_confirm(void)
 {
     if (af_i_is_open() && !CALL(0x1060e05fu,z72_u32,void)()) {
         z72_u32 selected=CALL(0x10601e77u,z72_u32,void)();
-        if (selected>=AF_I_STOCK && selected<(unsigned short)HALF(AF_I_VALUES+2)) {
-            if (!z72_photo_af_select(page_ids[selected-AF_I_STOCK])) return 0;
-        } else if (selected<AF_I_STOCK && !z72_photo_af_leave_extensions()) {
-            return 0;
-        }
+        if (selected>=page_count || !z72_photo_af_select(page_ids[selected])) return 0;
     }
     return CALL(0x105c2055u,z72_u32,void)();
-}
-
-static void af_i_cursor_set(z72_u32 index)
-{
-    CALL(0x1060263bu,void,z72_u32)(index);
-    WORD(AF_I_NAV+4)=WORD(AF_I_CURSOR+0xc);
 }
 
 static z72_u32 af_i_direction(z72_u32 direction,z72_u32 native,int stick)
@@ -237,16 +214,13 @@ static z72_u32 af_i_direction(z72_u32 direction,z72_u32 native,int stick)
         (stick && CALL(0x1063c7d5u,z72_u32,z72_u32)(0x1151)==3))
         return CALL(native,z72_u32,void)();
     direction=z72_photo_i_setting_direction(direction);
+    z72_u32 index=WORD(AF_I_CURSOR+0xc);
     if (direction>=2) {
-        /* Both AF scenes use native navigation mode 4. Its horizontal path
-         * handles the full count and edge wrapping. Direction is already mapped. */
-        CALL(0x10657c57u,z72_u32,z72_u32)(direction);
+        if (direction==3) index=index ? index-1 : page_count-1;
+        else index=index+1==page_count ? 0 : index+1;
+        af_i_cursor_set(index);
         return 1;
     }
-
-    /* Mode 4 rejects layout 0x1c for vertical movement. Keep the five-column
-     * movement and partial-last-row behavior of the expanded picker. */
-    z72_u32 index=WORD(AF_I_CURSOR+0xc);
     z72_u32 last_row=(page_count-1)/AF_I_COLUMNS*AF_I_COLUMNS;
     if (direction==1) {
         index=index>=last_row ? index-last_row : index+AF_I_COLUMNS;
@@ -276,7 +250,7 @@ static z72_u32 af_i_settings_touch(void)
         CALL(0x10623521u,void,z72_u32 *,z72_u32 *)(&touch,&widget);
         if (widget && AF_I_BYTE(touch+9)==1 && !CALL(0x10623147u,z72_u32,void)()) {
             const z72_u32 (*entries)[2]=(const z72_u32 (*)[2])WORD(page+4);
-            for (z72_u32 i=AF_I_STOCK;i<page_count;++i) {
+            for (z72_u32 i=0;i<page_count;++i) {
                 /* Match the hit-tested widget to the same descriptor as
                  * the renderer. Title, footer and other gestures stay native. */
                 if (WORD(WORD(entries[i+1][0]+4))!=WORD(widget)) continue;
@@ -304,7 +278,7 @@ static z72_u32 af_i_input(z72_u32 key)
     z72_u32 controller=(z72_u32)Z72_I_NATIVE_INPUT;
     z72_u32 was_open=af_i_is_open();
     if (was_open || ((key==AF_I_OK || key==AF_I_TOUCH) && !AF_I_BYTE(AF_I_APP_STATE) &&
-        af_i_photo_af_tile(CALL(0x10601e77u,z72_u32,void)()) && z72_photo_af_available_targets(0)))
+        af_i_photo_af_tile(CALL(0x10601e77u,z72_u32,void)()) && z72_photo_af_picker_available()))
         controller=af_i_local((z72_u32)Z72_I_NATIVE_INPUT);
     if (key>=AF_I_WHEEL_FIRST_KEY && key<=AF_I_WHEEL_LAST_KEY &&
         (af_i_wheel_active() || af_i_wheel_available()))
@@ -339,14 +313,14 @@ static void af_i_build(z72_u32 variant,z72_u32 choices)
     af_i_copy(out->entries[choices+1],entries[AF_I_STOCK_SLOTS-1],sizeof(out->entries[0]));
     af_i_copy(out->title,(const void *)entries[0][0],sizeof(out->title));
     af_i_copy(out->title_spec,(const void *)out->title[0],sizeof(out->title_spec));
-    af_i_copy(out->title_rows,(const void *)out->title_spec[1],AF_I_STOCK*sizeof(out->title_rows[0]));
+    af_i_copy(out->title_rows,(const void *)out->title_spec[1],choices*sizeof(out->title_rows[0]));
     out->title[0]=(z72_u32)out->title_spec;
     out->title_spec[1]=(z72_u32)out->title_rows;
     out->title_spec[2]=choices;
     for (z72_u32 display=0;display<2;++display) {
         const z72_u32 *rect=(const z72_u32 *)out->title_spec[3+display*2];
         for (z72_u32 corner=0;corner<2;++corner)
-            out->title_rects[display][corner]=rect[corner]-(AF_I_TOP_SHIFT<<16);
+            out->title_rects[display][corner]=rect[corner];
         out->title_spec[3+display*2]=(z72_u32)out->title_rects[display];
         out->title_spec[4+display*2]=(z72_u32)out->title_rects[display];
     }
@@ -354,29 +328,22 @@ static void af_i_build(z72_u32 variant,z72_u32 choices)
 
     const z72_u32 *first_tile=(const z72_u32 *)entries[1][0];
     const z72_u32 *first_spec=(const z72_u32 *)first_tile[1];
-    af_i_copy(out->icons,(const void *)first_spec[1],AF_I_STOCK*sizeof(out->icons[0]));
+    af_i_copy(out->icons,(const void *)first_spec[1],choices*sizeof(out->icons[0]));
     for (z72_u32 i=0;i<choices;++i) {
-        if (i>=AF_I_STOCK) {
-            out->title_rows[i][0]=i;
-            out->title_rows[i][1]=1;
-            out->icons[i][0]=i;
-            out->icons[i][1]=0;
-        }
-        z72_u32 source=i<AF_I_STOCK ? i : 3;
-        af_i_copy(out->tiles[i],(const void *)entries[source+1][0],sizeof(out->tiles[i]));
+        af_i_copy(out->tiles[i],(const void *)entries[i+1][0],sizeof(out->tiles[i]));
         af_i_copy(out->tile_specs[i],(const void *)out->tiles[i][1],sizeof(out->tile_specs[i]));
         af_i_copy(out->outlines[i],(const void *)out->tiles[i][4],sizeof(out->outlines[i]));
         out->tiles[i][1]=(z72_u32)out->tile_specs[i];
         out->tiles[i][4]=(z72_u32)out->outlines[i];
         out->tile_specs[i][1]=(z72_u32)out->icons;
         out->tile_specs[i][2]=choices;
-        /* Raise the title and grid together to fit four rows above the footer. */
+        /* At most two rows are needed for the compact grid. */
         for (z72_u32 rect=0;rect<4;++rect) {
             const z72_u32 *stock=(const z72_u32 *)first_spec[3+rect];
             const z72_u32 *frame=(const z72_u32 *)first_spec[4+(rect&2u)];
             z72_u32 x=(i%AF_I_COLUMNS)*120, y=(i/AF_I_COLUMNS)*AF_I_ROW_PITCH;
             z72_u32 height=(rect&1u) ? AF_I_TILE_HEIGHT : AF_I_ICON_HEIGHT;
-            z72_u32 top=(frame[0]>>16)-AF_I_TOP_SHIFT+y+(AF_I_TILE_HEIGHT-height)/2;
+            z72_u32 top=(frame[0]>>16)+y+(AF_I_TILE_HEIGHT-height)/2;
             out->rects[i][rect][0]=((stock[0]&0xffffu)+x)|(top<<16);
             out->rects[i][rect][1]=((stock[1]&0xffffu)+x)|((top+height)<<16);
             out->tile_specs[i][3+rect]=(z72_u32)out->rects[i][rect];

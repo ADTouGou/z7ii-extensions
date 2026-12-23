@@ -66,7 +66,8 @@ Follow the feature links for menu locations, supported modes, and on-camera test
 | [Subject AF occlusion guard](docs/subject-af-shield.md#english) | Compares phase samples within the subject in photo AF-S and AF-C to reduce interference from foreground objects. Off by default. |
 | [Aircraft AF](docs/aircraft-af.md#english) | Aircraft detection in photo AF-S and AF-C, with auto-area, wide-area, C1/C2, and offline evaluation results |
 | [Vehicle AF](docs/vehicle-af.md#english) | Vehicle detection in photo AF-S and AF-C, with auto-area, wide-area, C1/C2, and offline evaluation results |
-| [Custom wide-area AF (C1/C2)](docs/custom-wide-area-af.md#english) | Set width, height, and subject detection for two photo AF presets. Select them with the i menu, command dials, or button shortcuts |
+| [Custom wide-area AF (C1/C2)](docs/custom-wide-area-af.md#english) | Set the width and height of two independent photo AF rectangles |
+| [AF Detection options](docs/af-detection.md#english) | Choose a shared subject for Wide-area AF (L), C1, C2 and Auto-area AF, or turn detection off |
 | [Subject tracking](docs/subject-tracking.md#english) | Start tracking with a half-press or AF-ON in photo AF-C. The targeting reticle returns after power-up |
 | [Reacquire after occlusion](docs/focus-improvements.md#reacquire-after-occlusion) | Helps reacquire a briefly occluded subject in photo AF-C. The Photo Shooting Menu switch is off by default. |
 | [AF-C focus confirmation](docs/afc-focus-feedback.md#english) | The focus box turns green in photo AF-C. Choose AF-S only, AF-C only, or both. By default, AF-C beeps once per shutter half-press or AF-ON hold |

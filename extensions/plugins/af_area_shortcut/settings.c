@@ -35,11 +35,11 @@ z72_u32 af_shortcut_target(z72_u32 button)
         unsigned shift=5*(button-(slot ? Z72_F2_UP_BUTTON : Z72_F2_NATIVE_BUTTONS));
         z72_u32 word=__atomic_load_n(&extra_assignments[slot],__ATOMIC_ACQUIRE);
         z72_u32 target=(word>>shift)&31u;
-        return z72_photo_af_name(target) ? target : 0;
+        return z72_photo_af_legacy_target(target);
     }
     z72_u32 word=__atomic_load_n(&assignments,__ATOMIC_ACQUIRE);
     z72_u32 target=((word>>(4*button))&15u)|(((word>>(EXTRA_BIT+button))&1u)<<4);
-    return z72_photo_af_name(target) ? target : 0;
+    return z72_photo_af_legacy_target(target);
 }
 
 int af_shortcut_save(z72_u32 button,z72_u32 target)

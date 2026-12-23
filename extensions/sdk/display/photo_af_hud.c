@@ -51,7 +51,7 @@ static struct af_hud_icon af_hud_dial_icon(void)
 static struct af_hud_icon af_hud_selection(z72_u32 icon,z72_u32 outline,z72_u32 held)
 {
     if (WORD(0xb25519b8u)) return (struct af_hud_icon){0,0};
-    if (held && z72_photo_af_available_targets(0)) return af_hud_dial_icon();
+    if (held && z72_photo_af_picker_available()) return af_hud_dial_icon();
     if (selected_icon) {
         /* Only replace the native AF-area foreground and its matching outline. */
         for (z72_u32 row=0;row<Z72_AF_NATIVE;row++)
@@ -136,7 +136,7 @@ void z72_photo_af_hud_before(void)
 void z72_photo_af_hud_after(void)
 {
     z72_u32 output=WORD(AF_HUD_OUTPUT)&7u,scene=Z72_DISPLAY_BYTE(0xb181da91u);
-    if (z72_photo_af_count()==Z72_AF_NATIVE) return;
+    if (!z72_photo_af_count()) return;
     z72_u32 held=af_hud_dial_held();
     if (output!=output_before || !((output==1 && !scene) || (output==4 && scene==2)) ||
         WORD(0xb25519b8u) || Z72_DISPLAY_BYTE(0xb1821b18u) || WORD(0xb202f728u)!=0xb1821b1cu ||

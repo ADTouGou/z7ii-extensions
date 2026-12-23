@@ -9,8 +9,8 @@ typedef z72_u32 u32;
 enum { AF_MENU_CHOICE_ID=0x2f20 };
 static u32 af_choice_button;
 static struct {
-    u32 header[6],title[24],rows[Z72_AF_MAX][7],maps[Z72_AF_MAX];
-    u32 events[Z72_AF_MAX][ROTATION_EVENTS+1][4],callbacks[5];
+    u32 header[6],title[24],rows[Z72_AF_CHOICES][7],maps[Z72_AF_CHOICES];
+    u32 events[Z72_AF_CHOICES][ROTATION_EVENTS+1][4],callbacks[5];
 } af_choice;
 
 static void af_choice_init(const u32 *page)

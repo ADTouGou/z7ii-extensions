@@ -9,11 +9,10 @@ Assign a photo AF-area shortcut through the camera's native **f2 → Custom cont
 | Pinpoint / 微点 | Pinpoint AF / 微点 AF |
 | Single-point / 单点 | Single-point AF / 单点 AF |
 | Dynamic-area / 动态区域 | Dynamic-area AF / 动态区域 AF |
-| Wide-area / 宽区域 | S, L, L-people, L-animals / S、L、L-人物、L-动物 |
+| Wide-area / 宽区域 | S, L / S、L |
 | Custom wide-area / 自定义宽区域 | [C1, C2 / C1、C2](custom-wide-area-af.md) |
 | Subject tracking / 主体跟踪 | [Subject tracking in photo AF-C / 照片 AF-C 主体跟踪](subject-tracking.md) |
-| Auto-area / 自动区域 | Normal, people, animals / 普通、人物、动物 |
-| USB external recognition / USB 外接识别 | [Wide-area AF and Auto-area AF (external) / 宽区域 AF 和自动区域 AF（外接）](usb-external-af.md) |
+| Auto-area / 自动区域 | Auto-area AF / 自动区域 AF |
 
 - Shortcuts are **unassigned by default**. Each button can select a different target.
 - The assignment row shows `--` until configured, then shows the selected area's icon. The native Custom controls overview shows the matching icon and localized area name.
@@ -27,9 +26,9 @@ Assign a photo AF-area shortcut through the camera's native **f2 → Custom cont
 - 此功能只切换区域，不启动自动对焦；把 AF-ON 改为此功能后，该键不再执行原来的 AF-ON 动作。
 - 适用于照片 LCD 和取景器取景。菜单、回放、参数信息页、放大取景及视频保留原厂按键行为。继续遵守原厂 AF 区域可用性规则，包括微点及动态区域与对焦模式之间的限制。
 
-On the module card, `EXTENSIONS/AFAREA.CFG` stores the original five button assignments, `EXTENSIONS/AFKEYS.CFG` stores the playback, release mode, and delete assignments, and `EXTENSIONS/AFNAV.CFG` stores the multi-selector and OK assignments added in v0.38.0. Available targets include C1, C2, subject tracking, and the dedicated bird, aircraft, vehicle, and external AF areas.
+On the module card, `EXTENSIONS/AFAREA.CFG` stores the original five button assignments, `EXTENSIONS/AFKEYS.CFG` stores the playback, release mode, and delete assignments, and `EXTENSIONS/AFNAV.CFG` stores the multi-selector and OK assignments added in v0.38.0. Legacy area/subject assignments select the corresponding Wide-area AF (L) or Auto-area AF. Choose the shared subject in [AF Detection options](af-detection.md#english).
 
-原有五颗键的分配保存在加载卡的 `EXTENSIONS/AFAREA.CFG`，播放键、释放模式键和删除键的分配保存在 `EXTENSIONS/AFKEYS.CFG`。v0.38.0 新增的方向按钮和 OK 的分配保存在 `EXTENSIONS/AFNAV.CFG`。可分配的目标包括 C1、C2、对象跟踪及鸟类、飞机、车辆和外接识别的独立 AF 区域。
+原有五颗键的分配保存在加载卡的 `EXTENSIONS/AFAREA.CFG`，播放键、释放模式键和删除键的分配保存在 `EXTENSIONS/AFKEYS.CFG`。v0.38.0 新增的方向按钮和 OK 的分配保存在 `EXTENSIONS/AFNAV.CFG`。旧的带主体快捷键会选择对应的宽区域 AF（L）或自动区域 AF。请在 [AF 主体识别选项](af-detection.md) 中选择主体。
 
 ## Verification / 验证
 

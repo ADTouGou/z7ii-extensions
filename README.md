@@ -67,7 +67,8 @@ macOS 用户可在本机[构建 Z7II Tools 和五个独立命令行工具](tools
 | [主体识别 AF 防遮挡](docs/subject-af-shield.md) | 照片 AF-S、AF-C 核对主体内部的测距点，减少树枝等前景干扰，默认关闭 |
 | [飞机 AF](docs/aircraft-af.md) | 照片 AF-S／AF-C 飞机识别，支持自动区域、宽区域及 C1／C2，附离线评估数据 |
 | [车辆 AF](docs/vehicle-af.md) | 照片 AF-S／AF-C 车辆识别，支持自动区域、宽区域及 C1／C2，附离线评估数据 |
-| [自定义宽区域 AF（C1/C2）](docs/custom-wide-area-af.md) | 独立调整两个照片 AF 区域的宽度、高度和主体识别，支持 i 菜单、波轮与按键快捷切换 |
+| [自定义宽区域 AF（C1/C2）](docs/custom-wide-area-af.md) | 独立调整两个照片 AF 区域的宽度和高度 |
+| [AF 主体识别选项](docs/af-detection.md) | 为宽区域 AF（L）、C1、C2 和自动区域 AF 选择同一种主体或关闭识别 |
 | [主体跟踪](docs/subject-tracking.md) | 照片 AF-C 下直接用半按快门或 AF-ON 开始跟踪，重启自动恢复瞄准框 |
 | [遮挡后找回主体](docs/focus-improvements.md) | 主体短暂遮挡后辅助找回，照片拍摄菜单提供开关，默认关闭 |
 | [AF-C 合焦反馈](docs/afc-focus-feedback.md) | 照片 AF-C 合焦时对焦框变绿。蜂鸣音可按 AF-S 或 AF-C 筛选，AF-C 默认每次半按快门或按住 AF-ON 只响一次 |

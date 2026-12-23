@@ -6,7 +6,7 @@
 
 v0.42.0 在照片拍摄菜单加入实验性的「增强动物识别」，默认 OFF。使用 `1.70-r5` 宿主，并把同一版本的 `Z72APP.BIN` 和 `Z72SLV.BIN` 放在同一卡根目录。开关使用原厂 ON/OFF 子菜单，设置保存到模块加载卡的 `PETAF.CFG`，目录为 exFAT 卡上的 `EXTENSIONS/` 或 FAT32 卡上的 `Z72EXT/`。
 
-选择照片 AF-S 或 AF-C，再选择「自动区域 AF（动物）」或「宽区域 AF（L－动物）」。原厂已有候选时优先使用。原厂没有候选时，副 E6 的独立 Q9 模型尝试查找猫狗头部。主 E6 在两帧中确认位置与尺寸，再把头框交给原厂跟踪与对焦。头框中心必须在当前对焦区域内，副 E6 不可用时沿用原厂识别。
+在照片 AF-S 或 AF-C 下，选择「照片拍摄菜单 → [AF 主体识别选项](af-detection.md) → 动物」，再在「AF 区域模式」中选择自动区域 AF 或宽区域 AF（L、C1 或 C2）。原厂已有候选时优先使用。原厂没有候选时，副 E6 的独立 Q9 模型尝试查找猫狗头部。主 E6 在两帧中确认位置与尺寸，再把头框交给原厂跟踪与对焦。头框中心必须在当前对焦区域内，副 E6 不可用时沿用原厂识别。
 
 ### 实机截图 / Camera screenshots
 
@@ -40,7 +40,7 @@ v0.42.0 adds experimental **Enhanced animal detection** to the Photo Shooting Me
 
 See the [camera screenshot](#实机截图--camera-screenshots).
 
-Use photo AF-S or AF-C with **Auto-area AF (animals)** or **Wide-area AF (L-animals)**. Nikon's candidates take priority. When Nikon returns an empty list, the second EXPEED 6 runs the standalone Q9 cat and dog head detector. The main processor checks agreement across two frames and passes the candidate to Nikon for tracking and focusing. The candidate center must lie inside the active AF area. Nikon animal detection handles the frame when the companion is unavailable.
+In photo AF-S or AF-C, choose **Photo Shooting Menu → [AF Detection options](af-detection.md#english) → Animals**. Select **Auto-area AF** or **Wide-area AF (L, C1 or C2)** under **AF-area mode**. Nikon's candidates take priority. When Nikon returns an empty list, the second EXPEED 6 runs the standalone Q9 cat and dog head detector. The main processor checks agreement across two frames and passes the candidate to Nikon for tracking and focusing. The candidate center must lie inside the active AF area. Nikon animal detection handles the frame when the companion is unavailable.
 
 On the 747 Oxford-IIIT Pet validation images with head annotations, the PR replay and the camera ARM implementation matched every Q9 score and every accepted box at the −616 threshold. They accepted 251 frames and localized 151 head boxes at IoU ≥ 0.5, for 20.21% recall. Recall was 26.75% for cats, 17.34% for dogs, and 0.00% for heads whose long side was 16 to under 64 pixels. [PR results](https://github.com/JKWTCN/z7ii-extensions/blob/6070254205f48f8d97e5172b027ec75cd0886025/tools/pet_af/RESULTS.md)
 
