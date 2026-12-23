@@ -52,6 +52,6 @@ $run = 'artifacts/pet-af-body'
 - `pet_replay.dll` / `pet_replay.so`：`pet_replay_frame` 接收连续 `384×256` 灰度字节和长度为 5 的 `int32_t` 数组，输出 `[score_q9, x, y, width, height]`；`z72_main` 用于 `tools/module.py` + Unicorn 的 Cortex-A7 逐位一致性校验。
 - `metrics.json`：按来源和目标框尺寸统计浮点和定点单候选 AP50、框召回率、中心命中率与负样本误报率。
 
-训练、评估和导出产物保存在命令指定的 `artifacts/` 目录。v0.41.1 使用的头部 Q9 权重位于 [机内模型头文件](../../extensions/plugins/pet_af/head_weights.h)。实机计时和离线对比见 [增强动物识别](../../docs/enhanced-animal-detection.md)。
+训练、评估和导出产物保存在命令指定的 `artifacts/` 目录。v0.42.0 使用的头部 Q9 权重位于 [机内模型头文件](../../extensions/plugins/pet_af/head_weights.h)。实机计时和离线对比见 [增强动物识别](../../docs/enhanced-animal-detection.md)。
 
 原始试跑、级联实验和归档权重可从 [PR #28 的提交](https://github.com/JKWTCN/z7ii-extensions/tree/6070254205f48f8d97e5172b027ec75cd0886025/tools/pet_af) 查阅。
