@@ -5,8 +5,8 @@
 
 typedef z72_u32 u32;
 enum { WORDS=1+DISP_LIVE_PAGES, FOLLOW=Z72_LCD_GRID_FOLLOW<<Z72_LCD_GRID_SHIFT };
-static const u32 defaults[DISP_LIVE_PAGES]={DISP_DETAILS|FOLLOW,7,FOLLOW|DISP_HORIZON,
-                                             DISP_DETAILS|DISP_HISTOGRAM|DISP_HIGHLIGHTS};
+static const u32 defaults[DISP_LIVE_PAGES]={DISP_INFO_MASK|FOLLOW,DISP_BASIC,FOLLOW|DISP_HORIZON,
+                                             DISP_INFO_MASK|DISP_HISTOGRAM|DISP_HIGHLIGHTS};
 static u32 settings[DISP_TARGETS][WORDS];
 
 static int lcd_page(u32 page) { return page<DISP_CHOICES; }
