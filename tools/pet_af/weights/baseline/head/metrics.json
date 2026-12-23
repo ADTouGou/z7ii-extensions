@@ -1,0 +1,150 @@
+{
+  "checkpoint": {
+    "epoch": 13,
+    "loss": 2.0355753898620605,
+    "top1_ap50": {
+      "oxford_pet": 0.24902755351987832
+    },
+    "mean_ap50": 0.24902755351987832
+  },
+  "dataset": {
+    "target": "head",
+    "sources": [
+      "oxford_pet",
+      "coco"
+    ],
+    "splits": {
+      "train": {
+        "coco": {
+          "positive": 0,
+          "negative": 4000
+        },
+        "oxford_pet": {
+          "positive": 2924,
+          "negative": 0
+        }
+      },
+      "val": {
+        "coco": {
+          "positive": 0,
+          "negative": 1000
+        },
+        "oxford_pet": {
+          "positive": 747,
+          "negative": 0
+        }
+      },
+      "test": {
+        "coco": {
+          "positive": 0,
+          "negative": 1000
+        }
+      }
+    }
+  },
+  "val": {
+    "all": {
+      "images": 1747,
+      "positives": 747,
+      "negatives": 1000,
+      "accepted": 301,
+      "correct_boxes": 151,
+      "box_recall": 0.20214190093708165,
+      "center_in_box": 236,
+      "center_recall": 0.31593038821954483,
+      "box_precision": 0.5016611295681063,
+      "negative_false_positive_rate": 0.05,
+      "top1_ap50": 0.20436895499930904,
+      "float_top1_ap50": 0.20618986486771054
+    },
+    "coco": {
+      "images": 1000,
+      "positives": 0,
+      "negatives": 1000,
+      "accepted": 50,
+      "correct_boxes": 0,
+      "box_recall": null,
+      "center_in_box": 0,
+      "center_recall": null,
+      "box_precision": 0.0,
+      "negative_false_positive_rate": 0.05,
+      "top1_ap50": null,
+      "float_top1_ap50": null
+    },
+    "oxford_pet": {
+      "images": 747,
+      "positives": 747,
+      "negatives": 0,
+      "accepted": 251,
+      "correct_boxes": 151,
+      "box_recall": 0.20214190093708165,
+      "center_in_box": 236,
+      "center_recall": 0.31593038821954483,
+      "box_precision": 0.601593625498008,
+      "negative_false_positive_rate": null,
+      "top1_ap50": 0.2472324462901127,
+      "float_top1_ap50": 0.24902755351987832
+    },
+    "16_to_64px": {
+      "images": 77,
+      "positives": 77,
+      "negatives": 0,
+      "accepted": 15,
+      "correct_boxes": 0,
+      "box_recall": 0.0,
+      "center_in_box": 10,
+      "center_recall": 0.12987012987012986,
+      "box_precision": 0.0,
+      "negative_false_positive_rate": null,
+      "top1_ap50": 0.02254200361117145,
+      "float_top1_ap50": 0.02801503221357239
+    },
+    "at_least_64px": {
+      "images": 670,
+      "positives": 670,
+      "negatives": 0,
+      "accepted": 236,
+      "correct_boxes": 151,
+      "box_recall": 0.2253731343283582,
+      "center_in_box": 226,
+      "center_recall": 0.3373134328358209,
+      "box_precision": 0.6398305084745762,
+      "negative_false_positive_rate": null,
+      "top1_ap50": 0.28537075817471474,
+      "float_top1_ap50": 0.2861810307845893
+    }
+  },
+  "test": {
+    "all": {
+      "images": 1000,
+      "positives": 0,
+      "negatives": 1000,
+      "accepted": 45,
+      "correct_boxes": 0,
+      "box_recall": null,
+      "center_in_box": 0,
+      "center_recall": null,
+      "box_precision": 0.0,
+      "negative_false_positive_rate": 0.045,
+      "top1_ap50": null,
+      "float_top1_ap50": null
+    },
+    "coco": {
+      "images": 1000,
+      "positives": 0,
+      "negatives": 1000,
+      "accepted": 45,
+      "correct_boxes": 0,
+      "box_recall": null,
+      "center_in_box": 0,
+      "center_recall": null,
+      "box_precision": 0.0,
+      "negative_false_positive_rate": 0.045,
+      "top1_ap50": null,
+      "float_top1_ap50": null
+    }
+  },
+  "gate_q9": -616,
+  "validation_negative_false_positive_budget": 0.05,
+  "frame_feature_parity_samples": 0
+}
