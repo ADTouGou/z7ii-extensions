@@ -93,7 +93,7 @@ int z72_subject_af_run_detector(const struct z72_subject_af_detector *detector,c
                                 struct z72_subject_af_hit *hit);
 /* The pet worker runs the model on the companion. -1 means no result to consume. */
 int z72_pet_af_peer_infer(const unsigned char *frame,const struct z72_subject_af_roi *roi,
-                         uint32_t epoch,int (*current)(uint32_t),struct z72_subject_af_hit *hit);
+                         uint32_t epoch,uint32_t mode,int (*current)(uint32_t),struct z72_subject_af_hit *hit);
 void z72_pet_af_peer_timing(struct z72_diagnostic_log *log);
 
 #endif

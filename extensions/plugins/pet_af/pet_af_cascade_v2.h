@@ -84,7 +84,8 @@ static inline struct pet_eye_decode pet_eye_decode_subpixel(const int16_t *map_1
     return out;
 }
 
-/* Check left/right eye ordering and relative inter-ocular spacing in [0.12, 0.78] of anchor side. */
+/* Check symmetric inter-ocular spacing in [0.08, 0.90] of anchor side.
+ * Removed strict dx sign check in r14 after real Z7II dog eye peaks hit +613 Q9 with 0 locks. */
 static inline int pet_eye_geometry_ok(int32_t lx_px, int32_t ly_px,
                                       int32_t rx_px, int32_t ry_px,
                                       int32_t anchor_side_px)
@@ -92,10 +93,9 @@ static inline int pet_eye_geometry_ok(int32_t lx_px, int32_t ly_px,
     int32_t dx = rx_px - lx_px;
     int32_t dy = ry_px - ly_px;
     if (anchor_side_px < 10) return 0;
-    if (dx * 10 < -anchor_side_px) return 0; /* allow small head tilt */
     int64_t dist2 = (int64_t)dx * dx + (int64_t)dy * dy;
-    int64_t min_d = (int64_t)(anchor_side_px * 12) / 100;
-    int64_t max_d = (int64_t)(anchor_side_px * 78) / 100;
+    int64_t min_d = (int64_t)(anchor_side_px * 8) / 100;
+    int64_t max_d = (int64_t)(anchor_side_px * 90) / 100;
     return dist2 >= min_d * min_d && dist2 <= max_d * max_d;
 }
 

@@ -72,7 +72,7 @@ static int snapshot_current(u32 epoch)
 static int infer(struct pet_result *next)
 {
     struct z72_subject_af_hit hit;
-    int found=z72_pet_af_peer_infer(pixels,&next->sample.roi,next->sample.epoch,snapshot_current,&hit);
+    int found=z72_pet_af_peer_infer(pixels,&next->sample.roi,next->sample.epoch,next->sample.epoch&3u,snapshot_current,&hit);
     if (found<=0) return found==0;
     next->box=(struct z72_subject_af_box){
         (hit.x*Z72_SUBJECT_AF_WIDTH)>>16,(hit.y*Z72_SUBJECT_AF_HEIGHT)>>16,
@@ -168,7 +168,9 @@ void pet_af_install(void)
 
 static void collect(struct z72_diagnostic_log *log)
 {
-    z72_diagnostics_text(log,"model","pr28_baseline_head_q9");
+    z72_diagnostics_text(log,"model","gen2_r12_catdog_specialists");
+    u32 m=pet_af_mode();
+    z72_diagnostics_text(log,"mode",m==PET_AF_CAT ? "cat" : m==PET_AF_DOG ? "dog" : "off");
     z72_diagnostics_u32(log,"enabled",!!pet_af_enabled_epoch());
     z72_diagnostics_u32(log,"worker",LOAD(task.started));
     z72_diagnostics_u32(log,"jobs_200",LOAD(jobs_200));

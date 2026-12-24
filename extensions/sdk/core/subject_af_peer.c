@@ -196,10 +196,10 @@ int z72_subject_af_peer_infer_with_data(enum z72_subject_af_model model,const un
 }
 
 int z72_pet_af_peer_infer(const unsigned char *frame,const struct z72_subject_af_roi *roi,
-                         u32 epoch,int (*current)(u32),struct z72_subject_af_hit *hit)
+                         u32 epoch,u32 mode,int (*current)(u32),struct z72_subject_af_hit *hit)
 {
     struct af_peer_sample sample={0};
-    enum peer_result result=try_peer(Z72_SUBJECT_AF_PET,frame,roi,epoch,0,current,hit,&sample);
+    enum peer_result result=try_peer(Z72_SUBJECT_AF_PET,frame,roi,epoch,mode,current,hit,&sample);
     if (result==PEER_LOCAL) {
         __atomic_add_fetch(&pet_peer_skipped,1u,__ATOMIC_RELAXED);
         return -1;
