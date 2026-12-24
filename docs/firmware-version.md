@@ -70,6 +70,10 @@ Starting with v0.33.0, the slow-shutter section also reports settings load and s
 
 The `state` field in `[shoulder_countdown]` reports whether the exposure countdown initialized. `active` means the exposure callbacks are installed. [Control-panel exposure countdown](shoulder-countdown.md#english)
 
+`[control_panel_battery]` 的 `state` 为 `active` 时，肩屏电量显示已启用。`unsupported host` 表示宿主不是 `1.70-r5`。`percent` 是读到的电量，最大记为 99，0 表示没有有效读数。`shown` 是最近一帧肩屏数据中的数字，0 表示该帧没有数字，4294967295 表示该帧被丢弃。 [控制面板电量显示](control-panel-battery.md)
+
+In `[control_panel_battery]`, a `state` of `active` means the feature is running. `unsupported host` means the host is not `1.70-r5`. `percent` is the battery reading, capped at 99, and 0 means there is no valid reading. `shown` is the number in the last frame sent to the control panel, 0 means that frame had none, and 4294967295 means it was dropped. [Control panel battery %](control-panel-battery.md#english)
+
 飞机与车辆的 `[aircraft_af_perf]` 和 `[vehicle_af_perf]` 把主 E6 推理、副 E6 推理及往返耗时分别记录为 `local_*`、`slave_*` 和 `peer_*`，单位为微秒。鸟类和人物继续使用 `[bird_eye]` 与 `[people_af]`。[飞机实机计时](aircraft-af.md#v0410) · [车辆实机计时](vehicle-af.md#v0410)
 
 The `[aircraft_af_perf]` and `[vehicle_af_perf]` sections report main-processor inference, second-processor inference and complete round trips as `local_*`, `slave_*` and `peer_*`, in microseconds. Bird and People AF retain `[bird_eye]` and `[people_af]`. [Aircraft timing](aircraft-af.md#v0410) · [Vehicle timing](vehicle-af.md#v0410)
