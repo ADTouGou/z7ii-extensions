@@ -1,27 +1,31 @@
 /* SPDX-License-Identifier: MIT */
-/* Unified zero-routing Gen2-r6 Pet AF cascade inside the single pet_af slave plugin:
- *   Stage 1: body_v3_kd   ( 8,036 params) -> full 384x256 frame -> top body ROI (+8% margin)
- *   Stage 2: head_v3_kd   ( 8,036 params) -> zoomed 384x256 ROI -> head box (~30ms total budget)
- *   Stage 3: eye_w36b8_sh (14,402 params) -> 32x32 head crop   -> subpixel eyes (gated >= -720)
+/* Gen2-r11 Pet AF cascade:
+ *   Stage 1: body_v3_kd     ( 8,036 params) -> full 384x256 frame -> top body ROI (+28% margin, 3:2)
+ *   Stage 2: head_v4_cam_kd ( 8,036 params) -> zoomed 384x256 ROI -> head box (camera-domain KD!)
+ *   Stage 3: eye_w36b8_sh   (14,402 params) -> 32x32 head crop   -> subpixel eyes (gated >= -720)
  *
- * Zero float, zero libm, zero changes to shared bird_cascade_infer.h or Z72APP.BIN ABI.
+ * Also reports per-frame Q9 telemetry to Z72APP.BIN via existing reply->work cache line
+ * (Z72_PET_WORK_TAG) so Z72DGxxx.LOG prints real Q9 score histograms & maxima!
+ *
+ * Zero float, zero libm, zero mailbox layout change.
  */
 #include "subject_af_types.h"
+#include "subject_af_peer.h"
 #define Z72_AF_FULL_FRAME
 #include "../bird_af/bird_fixed_infer.h"
 #include "body_v3_kd_weights.h"
-#include "head_v3_kd_weights.h"
+#include "head_v4_cam_kd_weights.h"
 #include "eye_w36b8_weights.h"
 #include "pet_af_cascade_v2.h"
 
 enum {
-    PET_BODY_DISPLAY_GATE_Q9 = -760, /* r6: r2 sweet spot (-760) for AF-C speed & recall */
-    PET_HEAD_DISPLAY_Q9      = -840, /* r6: balanced head gate for higher confirmation rate */
-    PET_EYE_STAGE_GATE_Q9    = -720, /* r6: keep r5 Stage 3 gate to cut peak latency spikes */
-    PET_EYE_LOCK_TEST_Q9     =  200, /* Relaxed for real Z7II eye-lock observation */
-    PET_EYE_CH               = 36,
-    PET_EYE_BLOCKS           = 8,
-    PET_EYE_SIZE             = 32,
+    PET_BODY_DISPLAY_GATE_Q9 = -760,
+    PET_HEAD_DISPLAY_Q9      = -900, /* r11: unlock -900..-840 bucket (2.25x candidates in r10 telemetry) */
+    PET_EYE_STAGE_GATE_Q9    = -720,
+    PET_EYE_LOCK_TEST_Q9     =  200,
+    PET_EYE_CH               =   36,
+    PET_EYE_BLOCKS           =    8,
+    PET_EYE_SIZE             =   32,
 };
 
 struct z72_pet_af_telemetry {
@@ -63,6 +67,33 @@ static unsigned pet_offset(int logit)
     unsigned pixel = 0;
     while (pixel < 8u && logit >= thresholds[pixel]) ++pixel;
     return pixel;
+}
+
+static void pet_report_work(int32_t body_q9, int32_t head_q9, int32_t eye_l_q9, int32_t eye_r_q9,
+                            int body_pass, int head_pass, int eye_ran, int eye_lock,
+                            int geom_ok, unsigned state, unsigned cx, unsigned cy)
+{
+#ifdef Z72_BIRD_S4
+    struct z72_subject_af_work work = {
+        .tag = Z72_PET_WORK_TAG,
+        .rows = ((uint32_t)(uint16_t)(int16_t)body_q9) |
+                (((uint32_t)(uint16_t)(int16_t)head_q9) << 16),
+        .assisted = ((uint32_t)(uint16_t)(int16_t)eye_l_q9) |
+                    (((uint32_t)(uint16_t)(int16_t)eye_r_q9) << 16),
+        .core_mask = (body_pass ? 1u : 0u) |
+                     (head_pass ? 2u : 0u) |
+                     (eye_ran ? 4u : 0u) |
+                     (eye_lock ? 8u : 0u) |
+                     ((geom_ok ? 1u : 0u) << 4) |
+                     ((state & 3u) << 5),
+        .target = ((uint32_t)(cx & 0xffffu)) | (((uint32_t)(cy & 0xffffu)) << 16),
+    };
+    z72_subject_af_report_work(&work);
+#else
+    (void)body_q9; (void)head_q9; (void)eye_l_q9; (void)eye_r_q9;
+    (void)body_pass; (void)head_pass; (void)eye_ran; (void)eye_lock;
+    (void)geom_ok; (void)state; (void)cx; (void)cy;
+#endif
 }
 
 static void pet_crop_resize_roi(const unsigned char *src, unsigned rx0, unsigned ry0,
@@ -136,20 +167,33 @@ int z72_pet_af_infer(const unsigned char *image, const struct z72_subject_af_roi
     }
     z72_pet_af_log.last_body_q9 = body_best;
 
+    int body_pass = 0;
     unsigned rx0 = 0, ry0 = 0, rx1 = BIRD_FRAME_W, ry1 = BIRD_FRAME_H;
     if (body_best >= PET_BODY_DISPLAY_GATE_Q9 && bw >= 16u && bh >= 16u) {
+        body_pass = 1;
         __atomic_add_fetch(&z72_pet_af_log.body_pass, 1u, __ATOMIC_RELAXED);
-        int x0 = (int)bx - (int)(bw / 2u);
-        int y0 = (int)by - (int)(bh / 2u);
-        int mx = (int)(bw * 8u / 100u);
-        int my = (int)(bh * 8u / 100u);
-        rx0 = (unsigned)bird_fixed_clamp(x0 - mx, 0, BIRD_FRAME_W - 2);
-        ry0 = (unsigned)bird_fixed_clamp(y0 - my, 0, BIRD_FRAME_H - 2);
-        rx1 = (unsigned)bird_fixed_clamp(x0 + (int)bw + mx, (int)rx0 + 2, BIRD_FRAME_W);
-        ry1 = (unsigned)bird_fixed_clamp(y0 + (int)bh + my, (int)ry0 + 2, BIRD_FRAME_H);
+        /* r10: Expand body ROI margin 8% -> 28% and enforce 3:2 aspect ratio to avoid clipping/stretching heads. */
+        int exp_w = (int)(bw * 156u / 100u); /* bw + 2*28% */
+        int exp_h = (int)(bh * 156u / 100u); /* bh + 2*28% */
+        if (exp_w * BIRD_FRAME_H < exp_h * BIRD_FRAME_W)
+            exp_w = (exp_h * BIRD_FRAME_W + BIRD_FRAME_H - 1) / BIRD_FRAME_H;
+        else
+            exp_h = (exp_w * BIRD_FRAME_H + BIRD_FRAME_W - 1) / BIRD_FRAME_W;
+        if (exp_w > BIRD_FRAME_W) { exp_w = BIRD_FRAME_W; exp_h = BIRD_FRAME_H; }
+        if (exp_h > BIRD_FRAME_H) { exp_w = BIRD_FRAME_W; exp_h = BIRD_FRAME_H; }
+        int x0 = (int)bx - exp_w / 2;
+        int y0 = (int)by - exp_h / 2;
+        if (x0 < 0) x0 = 0;
+        if (y0 < 0) y0 = 0;
+        if (x0 + exp_w > BIRD_FRAME_W) x0 = BIRD_FRAME_W - exp_w;
+        if (y0 + exp_h > BIRD_FRAME_H) y0 = BIRD_FRAME_H - exp_h;
+        rx0 = (unsigned)x0;
+        ry0 = (unsigned)y0;
+        rx1 = (unsigned)(x0 + exp_w);
+        ry1 = (unsigned)(y0 + exp_h);
     }
 
-    /* Stage 2: head_v3_kd (8,036 params) on zoomed 384x256 ROI */
+    /* Stage 2: head_v4_cam_kd (8,036 params, camera-domain KD) on zoomed 384x256 ROI */
     const unsigned char *head_src = image;
     if (rx0 > 0 || ry0 > 0 || rx1 < BIRD_FRAME_W || ry1 < BIRD_FRAME_H) {
         pet_crop_resize_roi(image, rx0, ry0, rx1, ry1, pet_roi_frame);
@@ -158,7 +202,8 @@ int z72_pet_af_infer(const unsigned char *image, const struct z72_subject_af_roi
     bird_cascade_input(head_src, 0, 0, 1, BIRD_BODY_W, BIRD_BODY_H, 8);
     bird_cascade_forward(BIRD_BODY_W, BIRD_BODY_H, pet_head_layers);
 
-    int head_best = PET_HEAD_DISPLAY_Q9 - 1;
+    /* Track true max head score (even below gate!) so master histogram sees missed frames. */
+    int head_best = -32768;
     unsigned hx = 0, hy = 0, hw = 0, hh = 0;
     unsigned rw = rx1 - rx0, rh = ry1 - ry0;
     for (unsigned y = 0; y < BIRD_BODY_H; ++y) for (unsigned x = 0; x < BIRD_BODY_W; ++x) {
@@ -177,16 +222,18 @@ int z72_pet_af_infer(const unsigned char *image, const struct z72_subject_af_roi
     z72_pet_af_log.last_head_q9 = head_best;
     if (head_best < PET_HEAD_DISPLAY_Q9 || hw < 4u || hh < 4u || hw >= BIRD_FRAME_W || hh >= BIRD_FRAME_H) {
         z72_pet_af_log.last_state = 0;
+        pet_report_work(body_best, head_best, -32768, -32768, body_pass, 0, 0, 0, 0, 0u, hx, hy);
         return 0;
     }
     __atomic_add_fetch(&z72_pet_af_log.head_pass, 1u, __ATOMIC_RELAXED);
 
-    /* Stage 3: eye_w36b8_shared (zero-routing single model) on 32x32 head crop.
-     * Gate on confident head_best so marginal head boxes don't trigger Stage 3 latency spikes.
-     */
+    /* Stage 3: eye_w36b8_shared (zero-routing single model) on 32x32 head crop, gated >= -720 */
     unsigned out_x = hx, out_y = hy, out_w = hw, out_h = hh;
+    int eye_ran = 0, eye_lock = 0, geom_ok = 0;
+    int32_t eye_l_q9 = -32768, eye_r_q9 = -32768;
     uint8_t state = 1;
     if (head_best >= PET_EYE_STAGE_GATE_Q9) {
+        eye_ran = 1;
         int side = bird_fixed_clamp((int)(hw > hh ? hw : hh), 20, 240);
         int xs[PET_EYE_SIZE], ys[PET_EYE_SIZE];
         pet_axis((int)hx, side, BIRD_FRAME_W, xs);
@@ -200,19 +247,22 @@ int z72_pet_af_infer(const unsigned char *image, const struct z72_subject_af_roi
         pet_eye_forward(pet_eye_crop, eye_maps);
         struct pet_eye_decode el = pet_eye_decode_subpixel(eye_maps);
         struct pet_eye_decode er = pet_eye_decode_subpixel(eye_maps + PET_EYE_GRID * PET_EYE_GRID);
+        eye_l_q9 = el.peak_q9;
+        eye_r_q9 = er.peak_q9;
 
         int32_t lx_px = xs[1] + ((el.cell_x_q8 * (xs[PET_EYE_SIZE - 1] - xs[1])) / (15 * 256));
         int32_t ly_px = ys[1] + ((el.cell_y_q8 * (ys[PET_EYE_SIZE - 1] - ys[1])) / (15 * 256));
         int32_t rx_px = xs[1] + ((er.cell_x_q8 * (xs[PET_EYE_SIZE - 1] - xs[1])) / (15 * 256));
         int32_t ry_px = ys[1] + ((er.cell_y_q8 * (ys[PET_EYE_SIZE - 1] - ys[1])) / (15 * 256));
-        int geom_ok = pet_eye_geometry_ok(lx_px, ly_px, rx_px, ry_px, side);
-        int32_t mean_eye_q9 = (el.peak_q9 + er.peak_q9) >> 1;
+        geom_ok = pet_eye_geometry_ok(lx_px, ly_px, rx_px, ry_px, side);
+        int32_t mean_eye_q9 = (eye_l_q9 + eye_r_q9) >> 1;
 
-        z72_pet_af_log.last_eye_l_q9 = el.peak_q9;
-        z72_pet_af_log.last_eye_r_q9 = er.peak_q9;
+        z72_pet_af_log.last_eye_l_q9 = eye_l_q9;
+        z72_pet_af_log.last_eye_r_q9 = eye_r_q9;
         z72_pet_af_log.last_geom_ok = (uint8_t)geom_ok;
 
         if (geom_ok && mean_eye_q9 >= PET_EYE_LOCK_TEST_Q9) {
+            eye_lock = 1;
             __atomic_add_fetch(&z72_pet_af_log.eye_lock, 1u, __ATOMIC_RELAXED);
             out_x = (unsigned)bird_fixed_clamp((lx_px + rx_px) >> 1, 0, BIRD_FRAME_W - 1);
             out_y = (unsigned)bird_fixed_clamp((ly_px + ry_px) >> 1, 0, BIRD_FRAME_H - 1);
@@ -228,6 +278,8 @@ int z72_pet_af_infer(const unsigned char *image, const struct z72_subject_af_roi
     z72_pet_af_log.last_w = (uint16_t)out_w;
     z72_pet_af_log.last_h = (uint16_t)out_h;
     z72_pet_af_log.last_state = state;
+    pet_report_work(body_best, head_best, eye_l_q9, eye_r_q9,
+                    body_pass, 1, eye_ran, eye_lock, geom_ok, state, out_x, out_y);
 
     *hit = (struct z72_subject_af_hit){
         z72_subject_af_fraction(out_x, BIRD_FRAME_W), z72_subject_af_fraction(out_y, BIRD_FRAME_H),

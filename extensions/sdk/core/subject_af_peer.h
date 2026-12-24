@@ -38,7 +38,7 @@ struct z72_subject_af_work {
     uint32_t tag,rows,assisted,core_mask,target;
 };
 enum { Z72_BIRD_HEAD=1, Z72_BIRD_BODY, Z72_BIRD_SMALL, Z72_BIRD_BODY_FOLLOW };
-enum { Z72_BIRD_WORK_TAG=0x32445242u };
+enum { Z72_BIRD_WORK_TAG=0x32445242u, Z72_PET_WORK_TAG=0x32544550u };
 const struct z72_subject_af_peer_request *z72_subject_af_request(void);
 void z72_subject_af_report_work(const struct z72_subject_af_work *work);
 const struct z72_subject_af_work *z72_subject_af_bird_work(void);
