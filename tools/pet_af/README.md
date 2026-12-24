@@ -23,11 +23,6 @@
 - `PET_EYE_LOCK_TEST_Q9 = 200`（`Z72DG016` 中 `dbg_eye_max_q9` 已达 **`+613`**）
 - `pet_eye_geometry_ok()`：`r14` 改为**对称眼距校验** `[0.08, 0.90] * anchor_side_px`，移除严格 `dx` 正负号限制，避免狗脸歪头或左右眼通道反转时误杀眼部锁定。
 
-发布产物校验（`v0.42.0-pet-gen2-r14-catdog`，**需成对更新 `Z72APP.BIN` 与 `Z72SLV.BIN`**）：
-
-- `Z72APP.BIN`：`959,356 bytes`（BSS `10,166,388 bytes`），SHA-256 `c573da09f3b804a542408b706c045cd3965799de45c2c63d367e50019830c720`
-- `Z72SLV.BIN`：`388,596 bytes`（BSS `6,799,640 bytes`），SHA-256 `0b5a247722baf1ac6d416cffb83ebbff0d3d0df81c218fc3037b9e0e6b4898f6`
-
 ## 副处理器遥测提取方法（`reply->work` → `Z72DGxxx.LOG`）
 
 复用 64 字节共享 mailbox 中 `PET` 原本闲置的 **`reply->work`**（`Z72_PET_WORK_TAG = 0x32544550u`，定义于 `extensions/sdk/core/subject_af_peer.h`），零结构体扩张：
