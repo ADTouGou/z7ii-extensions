@@ -99,7 +99,7 @@ Follow the feature links for menu locations, supported modes, and on-camera test
 | [Virtual horizon style](docs/virtual-horizon.md#english) | Select the central Type A display, Type B edge scales, or the Z 7II Type C display in the Setup Menu |
 | [Framing grid](docs/framing-grid.md) | Off, 2×2, 3×3, 4×4, and Golden ratio, with persistent settings |
 | [Portrait display](docs/portrait-ui.md) | Rear-screen photo/video information, audio meters, i menu, and histogram rotate with the camera |
-| [Custom DISP pages](docs/custom-disp.md) | Photo LCD page selection, four presets, eight shooting-information controls, native scrolling lists, and the native information display |
+| [Custom DISP pages](docs/custom-disp.md) | Independent monitor and viewfinder settings for four photo presets and eight shooting information groups. The monitor also supports the native information display. |
 | [Focal length display](docs/focal-length.md) | Shows the current focal length for manual zoom lenses that report it electronically. Toggle it separately in DISP settings |
 | [Manual focus distance](docs/focus-distance.md#english) | Shows meters or `∞` above the stock focus scale, including focus-ring adjustments in MF, AF-S, and AF-C and rear-monitor portrait layouts |
 | [Non-CPU lens focus assist](docs/non-cpu-focus-assist.md#english) | Shows sharpness within the focus point on the rear monitor, with direction arrows near the center. On by default. |
