@@ -43,6 +43,14 @@ const struct z72_subject_af_peer_request *z72_subject_af_request(void);
 void z72_subject_af_report_work(const struct z72_subject_af_work *work);
 const struct z72_subject_af_work *z72_subject_af_bird_work(void);
 const struct z72_subject_af_work *z72_subject_af_people_work(void);
+struct z72_subject_af_peer_eye {
+    uint32_t tag;
+    int16_t dx,dy;
+    uint16_t side;
+};
+enum { Z72_BIRD_EYE_TAG=0x32455242u };
+void z72_subject_af_report_eye(const struct z72_subject_af_peer_eye *eye);
+const struct z72_subject_af_peer_eye *z72_subject_af_bird_eye(void);
 #endif
 
 struct z72_subject_af_peer_reply {
@@ -55,6 +63,9 @@ struct z72_subject_af_peer_reply {
     /* Optional telemetry in the unused reply cache line tail. Legacy peers
      * and untimed models leave the tag unset. */
     uint32_t inference_ticks,inference_tag;
+#ifdef Z72_BIRD_S4
+    struct z72_subject_af_peer_eye eye;
+#endif
 };
 _Static_assert(sizeof(struct z72_subject_af_peer_reply)<=64,"AF reply must fit one cache line");
 
