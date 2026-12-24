@@ -1,8 +1,8 @@
 # 猫狗（宠物）识别模型
 
-模型用于从尼康 Z 7II 的 `384×256` 灰度取景帧中检测猫或狗，输出头部/眼部对焦点与框信息。当前定版为 **Gen2 `r14`（`v0.42.0-pet-gen2-r14-catdog`）**，将 **猫/狗双专精头部与眼部网络** 整合进单一 `pet_af` 从核插件（`extensions/plugins/pet_af/head.c`），在菜单中提供 **`OFF` / `Cat` / `Dog`** 三选一开关（`PETAF.CFG` 保存 `0/1/2`），**零额外切换开销、零浮点、零 `libm`**，并包含完整的 **副处理器 → 主控 → `Z72DGxxx.LOG` Q9 遥测通道**。
+模型用于从尼康 Z 7II 的 `384×256` 灰度取景帧中检测猫或狗，输出头部/眼部对焦点与框信息。当前定版为 **Gen2 `r14b-clamp`（`v0.42.0-pet-gen2-r14b-clamp`）**，将 **猫/狗双专精头部与眼部网络** 整合进单一 `pet_af` 从核插件（`extensions/plugins/pet_af/head.c`），在菜单中提供 **`OFF` / `Cat` / `Dog`** 三选一开关（`PETAF.CFG` 保存 `0/1/2`），**零额外切换开销、零浮点、零 `libm`**，并包含完整的 **副处理器 → 主控 → `Z72DGxxx.LOG` Q9 遥测通道**。`r14b-clamp` 优化贴边/小尺寸猫狗头框的几何处理。
 
-## 机内定版架构（Gen2 `r14`）
+## 机内定版架构（Gen2 `r14b-clamp`）
 
 菜单选择物种后，主控通过 `mailbox->request.source_tick` 透传模式（`1 = Cat`、`2 = Dog`），**零 mailbox 布局改动**：
 
@@ -22,6 +22,7 @@
 - `PET_EYE_STAGE_GATE_Q9 = -800`
 - `PET_EYE_LOCK_TEST_Q9 = 200`（`Z72DG016` 中 `dbg_eye_max_q9` 已达 **`+613`**）
 - `pet_eye_geometry_ok()`：`r14` 改为**对称眼距校验** `[0.08, 0.90] * anchor_side_px`，移除严格 `dx` 正负号限制，避免狗脸歪头或左右眼通道反转时误杀眼部锁定。
+- `clamp_box()`（`pet.c`，`r14b-clamp`）：将贴合画幅边缘的头框按中心对称夹紧到 `[0..383] × [0..255]`，保证后续采样与写入不越界；最小头框边长从 `16×16` 放宽到 `12×12`，救回更小/更远的猫头；`supplement()` 在局部拷贝上夹紧，避免修改 `recent.box` 影响后续追踪。本次仅调整头框几何后处理，不改变权重、门控或眼部阈值。
 
 ## 副处理器遥测提取方法（`reply->work` → `Z72DGxxx.LOG`）
 
@@ -48,7 +49,7 @@
 | `r12b` (`014−013`) | 专精 `mode=dog` 增量 (`-900`, 眼 `-720`) | 1,328 / 61 (4.6%) | 566 | 43 (7.6%) | 21 (48.8%) | 6 | 2 | — | 29.9 ms |
 | **`r13` (`Z72DG016`)** | **专精 `mode=dog` (`-840`, 眼 `-800`)** | 3,700 / 153 (4.1%) | 1,554 | **258 (16.6%)** | **221 (85.7%)** | **87** | **74** | **+613** | 33.3 / 60.3 ms |
 
-> 拍宠物时建议关闭 `people_af`（人眼 AF）以避免从核争用。`r14` 修复了 `pet_eye_geometry_ok()` 的单向 `dx` 限制，待上机验证 `dbg_eye_lock` 首次点亮。
+> 拍宠物时建议关闭 `people_af`（人眼 AF）以避免从核争用。`r14` 修复了 `pet_eye_geometry_ok()` 的单向 `dx` 限制，待上机验证 `dbg_eye_lock` 首次点亮。`r14b-clamp` 仅调整头框夹紧与最小尺寸，不改变该验证状态。
 
 ## 离线猫/狗专精模型对比（8,036 参数，0 ms 额外耗时）
 
@@ -62,8 +63,8 @@
 ## 已归档权重与机内文件
 
 - **机内源码与权重头文件**（`extensions/plugins/pet_af/`）：
-  - `pet.h` / `menu.c` / `pet.c`：英文三选一菜单 `Enhanced animal detection` → `OFF / Cat / Dog`（`STATUS_SLOT = 268u` 显示文本状态）、`PETAF.CFG` (`0/1/2`) 与 `source_tick` 透传
-  - `head.c` / `pet_af_cascade_v2.h`：`r14` 双专精级联、对称眼距校验与 `pet_report_work()` 遥测
+  - `pet.h` / `menu.c` / `pet.c`：英文三选一菜单 `Enhanced animal detection` → `OFF / Cat / Dog`（`STATUS_SLOT = 268u` 显示文本状态）、`PETAF.CFG` (`0/1/2`)、`source_tick` 透传，以及 `r14b-clamp` 的头框夹紧/局部追踪拷贝
+  - `head.c` / `pet_af_cascade_v2.h`：`r14` 双专精级联、对称眼距校验与 `pet_report_work()` 遥测（`r14b-clamp` 未修改）
   - `body_v3_kd_weights.h`、`head_cat_kd_weights.h`、`head_dog_kd_weights.h`、`eye_w36b8_cat_weights.h`、`eye_w36b8_dog_weights.h`（及对照保留的 `head_v3_kd_weights.h`、`head_v4_cam_kd_weights.h`、`eye_w36b8_weights.h`）
 - **归档权重**（`tools/pet_af/weights/`，含 `SHA256SUMS`）：
   - `body_v3_kd/`、`head_cat_kd/`、`head_dog_kd/`、`eye_w36b8_cat/`、`eye_w36b8_dog/`、`head_v3_kd/`、`head_v4_cam_kd/`、`eye_w36b8_shared/`
