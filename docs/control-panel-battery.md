@@ -15,7 +15,7 @@
 - 照片取景中，电量变化后约 3 秒内更新。在菜单、回放和视频模式下，要等原厂下次刷新肩屏才会更新，在此之前可能是旧值。
 - 安装电池手柄时，显示当前供电电池的电量。使用 AC 适配器供电时不显示数字。
 
-已用基于 v0.39.4 的测试模块在 Z 7II 实机验证取景、菜单、回放和视频中的显示，以及设置曝光补偿和按住 ISO 键时的变化。其余情况只通过 ARM 回放检查，包括满电、电量变化、视频模式下的曝光补偿、闪光补偿、释放模式键、与长曝光倒计时同时显示、电池手柄和 AC 适配器。如果没有显示电量，可在「设定菜单 → 导出日志」保存日志，查看其中的 `[control_panel_battery]`。 [导出日志](firmware-version.md#导出日志--export-log)
+已用基于 v0.39.4 的测试模块在 Z 7II 实机验证开启和关闭，取景、菜单、回放和视频中的显示，以及设置曝光补偿和按住 ISO 键时的变化。其余情况只通过 ARM 回放检查，包括满电、电量变化、视频模式下的曝光补偿、闪光补偿、释放模式键、与长曝光倒计时同时显示、电池手柄和 AC 适配器。如果没有显示电量，可在「设定菜单 → 导出日志」保存日志，查看其中的 `[control_panel_battery]`。 [导出日志](firmware-version.md#导出日志--export-log)
 
 ## English
 
@@ -28,4 +28,4 @@ Requires a Nikon Z 7II with host firmware `1.70-r5`. Set **Setup Menu → Contro
 - In photo live view, a new percentage appears within about 3 seconds. In menus, playback, and video mode, it waits for Nikon's next panel refresh and may be out of date until then.
 - With a battery grip, the number is for the battery supplying power. No number appears when an AC adapter supplies power.
 
-On a Z 7II, a test module based on v0.39.4 was checked in live view, menus, playback, and video, with exposure compensation set, and with the ISO button held. The other cases were checked only in ARM replay, including a full battery, a changing percentage, exposure compensation in video mode, flash compensation, the release mode button, the number together with the exposure countdown, a battery grip, and an AC adapter. If the number is missing, use **Setup Menu → Export log** and check the `[control_panel_battery]` section. [Export log](firmware-version.md#导出日志--export-log)
+A test module based on v0.39.4 was checked on a Z 7II: turning the setting on and off, live view, menus, playback, video, exposure compensation, and holding the ISO button. The other cases were checked only in ARM replay, including a full battery, a changing percentage, exposure compensation in video mode, flash compensation, the release mode button, the number together with the exposure countdown, a battery grip, and an AC adapter. If the number is missing, use **Setup Menu → Export log** and check the `[control_panel_battery]` section. [Export log](firmware-version.md#导出日志--export-log)
