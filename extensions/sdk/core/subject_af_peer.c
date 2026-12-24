@@ -24,6 +24,8 @@ static u32 pet_peer_skipped;
 /* Written and read on the main AF worker, only for completed bird replies. */
 static struct z72_subject_af_work bird_work;
 const struct z72_subject_af_work *z72_subject_af_bird_work(void) { return &bird_work; }
+static struct z72_subject_af_peer_eye bird_eye;
+const struct z72_subject_af_peer_eye *z72_subject_af_bird_eye(void) { return &bird_eye; }
 /* Only the portrait worker submits people requests and consumes this snapshot. */
 static struct z72_subject_af_work people_work;
 const struct z72_subject_af_work *z72_subject_af_people_work(void) { return &people_work; }
@@ -102,7 +104,10 @@ static enum peer_result peer_detect(enum z72_subject_af_model model,const unsign
                 if (sample->slave_report) sample->slave_ticks=reply->inference_ticks;
             }
 #ifdef Z72_BIRD_S4
-            if (model==Z72_SUBJECT_AF_BIRD) bird_work=reply->work;
+            if (model==Z72_SUBJECT_AF_BIRD) {
+                bird_work=reply->work;
+                bird_eye=reply->eye;
+            }
             if (model==Z72_SUBJECT_AF_PEOPLE) people_work=reply->work;
 #endif
             if (!reply->found) return PEER_MISS;
