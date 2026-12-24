@@ -2,7 +2,7 @@
 
 ## 1. Purpose and method
 
-This document records a source-level study of eight external projects that
+This document records a source-level study of ten external projects that
 touch the advanced pixel-shift pipeline for the Nikon Z 7II: NEF decoding,
 noise modelling, frame alignment, multi-frame merging, highlight handling,
 DNG writing with OpcodeList3 lens opcodes, and camera-side module constraints.
@@ -82,6 +82,8 @@ Examined versions:
 | Adobe DNG SDK | DNG SDK License Agreement (permissive, not MIT); DNG spec patent licence | No (notices and Adobe terms would travel) | Reference; `dng_validate` as conformance oracle |
 | ExifTool | Same terms as Perl (Artistic or GPL); GPL-3 LICENSE file | No | Reference and validation oracle for NEF metadata and lens blocks |
 | Aspeculum | MIT | Yes, but there is no code | Reference only for camera-side constraints and recovery facts |
+| WonderLantern Z 5 | MIT with Commons Clause and extra terms | No | Ideas only, written independently: resend a lost position, report a failed series |
+| z5-sapp-rescue | MIT for the documents and offline tools | No camera-side program is published | Reference only; not usable on a Z 7II today |
 
 No external code is present in the repository today. A grep for OpenCV,
 Intel License and Willow Garage notices finds nothing, and the existing
@@ -645,6 +647,45 @@ Components (all `@85d2f44`):
   `xioi/z6iifw_patch` has two GPL-3.0 files. Relevant to the emulation
   work. Decision: **reference only**.
 
+### 3.9 WonderLantern Z 5 (pixel shift)
+
+Read on 2026-12-23 `@a2ef69a`, after the v0.42.0 merge. Nothing of it was run. Licence:
+MIT with the Commons Clause and extra terms (`LICENSE`), so no code can enter this
+repository; only general techniques are considered.
+
+- **24-shot mode.** `src/card_module/pxs_capture.inc:506-533`: four sub-pixel phases of
+  the four-position square (16 distinct positions) plus one phase shot twice more. The
+  16-shot series here already covers the same 16 positions, so 24 shots would add no new
+  sample, only about 1.8 dB less noise than 16; 32 shots give 3 dB with even coverage.
+  Its "96 MP" is the 2x grid of a 24 MP sensor. Decision: **not useful**.
+- **Merge.** Translation only, drizzle with bilinear weights, integer 14-bit means. No
+  brightness equalisation, motion handling, noise model or lens correction was found. It
+  merges with the measured shifts, because the sensor of the Z 5 did not land where it was
+  told (`pxs_hires.inc:231-232`). Decision: **not useful**; the Z 7II
+  lands within about 0.1 px of the plan (F18, F23).
+- **Capture.** The position command is sent again, up to four times, when the camera
+  drops it (`pxs_capture.inc:1331-1365`), and a failed series shows a code with the shot
+  number. Decision: **independent reimplementation** (F19, F20).
+- **E31.** Their code for a rejected release; one cause was a shot count of zero in the
+  remote-control session they shoot through. The capture here does not use that path.
+
+### 3.10 z5-sapp-rescue
+
+Read on 2026-12-23 `@e361fcb`. Its author reports restoring, from a card and without
+opening the camera, a Z 5 whose main firmware had been damaged on purpose. The camera-side
+program is not published and the result was not checked here.
+
+The method needs an intact boot loader with a card path, the firmware of the sub-processor
+that watches the buttons, and addresses and identifiers of that model. None of them is
+known for the Z 7II: the boot loader is not part of Nikon's update package, and no member
+of the package mentions such a path. The Z 7II also has a second EXPEED 6, which the
+method does not cover. Decision: **reference only**; a camera that cannot reach its menus
+is a case for service (section 5).
+
+Possible work without any risk for a camera: look in the sub-processor image of the
+package for a start-up key combination, and run the update in the emulator to log which
+flash ranges it writes.
+
 ## 4. Findings that affect the current implementation
 
 Severity is the estimated effect on Z 7II output or camera stability. Items
@@ -1086,6 +1127,103 @@ checked by `extensions/tools/module.py:14, 78-79`) and the output drive
 (`output.c:527` is replaced by the source NEF drive at `output.c:545-546`)
 were checked and are fine. The cortex-a7 slave and cortex-a9 master targets
 (`tools/build_slave.py:38`, `tools/build.py:74`) match `DESIGN.md:21-23`.
+
+### F18. The standard formats do not warn about a displaced frame (high for a displaced series, fixed 2026-12-23)
+
+`output.c`, `merge_align`: each frame started from `merge_nominal` and took the measured
+shift only when `merge_select_fit` found it within half a pixel of the nominal one. If the
+sensor landed far away, TIF, NEFX, JPEG and DNG are merged at the nominal position, the
+result shows ghosts and the menu said it was saved. The advanced formats do report frames
+that did not align. Upstream issue 7 describes such series (about three times the expected
+shift) with an early version.
+
+Counting the frames that `merge_select_fit` rejects is not usable as a warning: in synthetic
+sixteen-shot series with every frame in place it rejects a third of them or more (F23). The fix
+is a separate check, `pixel_merge/placement.h`: the reference greens against the frame at the
+nominal position and one raw pixel around it, with the same smoothing on both. On synthetic
+series from a sample NEF and from the test chart:
+
+| Series | Frames | Reported |
+| --- | ---: | ---: |
+| In place: noise up to ISO 6400, motion, flicker, clipping, 0.12 px jitter | 108 | 0 |
+| Displaced by 1 to 3 px, base ISO | 14 | 14 |
+| Exchanged frames, 1 to 2 px, base ISO | 6 | 6 |
+| Displaced by 1 to 1.5 px, ISO 400, low-contrast scene | 3 | 0 |
+
+The filter must answer alike on a green site and beside it: a first version that did not
+reported good series of straight edges. `tests/test_placement.c` covers edges and stripes at
+several angles, noise, a brightness change and displaced frames.
+
+First series on a camera (2026-12-24, sixteen shots, 14 mm, f/8, 2 s, ISO 64, indoors): the
+sensor reached all sixteen positions, 0.17 px or less from the plan on each axis (0.09 px RMS) by the
+desktop alignment,
+and the DNG has the same pixels as the host run of the same code. The notice said 8 of 16,
+wrongly: a curtain on the right third of the picture had moved, and three of the eight columns
+were enough. Now five are needed. That series gives 16 of 16, and the displaced handheld
+series above are still reported, with all eight columns.
+
+It is a notice; the file is saved and its pixels do not change. In a dim or plain scene few
+columns can tell, and then a displaced frame is not reported.
+
+### F19. A lost position command ends the series (medium, fixed 2026-12-23)
+
+`capture.c`, `pixel_capture_grid`: outside calibration the first `wait_position` that
+failed ended the series. Whether the Z 7II ever drops the command is not known.
+
+Now the position is sent up to three times. Each time the capture waits until the bus is idle
+and the sensor is settled, and it stops at once if a reply is pending, if the user ends the
+series or if the camera powers off. Calibration rounds keep their own rule, because they
+record what the sensor did.
+
+### F20. A failed series shows no message (medium, fixed 2026-12-23)
+
+`capture.c`, `pixel_worker`: a normal series that failed returned to idle. The only trace was
+that its NEFs are not tagged, so the merge list does not show them.
+
+Now live view shows the reason and the shot number for ten seconds, in the menu language
+(`calibration_hud.h`). Nothing is shown when the user ends the series.
+`tools/z7ii_pixelshift/scripts/series_harness` runs whole series of the real `capture.c`
+against a simulated sensor, shutter and live view, and covers F19 and F20.
+
+### F21. FX and size L are not checked before a series (low, open)
+
+The help text asks for them, but the series starts without checking, and other areas or
+sizes cannot be merged.
+
+### F22. The drift-resistant order is used only with 16 shots (low, open)
+
+`PIXEL_COLUMN_ORDER_SHOTS` limits the column order to 16 shots, where it cut the mean Y
+step error from about 0.08 to 0.019 px (`docs/pixel-shift-measurements.md`). To be tried
+with 32 on a camera.
+
+### F23. The measured shift of the standard formats comes out short (medium, fixed 2026-12-24)
+
+`alignment.h`, `merge_fit_tile_scaled` solved the shift from gradients of the noisy samples,
+which pulls it toward zero. In a synthetic series from a sample NEF at base ISO, a shift of
+1 px measured 0.6 to 0.75 px, and at ISO 1600 almost 0. When the short value was still within
+half a pixel of the nominal one it replaced it, so a frame that was in place was merged up to
+half a pixel off. The advanced formats use another alignment and are not affected.
+
+In the camera series of 2026-12-24 it accepted a value for one frame of fifteen: (-0.06, +0.06) px
+where the desktop alignment measures (+0.03, +0.52) and the plan is (0, +0.5). The others used
+the plan, which was right to 0.17 px (0.09 px RMS).
+
+Now every frame is merged at its planned position; a frame that is clearly elsewhere can be
+reported (F18). Four-shot synthetic series at ISO 64, except the last row:
+
+| Series | PSNR, measured shift | PSNR, planned position | Position error, measured | Position error, planned |
+| --- | ---: | ---: | ---: | ---: |
+| Test chart, sensor exact | 53.8 dB | 55.2 dB | 0.07 px | 0 px |
+| Test chart, 0.1 px jitter | 47.2 dB | 49.2 dB | 0.12 px | 0.11 px |
+| Test chart, 0.2 px jitter | 44.4 dB | 44.2 dB | 0.16 px | 0.23 px |
+| Photo, sensor exact | 58.6 dB | 58.0 dB | 0.37 px | 0 px |
+| Photo, 0.1 px jitter | 58.7 dB | 58.0 dB | 0.37 px | 0.11 px |
+| Photo, 0.1 px jitter, almost no noise | 68.8 dB | 72.9 dB | 0.29 px | 0.11 px |
+
+The measured shift scored higher on the noisy photo because its interpolation averages
+neighbouring samples: less noise, less detail. With a sensor that misses by 0.2 px or more and
+a subject of high contrast the measurement could still help; the camera series does not show
+such errors, and calibration (IBIS-calibration.md) is the way to correct them.
 
 ## 5. Camera safety notes
 

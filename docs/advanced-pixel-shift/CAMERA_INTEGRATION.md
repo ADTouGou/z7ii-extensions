@@ -4,8 +4,8 @@ Target: the Nikon Z 7II with firmware C 1.70, the only body and firmware the mod
 for. The merge reads only NEFs with the Z 7II layout (raw 8288 x 5520, 14-bit, checked by
 `nx_find_note` in `extensions/sdk/core/nef_file.c`).
 
-Status: **the module loads on a camera ([SAFETY.md](SAFETY.md), section 7); the merge has never
-run on one.** Every claim marked "verified" below was
+Status: **on a camera the module loads and one merge to the standard DNG has worked
+([SAFETY.md](SAFETY.md), section 7); the advanced formats have never run on one.** Every claim marked "verified" below was
 checked on the host (macOS), with the camera code compiled for the host and the firmware calls
 replaced by stubs, not on the camera.
 
@@ -15,12 +15,12 @@ Two rows were added to the merge **Output format** page, after the four legacy f
 
 | Row | Format id (`pixel_merge.h`) | ps_core algorithm |
 |---|---|---|
-| TIF, NEFX, JPEG, DNG (unchanged) | `MERGE_TIFF` … `MERGE_DNG` | legacy merge, unchanged |
+| TIF, NEFX, JPEG, DNG | `MERGE_TIFF` … `MERGE_DNG` | legacy merge, with the changes below |
 | `DNG advanced: fast` | `MERGE_DNG_FAST` | `PS_ALG_FAST` |
 | `DNG advanced: adaptive` | `MERGE_DNG_ADAPTIVE` | `PS_ALG_ADAPTIVE` |
 
 - Legacy stays the default: the page still opens on row 0 (TIF), and the four legacy rows run
-  exactly the same code as before.
+  the code of upstream, except for the points below.
 - The scale follows the legacy rule: ×2 for 16 and 32 frames, ×1 for 4 and 8.
 - Output: `X:\Synthesis\PSnnnnnn.DNG`, written through `PSnnnnnn.TMP` and renamed, like the
   other formats. It is LinearRaw 16-bit RGB, black 0, white 65535, written by `core/ps_dng.c`.
@@ -34,6 +34,14 @@ Two rows were added to the merge **Output format** page, after the four legacy f
     (`MERGE_ALIGN_ERROR`), second line `1/N`; nothing is written;
   - some but not all aligned: "Saved, not all frames aligned", second line `used/N`
     (instead of `100%`).
+- The standard formats (TIF, NEFX, JPEG, DNG) merge every frame at its planned position. The
+  shift that upstream measured with `merge_select_fit` is not applied any more (PRIOR_ART.md,
+  F23); the desktop `legacy` mode keeps it as the baseline. Before the merge,
+  `pixel_merge/placement.h` compares each frame with the first one at its nominal position and
+  at the eight positions one raw pixel around it, in the first 64 bands.
+  A frame that matches clearly better elsewhere in at least five of the eight columns counts
+  as displaced, and the result screen shows "Saved, some frames misplaced" with `placed/N`.
+  With little texture or much noise it stays silent.
 - Robustness checks, each with its own result label (all formats unless noted):
   - **memory pre-flight** (advanced formats): before any card access, the smallest arena
     must fit pool 0 or pool 1 (see "Memory"), else `MERGE_MEMORY_ERROR`, "Not enough memory". The
@@ -337,7 +345,8 @@ The glue adds:
   after boot, pool 0 = 15,993,336 bytes free (largest block 15,916,440) and pool 1 =
   22,233,024 bytes free (largest block the same). The module itself lives in pool 0 (the
   full build had 6,619,848 bytes of image and BSS on v0.33.0), which left about 9.37 MB there
-  (10,969,356 bytes and about 5.0 MB after the merge with v0.41.0): less
+  (10,969,356 bytes and about 5.0 MB after the merge with v0.41.0,
+  11,216,460 bytes and about 4.8 MB with v0.42.0): less
   than the smallest adaptive ×4 arena (9,519,744 bytes) plus the 2 MiB reserve, so with the
   pool 0 ladder alone the emulated camera shows "Not enough memory" for both advanced
   formats. How close the emulated heap is to a real body's is not known.
@@ -424,9 +433,9 @@ finishes exactly like the desktop tool. They say nothing about image quality.
 
 ## Not verified
 
-- Anything on hardware:
-  - the six-row layout `0x1187c550` on this page;
-  - the labels, including the alignment status, memory, card read and series labels, the
+- Anything on hardware, except that one merge from the six-row page (layout `0x1187c550`) has
+  finished on a camera and shown its label:
+  - the other labels, including the alignment status, memory, card read and series labels, the
     reworded "Leaving this screen cancels" line (longer than the old one in all three
     languages) and the `used/N` second line;
   - task stack headroom inside the firmware calls (the module part is bounded by

@@ -27,7 +27,6 @@ if(Z7PS_SANITIZE)
 endif()
 
 set(CORE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../extensions/plugins/pixel_merge/core)
-set(LEGACY_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../extensions/plugins/pixel_merge)
 
 # Portable core: the exact sources that build into the camera module.
 file(GLOB PS_CORE_SOURCES CONFIGURE_DEPENDS ${CORE_DIR}/*.c)
@@ -46,7 +45,6 @@ file(GLOB Z7PS_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/*.c)
 list(REMOVE_ITEM Z7PS_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/main.c)
 add_library(z7ps STATIC ${Z7PS_SOURCES})
 target_include_directories(z7ps PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src ${CORE_DIR})
-target_include_directories(z7ps PRIVATE ${LEGACY_DIR})
 target_link_libraries(z7ps PUBLIC ps_core m)
 find_package(Threads REQUIRED)
 target_link_libraries(z7ps PUBLIC Threads::Threads)
@@ -204,6 +202,11 @@ if(TARGET z7ii-pixelshift)
   add_test(NAME host_loader_fuzz COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/scripts/host_loader_fuzz/run.sh 20000)
   set_tests_properties(host_loader_fuzz PROPERTIES TIMEOUT 300
                        PASS_REGULAR_EXPRESSION "all checks held")
+  # Whole pixel shift series (extensions/plugins/pixel_shift/capture.c) against a simulated
+  # sensor, shutter and live view, a second.
+  add_test(NAME pixel_shift_series COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/scripts/series_harness/run.sh)
+  set_tests_properties(pixel_shift_series PROPERTIES TIMEOUT 120
+                       PASS_REGULAR_EXPRESSION "series harness: OK")
   # Emulated Z 7II boots with the module (qemu-expeed, stock firmware members from a local
   # copy; exit 77 = skipped when they are not configured, see emu/boot/boot_test.sh): opt in.
   option(Z7PS_EMU_BOOT "add the emulated camera boot test (emu/boot/boot_test.sh)" OFF)
