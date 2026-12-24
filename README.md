@@ -105,6 +105,7 @@ macOS 用户可在本机[构建 Z7II Tools 和五个独立命令行工具](tools
 | [手动对焦距离](docs/focus-distance.md) | 跟随原厂距离条显示米数或 `∞`，支持 MF、AF-S、AF-C 转环和后屏竖拍 |
 | [非 CPU 镜头合焦辅助](docs/non-cpu-focus-assist.md) | 后屏显示对焦框内的清晰度，中央附近提供前后焦方向提示，默认开启 |
 | [电量百分比显示](docs/battery-percent.md) | 照片及视频 LCD 电池框内透明底百分比，全局开关默认关闭 |
+| [控制面板电量显示](docs/control-panel-battery.md) | 使用 `1.70-r5` 宿主时，在肩屏电池图标旁显示电量百分比数字，默认关闭 |
 | [照片拍摄状态图标](docs/photo-capture-status.md) | 在取景中显示像素变化拍摄、预拍摄和陷阱对焦状态 |
 
 ### 视频录制
