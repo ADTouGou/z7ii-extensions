@@ -97,6 +97,8 @@ FEATURES = {
     "z72_custom_disp": ("custom_disp/cycle.c", "custom_disp/menu.c", "custom_disp/settings.c"),
     # The EVF Setup row shares the display editor and live hooks with z72_custom_disp.
     "z72_custom_evf": (),
+    "z72_lcd_playback": ("lcd_hold/display.c", "lcd_hold/menu.c"),
+    "z72_lcd_menus": (),  # Shares the monitor selector and ON/OFF page with z72_lcd_playback.
     "z72_photo_highlights": ("photo_highlights/display.c", "photo_highlights/menu.c", "photo_highlights/settings.c"),
     "z72_focal_length": ("focal_length/display.c", "focal_length/menu.c"),
     "z72_focus_distance": ("focus_distance/display.c",),
