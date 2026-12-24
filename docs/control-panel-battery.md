@@ -6,7 +6,11 @@
 
 <img src="images/z7ii-control-panel-battery.png" alt="肩屏电池图标左侧显示电量 67 / Control panel showing 67 beside the battery icon" width="350">
 
-图片根据 Z 7II 实机日志中的肩屏数据绘制。 / Drawn from the control panel data in a Z 7II log.
+上图根据 Z 7II 实机日志中的肩屏数据绘制。 / Drawn from the control panel data in a Z 7II log.
+
+<img src="images/z7ii-control-panel-battery-menu-zh.png" alt="设定菜单中的「控制面板电量显示」和它的选项页" width="640">
+
+菜单截图来自模拟器，不是实机画面。上排为简体中文（开启），下排为繁体中文（关闭）。
 
 - 显示 1 到 99，满电也显示 99。数字使用原厂曝光补偿的两位数位置，中间的空隙是小数点的位置。肩屏芯片没有百分号图形，所以只显示数字。
 - 设置曝光补偿后，该位置照常显示曝光补偿值（视频模式下只有 ± 图标），归零后重新显示电量。原厂隐藏电池图标时，数字也会隐藏，例如按住释放模式键或 ISO 键时。
@@ -20,6 +24,10 @@
 ## English
 
 Requires a Nikon Z 7II with host firmware `1.70-r5`. Set **Setup Menu → Control panel battery %** to **Enable** to show the battery percentage to the left of the battery icon on the control panel (top display). The setting is **off by default** and separate from the rear-screen [Battery percentage display](battery-percent.md). It is saved in `EXTENSIONS/PANELBAT.CFG` on the module card.
+
+<img src="images/z7ii-control-panel-battery-menu-en.png" alt="Control panel battery % in the Setup Menu and its page" width="640">
+
+Menu screenshots from an emulator, not a camera. Top: on. Bottom: off.
 
 - The number runs from 1 to 99, so a full battery also reads 99. It uses the two digits of Nikon's exposure compensation display, and the gap between them is where the decimal point goes. The panel's chip has no percent sign, so only the number appears.
 - When exposure compensation is set, Nikon's value takes this spot. In video mode, only Nikon's ± icon appears. The battery number returns when compensation is back at 0. The number also disappears whenever Nikon hides the battery icon, for example while you hold the ISO or release mode button.
