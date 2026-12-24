@@ -29,11 +29,15 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 - 修复照片 f2 按键分配页无法上下滑动翻页的问题。已在 Z 7 II 上验证「副选择器中央」和「方向按钮（左）」。 [照片 f2 按钮自定义](docs/f2-custom-controls.md#v0430)
 - Fixed vertical swipe scrolling in photo f2 assignment lists. Verified on a Z 7 II for **Sub-selector center** and **Left button**. [Photo f2 Custom controls](docs/f2-custom-controls.md#v0430)
 
-- 设定菜单新增「控制面板电量显示」，默认关闭，仅在 `1.70-r5` 宿主上显示。已在 Z 7 II 实机确认满电时后屏显示 100%、肩屏显示 99。感谢 tylermcm 的贡献。 [功能说明与实机照片](docs/control-panel-battery.md) · [PR #43](https://github.com/JKWTCN/z7ii-extensions/pull/43)
-- **Setup Menu → Control panel battery %** is available on host `1.70-r5` and defaults to off. A Z 7 II hardware check confirmed 100% on the rear screen and 99 on the top panel at full charge. Thanks to tylermcm for the contribution. [Feature guide](docs/control-panel-battery.md#english)
+- 设定菜单新增「控制面板电量显示」，默认关闭，仅在 `1.70-r5` 宿主上显示。已在 Z 7 II 实机确认满电时后屏显示 100%、肩屏显示 99。 [功能说明与实机照片](docs/control-panel-battery.md)
+- **Setup Menu → Control panel battery %** is available on host `1.70-r5` and defaults to off. A Z 7 II hardware check confirmed 100% on the rear screen and 99 on the top panel at full charge. [Feature guide](docs/control-panel-battery.md#english)
+- 赞美 [tylermcm](https://github.com/tylermcm) 贡献控制面板电量显示。 [PR #43](https://github.com/JKWTCN/z7ii-extensions/pull/43)
+- Thanks to [tylermcm](https://github.com/tylermcm) for contributing the control panel battery percentage display. [PR #43](https://github.com/JKWTCN/z7ii-extensions/pull/43)
 
-- 照片模式下，LCD 和 EVF 可独立设置 DISP 页面及组件，各自记住所选页面。EVF 自定义默认关闭。已在 Z 7 II 实机验证 EVF 从「曝光」切回「标准」，以及眼感切换后两边各自恢复页面。感谢 NightflyX66 的贡献。 [功能说明与实机截图](docs/custom-disp.md) · [PR #39](https://github.com/JKWTCN/z7ii-extensions/pull/39)
-- In photo mode, the monitor and EVF have separate DISP pages and component settings, and each remembers its selected page. EVF customization is off by default. A Z 7 II test verified cycling from Exposure back to Standard and restoring each display’s page after switching with the eye sensor. Thanks to NightflyX66 for the contribution. [Feature guide and camera screenshots](docs/custom-disp.md)
+- 照片模式下，LCD 和 EVF 可独立设置 DISP 页面及组件，各自记住所选页面。EVF 自定义默认关闭。已在 Z 7 II 实机验证 EVF 从「曝光」切回「标准」，以及眼感切换后两边各自恢复页面。 [功能说明与实机截图](docs/custom-disp.md)
+- In photo mode, the monitor and EVF have separate DISP pages and component settings, and each remembers its selected page. EVF customization is off by default. A Z 7 II test verified cycling from Exposure back to Standard and restoring each display’s page after switching with the eye sensor. [Feature guide and camera screenshots](docs/custom-disp.md)
+- 赞美 [NightflyX66](https://github.com/NightflyX66) 贡献照片模式下独立的 EVF DISP 页面设置。 [PR #39](https://github.com/JKWTCN/z7ii-extensions/pull/39)
+- Thanks to [NightflyX66](https://github.com/NightflyX66) for contributing independent EVF DISP settings in photo mode. [PR #39](https://github.com/JKWTCN/z7ii-extensions/pull/39)
 
 - 非 CPU 镜头合焦辅助新增 EVF 支持，可选择尼康或反向旋向，并通过照片 f2 长按切换。N/R 旋向提示可短暂显示或常显。已通过 Z 7 II 实机验证。 [功能说明与实机截图](docs/non-cpu-focus-assist.md#v0430) · [Issue #33](https://github.com/JKWTCN/z7ii-extensions/issues/33)
 - Non-CPU lens focus assist now works in the EVF. Choose Nikon or reversed ring direction, or switch with an assigned photo f2 long press. The N/R indicator can appear briefly or stay visible. Verified on a Z 7 II. [Feature guide and camera screenshots](docs/non-cpu-focus-assist.md#v0430)
@@ -46,11 +50,15 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 
 - 导出日志可保留不完整异常记录的可读前缀，并记录同编号附件的字节数。 [导出日志](docs/firmware-version.md#导出日志--export-log)
 - **Export log** can save the readable prefix of a partial crash report and report the attachment size. [Export log](docs/firmware-version.md#导出日志--export-log)
-- 「照片拍摄菜单 → 增强动物识别」新增关、猫、狗三种模式，默认关闭。Gen2 R14b 使用猫狗专精模型补检，保留贴边和较小的头框。升级后请重新选择模式，并成对更新主、副模块。Z 7 II 实机日志确认两种模式均提交候选，狗模式触发模型眼锁。感谢 ADTouGou 的贡献。 [增强动物识别](docs/enhanced-animal-detection.md) · [PR #44](https://github.com/JKWTCN/z7ii-extensions/pull/44)
-- **Photo Shooting Menu → Enhanced animal detection** offers Off, Cat, and Dog and defaults to Off. Gen2 R14b uses species-specific models and keeps more small or edge-adjacent head boxes. After upgrading, select the mode again and update both modules together. Z 7 II logs confirmed candidate submissions in both modes and a model eye lock in Dog mode. Thanks to ADTouGou for the contribution. [Enhanced animal detection](docs/enhanced-animal-detection.md#english)
+- 「照片拍摄菜单 → 增强动物识别」新增关、猫、狗三种模式，默认关闭。Gen2 R14b 使用猫狗专精模型补检，保留贴边和较小的头框。升级后请重新选择模式，并成对更新主、副模块。Z 7 II 实机日志确认两种模式均提交候选，狗模式触发模型眼锁。 [增强动物识别](docs/enhanced-animal-detection.md)
+- **Photo Shooting Menu → Enhanced animal detection** offers Off, Cat, and Dog and defaults to Off. Gen2 R14b uses species-specific models and keeps more small or edge-adjacent head boxes. After upgrading, select the mode again and update both modules together. Z 7 II logs confirmed candidate submissions in both modes and a model eye lock in Dog mode. [Enhanced animal detection](docs/enhanced-animal-detection.md#english)
+- 赞美 [ADTouGou](https://github.com/ADTouGou) 贡献 Gen2 R14b 猫狗专精识别模型。 [PR #44](https://github.com/JKWTCN/z7ii-extensions/pull/44)
+- Thanks to [ADTouGou](https://github.com/ADTouGou) for contributing the Gen2 R14b species-specific cat and dog detection models. [PR #44](https://github.com/JKWTCN/z7ii-extensions/pull/44)
 
-- 鸟类 AF 换用 nie-yuki 贡献的两阶段纯整数模型，在同一帧检测鸟类并定位可见鸟眼。使用副 EXPEED 6 时请成对更新 `Z72APP.BIN` 和 `Z72SLV.BIN`。Z 7 II 实机日志记录了 717 次副核往返，平均 34.51 ms，零超时。 [鸟类 AF](docs/bird-af.md#v0430) · [PR #45](https://github.com/JKWTCN/z7ii-extensions/pull/45)
-- Bird AF uses nie-yuki’s two-stage integer model to detect birds and refine a visible eye in the same frame. Update `Z72APP.BIN` and `Z72SLV.BIN` together for the second EXPEED 6 path. A Z 7 II log recorded 717 companion round trips averaging 34.51 ms with zero timeouts. [Bird AF](docs/bird-af.md#v0430)
+- 鸟类 AF 换用两阶段纯整数模型，在同一帧检测鸟类并定位可见鸟眼。使用副 EXPEED 6 时请成对更新 `Z72APP.BIN` 和 `Z72SLV.BIN`。Z 7 II 实机日志记录了 717 次副核往返，平均 34.51 ms，零超时。 [鸟类 AF](docs/bird-af.md#v0430)
+- Bird AF uses a two-stage integer model to detect birds and refine a visible eye in the same frame. Update `Z72APP.BIN` and `Z72SLV.BIN` together for the second EXPEED 6 path. A Z 7 II log recorded 717 companion round trips averaging 34.51 ms with zero timeouts. [Bird AF](docs/bird-af.md#v0430)
+- 赞美 [nie-yuki](https://github.com/nie-yuki) 贡献两阶段纯整数鸟类检测与鸟眼定位模型。 [PR #45](https://github.com/JKWTCN/z7ii-extensions/pull/45)
+- Thanks to [nie-yuki](https://github.com/nie-yuki) for contributing the two-stage integer model for bird detection and eye refinement. [PR #45](https://github.com/JKWTCN/z7ii-extensions/pull/45)
 
 ## v0.42.0
 
