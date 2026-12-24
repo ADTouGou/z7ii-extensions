@@ -21,7 +21,7 @@ static z72_open_setup_choice open_choice;
 static const struct z72_feature_setup pet_menu;
 
 static int valid(u32 value) { return value <= PET_AF_DOG; }
-static struct extension_settings_file config = Z72_EXTENSION_SETTINGS("PETAF", 0x31464144u, valid);
+static struct extension_settings_file config = Z72_EXTENSION_SETTINGS("PETMODE", 0x314d5450u, valid);
 
 u32 pet_af_mode(void)
 {

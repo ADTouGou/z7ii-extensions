@@ -26,7 +26,6 @@
  * number than it should. */
 #include "panel.h"
 #include "diagnostics.h"
-#include "host_version.h"
 #include "inline_call.h"
 #include "native_task.h"
 #include "photo_capture_state.h"
@@ -38,7 +37,6 @@ typedef unsigned char u8;
 #define CALL(a,r,...) ((r (*)(__VA_ARGS__))(a))
 #define LOAD(v) __atomic_load_n(&(v),__ATOMIC_ACQUIRE)
 #define STORE(v,n) __atomic_store_n(&(v),(n),__ATOMIC_RELEASE)
-#define COUNT(v) __atomic_fetch_add(&(v),1u,__ATOMIC_RELAXED)
 
 enum {
     SNAPSHOT=0xb25db134u, SNAPSHOT_BYTES=0x70u, SNAPSHOT_ROUTE=1u, SNAPSHOT_TAG=4u,
@@ -60,12 +58,6 @@ enum {
 #define UNKNOWN 0xffffffffu
 enum state { PENDING, ACTIVE, RESTORED, UNSUPPORTED_HOST, TASK_UNAVAILABLE, HOOK_BUSY, HOOK_MISMATCH };
 
-/* Counters: relaxed, read only by the export. */
-static struct {
-    u32 top_frames,numbers,no_reading,slot_taken,battery_hidden,native_mode,native_power,movie_frames;
-    u32 requested,skip_capture,skip_power,acknowledged,marked,already_dirty,model_missing,late_capture,queue_busy;
-    u32 reads,reads_unknown,changes,frames_dropped,resend_gave_up,install_attempts,install_failed,restores;
-} stat;
 static u32 status,hooks_active,resend_available,resend_pending,install_failures;
 /* The number to show, 1..99, or 0 for none. */
 static u32 percent;
@@ -76,10 +68,7 @@ static u32 shown;
 /* Nikon's last frame had no room for the number: slot in use, no battery icon,
  * or a fill pattern. Only another frame from Nikon changes that. */
 static u32 no_room;
-/* Written by the worker or hook A and read by the export: a torn read only
- * affects those log lines. */
 static u32 battery_info[BATTERY_WORDS];
-static _Alignas(4) u8 last_frame[SNAPSHOT_BYTES];
 
 static u32 now_us(void)
 {
@@ -115,11 +104,7 @@ static __attribute__((noinline)) void read_battery(void)
     const u32 raw=supplying_percent();
     /* 0 counts as no reading. Nikon's call does not limit the value to 100. */
     const u32 value=raw>100 ? 0 : raw>MAX_SHOWN ? MAX_SHOWN : raw;
-    COUNT(stat.reads);
-    if (!value) COUNT(stat.reads_unknown);
-    if (value==LOAD(percent)) return;
-    COUNT(stat.changes);
-    STORE(percent,value);
+    if (value!=LOAD(percent)) STORE(percent,value);
 }
 
 /* What the panel should show now, 0 for Nikon's own empty slot. */
@@ -138,10 +123,8 @@ static int is_snapshot(const struct ex_out *out)
 /* Does Nikon's frame leave room for the number? */
 static int has_room(const volatile u8 *s)
 {
-    if (s[0]!=SNAPSHOT_TAG || s[S_MODE]) { COUNT(stat.native_mode); return 0; }
-    if (s[S_EV_ICON] || s[S_EV_SIGN] || s[S_EV_ON]) { COUNT(stat.slot_taken); return 0; }
-    if (!s[S_BATTERY] || s[S_BATTERY_KIND]==KIND_PLUG) { COUNT(stat.battery_hidden); return 0; }
-    return 1;
+    return s[0]==SNAPSHOT_TAG && !s[S_MODE] && !s[S_EV_ICON] && !s[S_EV_SIGN] &&
+           !s[S_EV_ON] && s[S_BATTERY] && s[S_BATTERY_KIND]!=KIND_PLUG;
 }
 
 /* Returns the number in the frame, 0 for none. */
@@ -151,10 +134,7 @@ static __attribute__((noinline)) u32 edit_snapshot(void)
     u32 value=wanted();
     const int room=has_room(s);
     STORE(no_room,(u32)!room);
-    if (WORD(SHOOTING_MODE)) COUNT(stat.movie_frames);
-    if (!room) value=0;
-    else if (z72_photo_powering_off()) { COUNT(stat.native_power); value=0; }
-    else if (!value) COUNT(stat.no_reading);
+    if (!room || z72_photo_powering_off()) value=0;
     if (value) {
         u32 tens=0,ones=value; /* 1..99 */
         while (ones>=10) { ones-=10; ++tens; }
@@ -162,22 +142,18 @@ static __attribute__((noinline)) u32 edit_snapshot(void)
         s[S_EV_TENS]=tens ? (u8)tens : BLANK_DIGIT;
         s[S_EV_ONES]=(u8)ones;
         s[S_EV_POINT]=0;
-        COUNT(stat.numbers);
     }
-    for (u32 i=0;i<SNAPSHOT_BYTES;++i) last_frame[i]=s[i];
     return value;
 }
 
 static u32 queue_hook(u32 channel,struct ex_out *out,u32 c,u32 d)
 {
     if (!is_snapshot(out)) return CALL(EX_QUEUE,u32,u32,struct ex_out *,u32,u32)(channel,out,c,d);
-    COUNT(stat.top_frames);
     STORE(shown,UNKNOWN);
     const u32 value=edit_snapshot();
     const u32 result=CALL(EX_QUEUE,u32,u32,struct ex_out *,u32,u32)(channel,out,c,d);
     /* The queue returns 1 even when it drops the frame. Ask again then. */
-    if (WORD(EX_QUEUE_DROPS)) COUNT(stat.frames_dropped);
-    else STORE(shown,value);
+    if (!WORD(EX_QUEUE_DROPS)) STORE(shown,value);
     return result;
 }
 
@@ -214,21 +190,17 @@ static int resend_safe(void)
 static u32 send_pass_hook(u32 a,u32 b,u32 c,u32 d)
 {
     if (__atomic_exchange_n(&resend_pending,0u,__ATOMIC_ACQ_REL)) {
-        COUNT(stat.acknowledged);
         volatile u32 *dirty=top_model_dirty();
-        if (!dirty) COUNT(stat.model_missing);
-        else if (*dirty) COUNT(stat.already_dirty);
-        else if (z72_photo_powering_off() || !resend_safe()) COUNT(stat.late_capture);
         /* 1 while the route's busy list holds a descriptor: the queue keeps a
          * pointer to the snapshot, so do not repack it yet. */
-        else if (CALL(EX_QUEUE_BUSY,u32,u32)(SNAPSHOT_ROUTE)) COUNT(stat.queue_busy);
-        else { *dirty=1u; COUNT(stat.marked); }
+        if (dirty && !*dirty && !z72_photo_powering_off() && resend_safe() &&
+            !CALL(EX_QUEUE_BUSY,u32,u32)(SNAPSHOT_ROUTE)) *dirty=1u;
     }
     return CALL(SEND_PASS,u32,u32,u32,u32,u32)(a,b,c,d);
 }
 
 struct hook { struct z72_inline_site site; u32 destination; };
-static const struct hook queue_site={{0x10205532u,0xf8b1f000u,0x20004605u,0x100ffd68u},(u32)queue_hook};
+static const struct hook queue_site={{0x10205532u,0xf8b1f000u,0x20004605u,0x100ffce8u},(u32)queue_hook};
 static const struct hook send_site={{0x106d0c3au,0xfc12f74cu,0xb1286c68u,0x100ffd70u},(u32)send_pass_hook};
 
 static int installed(const struct hook *hook)
@@ -241,13 +213,11 @@ static int installed(const struct hook *hook)
     if (result==Z72_INLINE_READY) return 1;
     STORE(status,result==Z72_INLINE_MISMATCH ? HOOK_MISMATCH : HOOK_BUSY);
     ++install_failures;
-    COUNT(stat.install_failed);
     return 0;
 }
 
 static void install(void)
 {
-    COUNT(stat.install_attempts);
     /* The resend hook goes in first: a number is never shown without a way to
      * take it off again. */
     if (!LOAD(resend_available)) {
@@ -283,17 +253,14 @@ static void restore(void)
         STORE(resend_available,0u);
     }
     STORE(status,RESTORED);
-    COUNT(stat.restores);
 }
 
 /* --- The module task ------------------------------------------------------ */
 
 static __attribute__((noinline)) int request_resend(void)
 {
-    if (z72_photo_powering_off()) { COUNT(stat.skip_power); return 0; }
-    if (!resend_safe()) { COUNT(stat.skip_capture); return 0; }
+    if (z72_photo_powering_off() || !resend_safe()) return 0;
     STORE(resend_pending,1u);
-    COUNT(stat.requested);
     CALL(EVENT_SET,void,u32,u32)(EX_EVENTS,EX_UPDATE_EVENT);
     return 1;
 }
@@ -322,7 +289,7 @@ static __attribute__((noinline)) void service(void)
     const int differs=LOAD(hooks_active) && want!=have && !(want && !have && LOAD(no_room));
     if (differs && tries<RESEND_TRIES && now-last_resend>=RESEND_PERIOD_US) {
         last_resend=now;
-        if (request_resend() && ++tries==RESEND_TRIES) COUNT(stat.resend_gave_up);
+        if (request_resend()) ++tries;
     }
     /* Leave the hooks in until the number is off the panel or 40 requests went
      * unanswered; then Nikon's next frame takes it off. They only pass frames
@@ -344,7 +311,7 @@ static void worker(void *argument)
 
 static void start(void)
 {
-    if (z72_host_detect()!=Z72_HOST_R5) {
+    if (!panel_supported()) {
         STORE(status,UNSUPPORTED_HOST);
         return;
     }
@@ -355,41 +322,15 @@ static void start(void)
 
 /* --- Export log ----------------------------------------------------------- */
 
-static void log_bytes(struct z72_diagnostic_log *log,const char *key,const u8 *bytes,u32 count)
-{
-    char text[2*SNAPSHOT_BYTES+1];
-    for (u32 i=0;i<count;++i) {
-        text[2*i]="0123456789abcdef"[bytes[i]>>4];
-        text[2*i+1]="0123456789abcdef"[bytes[i]&15u];
-    }
-    text[2*count]=0;
-    z72_diagnostics_text(log,key,text);
-}
-
 static void collect(struct z72_diagnostic_log *log)
 {
     static const char *const states[]={"pending","active","restored",
         "unsupported host","task unavailable","hook busy","hook mismatch"};
-    static const char *const names[]={
-        "top_frames","numbers_sent","room_but_no_reading","slot_taken","battery_icon_hidden","native_panel_mode",
-        "native_power_off","movie_frames",
-        "resend_requested","resend_skip_state","resend_skip_power","resend_acknowledged","resend_marked_dirty",
-        "resend_already_dirty","resend_model_missing","resend_late_capture","resend_queue_busy",
-        "battery_reads","battery_reads_unknown","percent_changes","frames_dropped","resend_gave_up",
-        "install_attempts","install_failed","restores"};
-    _Static_assert(sizeof(names)/sizeof(*names)==sizeof(stat)/sizeof(u32), "one name per counter");
-    const u32 *counters=(const u32 *)&stat;
     z72_diagnostics_text(log,"mode",panel_enabled() ? "on" : "off");
     z72_diagnostics_text(log,"state",states[LOAD(status)]);
-    for (u32 i=0;i<sizeof(names)/sizeof(*names);++i)
-        z72_diagnostics_u32(log,names[i],__atomic_load_n(&counters[i],__ATOMIC_RELAXED));
     z72_diagnostics_u32(log,"percent",LOAD(percent));
     z72_diagnostics_u32(log,"shown",LOAD(shown));
     z72_diagnostics_u32(log,"no_room_now",LOAD(no_room));
-    /* Nikon's battery record behind the percentage, and the last frame as it
-     * went out. */
-    log_bytes(log,"battery_info",(const u8 *)battery_info,sizeof(battery_info));
-    log_bytes(log,"last_frame",last_frame,sizeof(last_frame));
 }
 
 static const struct z72_diagnostics_source diagnostics={"control_panel_battery",collect};

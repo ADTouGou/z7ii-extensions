@@ -1,10 +1,10 @@
 /* SPDX-License-Identifier: MIT */
-/* Unified Gen2-r12 Cat/Dog specialist Pet AF cascade inside the single pet_af slave plugin:
+/* Gen2 Cat/Dog specialist Pet AF cascade inside the single pet_af slave plugin:
  *   Mode 1 (Cat): body_v3_kd -> head_cat_kd (FLW AP50 0.6189) -> gated eye_w36b8_cat (4.02 px / 70.10%)
  *   Mode 2 (Dog): body_v3_kd -> head_dog_kd (FLW AP50 0.4988) -> gated eye_w36b8_dog (5.71 px / 56.90%)
  *
- * Species mode is passed via unused mailbox->request.source_tick (0 ms extra overhead, zero ABI change).
- * Keeps r11's 28% 3:2 ROI crop, -760 / -900 / -720 / 200 gates, and reply->work Q9 telemetry.
+ * The PET request carries the species in source_tick. The reply carries the
+ * Q9 stage results for the shared diagnostic export.
  */
 #include "subject_af_types.h"
 #include "subject_af_peer.h"
@@ -27,25 +27,6 @@ enum {
     PET_EYE_BLOCKS           =    8,
     PET_EYE_SIZE             =   32,
 };
-
-struct z72_pet_af_telemetry {
-    uint32_t calls;
-    uint32_t body_pass;
-    uint32_t head_pass;
-    uint32_t eye_lock;
-    int32_t  last_body_q9;
-    int32_t  last_head_q9;
-    int32_t  last_eye_l_q9;
-    int32_t  last_eye_r_q9;
-    uint16_t last_cx, last_cy, last_w, last_h;
-    uint8_t  last_geom_ok;
-    uint8_t  last_state;
-    uint8_t  last_species;
-    uint8_t  reserved;
-};
-
-__attribute__((used, visibility("hidden")))
-struct z72_pet_af_telemetry z72_pet_af_log;
 
 /* Static workspaces (reused safely per frame inside the single slave worker) */
 static _Alignas(4) unsigned char pet_roi_frame[BIRD_FRAME_W * BIRD_FRAME_H];
@@ -149,14 +130,12 @@ static void pet_eye_forward(const unsigned char *pixels, const struct bird_fixed
 int z72_pet_af_infer(const unsigned char *image, const struct z72_subject_af_roi *roi,
                      struct z72_subject_af_hit *hit)
 {
-    __atomic_add_fetch(&z72_pet_af_log.calls, 1u, __ATOMIC_RELAXED);
 
     uint32_t species = 1u; /* Default to Cat specialist if unset */
 #ifdef Z72_BIRD_S4
     const struct z72_subject_af_peer_request *req = z72_subject_af_request();
     if (req && req->source_tick == 2u) species = 2u;
 #endif
-    z72_pet_af_log.last_species = (uint8_t)species;
     const struct bird_fixed_layer *head_layers = (species == 2u) ? pet_head_dog_layers : pet_head_cat_layers;
     const struct bird_fixed_layer *eye_layers  = (species == 2u) ? pet_eye_dog_layers  : pet_eye_cat_layers;
 
@@ -176,13 +155,11 @@ int z72_pet_af_infer(const unsigned char *image, const struct z72_subject_af_roi
         bw = bird_cascade_extent(v[3]);
         bh = bird_cascade_extent(v[4]);
     }
-    z72_pet_af_log.last_body_q9 = body_best;
 
     int body_pass = 0;
     unsigned rx0 = 0, ry0 = 0, rx1 = BIRD_FRAME_W, ry1 = BIRD_FRAME_H;
     if (body_best >= PET_BODY_DISPLAY_GATE_Q9 && bw >= 16u && bh >= 16u) {
         body_pass = 1;
-        __atomic_add_fetch(&z72_pet_af_log.body_pass, 1u, __ATOMIC_RELAXED);
         /* r10/r11/r12: 28% body ROI margin + 3:2 aspect-preserving crop. */
         int exp_w = (int)(bw * 156u / 100u);
         int exp_h = (int)(bh * 156u / 100u);
@@ -228,16 +205,13 @@ int z72_pet_af_infer(const unsigned char *image, const struct z72_subject_af_roi
         hw = (bird_cascade_extent(v[3]) * rw) / BIRD_FRAME_W;
         hh = (bird_cascade_extent(v[4]) * rh) / BIRD_FRAME_H;
     }
-    z72_pet_af_log.last_head_q9 = head_best;
     int head_gate = (species == 2u) ? PET_HEAD_DISPLAY_DOG_Q9 : PET_HEAD_DISPLAY_CAT_Q9;
     if (head_best < head_gate || hw < 4u || hh < 4u || hw >= BIRD_FRAME_W || hh >= BIRD_FRAME_H) {
-        z72_pet_af_log.last_state = 0;
         pet_report_work(body_best, head_best, -32768, -32768, body_pass, 0, 0, 0, 0, 0u, hx, hy);
         return 0;
     }
-    __atomic_add_fetch(&z72_pet_af_log.head_pass, 1u, __ATOMIC_RELAXED);
 
-    /* Stage 3: species-specialized eye_w36b8 (14,402 params) on 32x32 head crop, gated >= -720 */
+    /* Stage 3: species-specialized eye_w36b8 (14,402 params) on a 32x32 head crop */
     unsigned out_x = hx, out_y = hy, out_w = hw, out_h = hh;
     int eye_ran = 0, eye_lock = 0, geom_ok = 0;
     int32_t eye_l_q9 = -32768, eye_r_q9 = -32768;
@@ -267,27 +241,14 @@ int z72_pet_af_infer(const unsigned char *image, const struct z72_subject_af_roi
         geom_ok = pet_eye_geometry_ok(lx_px, ly_px, rx_px, ry_px, side);
         int32_t mean_eye_q9 = (eye_l_q9 + eye_r_q9) >> 1;
 
-        z72_pet_af_log.last_eye_l_q9 = eye_l_q9;
-        z72_pet_af_log.last_eye_r_q9 = eye_r_q9;
-        z72_pet_af_log.last_geom_ok = (uint8_t)geom_ok;
 
         if (geom_ok && mean_eye_q9 >= PET_EYE_LOCK_TEST_Q9) {
             eye_lock = 1;
-            __atomic_add_fetch(&z72_pet_af_log.eye_lock, 1u, __ATOMIC_RELAXED);
             out_x = (unsigned)bird_fixed_clamp((lx_px + rx_px) >> 1, 0, BIRD_FRAME_W - 1);
             out_y = (unsigned)bird_fixed_clamp((ly_px + ry_px) >> 1, 0, BIRD_FRAME_H - 1);
             state = 2;
         }
-    } else {
-        z72_pet_af_log.last_eye_l_q9 = -32768;
-        z72_pet_af_log.last_eye_r_q9 = -32768;
-        z72_pet_af_log.last_geom_ok = 0;
     }
-    z72_pet_af_log.last_cx = (uint16_t)out_x;
-    z72_pet_af_log.last_cy = (uint16_t)out_y;
-    z72_pet_af_log.last_w = (uint16_t)out_w;
-    z72_pet_af_log.last_h = (uint16_t)out_h;
-    z72_pet_af_log.last_state = state;
     pet_report_work(body_best, head_best, eye_l_q9, eye_r_q9,
                     body_pass, 1, eye_ran, eye_lock, geom_ok, state, out_x, out_y);
 

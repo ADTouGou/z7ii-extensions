@@ -73,7 +73,7 @@ void z72_photo_menu_refresh_status(const struct z72_feature_setup *setup)
 {
     u32 row=STOCK_ROWS;
     for (u32 i=0;i<Z72_FEATURE_COUNT;++i) {
-        const struct z72_feature_setup *s=z72_feature_registry[i]->setup;
+        const struct z72_feature_setup *s=z72_feature_visible_menu(i);
         if (!s || s->group!=Z72_PHOTO_GROUP) continue;
         if (s==setup) {
             u32 *item=photo.rows[row];

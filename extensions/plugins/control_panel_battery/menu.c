@@ -1,12 +1,14 @@
 /* SPDX-License-Identifier: MIT */
 #include "panel.h"
 #include "extension_settings.h"
+#include "host_version.h"
 #include "setup_switch.h"
 
 typedef z72_u32 u32;
 enum { FIRST_ROW=0x37c8u };
 
 static u32 enabled;
+static int supported;
 static struct setup_switch_menu choice;
 static z72_open_setup_choice open_choice;
 static u32 *parent_status,parent_row;
@@ -15,9 +17,12 @@ static int valid(u32 value) { return value<=1; }
 static struct extension_settings_file config=Z72_EXTENSION_SETTINGS("PANELBAT",0x31544250u,valid);
 
 int panel_enabled(void) { return __atomic_load_n(&enabled,__ATOMIC_ACQUIRE)!=0; }
+int panel_supported(void) { return supported; }
 
 void panel_load_settings(void)
 {
+    supported=z72_host_detect()==Z72_HOST_R5;
+    if (!supported) return;
     __atomic_store_n(&enabled,extension_settings_select(&config)==1,__ATOMIC_RELEASE);
 }
 
@@ -62,5 +67,5 @@ const struct z72_feature_setup panel_menu={
     /* Nikon's name for this display, as in the stock Control panel brightness
      * row, and only characters the stock menu fonts have. */
     .group=Z72_SETUP_GROUP,.labels={u"Control panel battery %",u"控制面板电量显示",u"控制面板電量顯示"},
-    .open=open,.value=status,.prepare=prepare
+    .open=open,.value=status,.prepare=prepare,.visible=panel_supported
 };

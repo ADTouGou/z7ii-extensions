@@ -1,6 +1,8 @@
 # 猫狗（宠物）识别模型
 
-模型用于从尼康 Z 7II 的 `384×256` 灰度取景帧中检测猫或狗，输出头部/眼部对焦点与框信息。当前定版为 **Gen2 `r14b-clamp`（`v0.42.0-pet-gen2-r14b-clamp`）**，将 **猫/狗双专精头部与眼部网络** 整合进单一 `pet_af` 从核插件（`extensions/plugins/pet_af/head.c`），在菜单中提供 **`OFF` / `Cat` / `Dog`** 三选一开关（`PETAF.CFG` 保存 `0/1/2`），**零额外切换开销、零浮点、零 `libm`**，并包含完整的 **副处理器 → 主控 → `Z72DGxxx.LOG` Q9 遥测通道**。`r14b-clamp` 优化贴边/小尺寸猫狗头框的几何处理。
+模型用于从尼康 Z 7II 的 `384×256` 灰度取景帧中检测猫或狗，输出头部/眼部对焦点与框信息。当前定版为 **v0.43.0 的 Gen2 `r14b-clamp`**，将 **猫/狗双专精头部与眼部网络** 整合进单一 `pet_af` 从核插件（`extensions/plugins/pet_af/head.c`），在菜单中提供 **`OFF` / `Cat` / `Dog`** 三选一开关（`PETMODE.CFG` 保存 `0/1/2`），**零额外切换开销、零浮点、零 `libm`**，并包含完整的 **副处理器 → 主控 → `Z72DGxxx.LOG` Q9 遥测通道**。`r14b-clamp` 优化贴边/小尺寸猫狗头框的几何处理。
+
+旧版开关保留在 `PETAF.CFG`。升级后请重新选猫或狗。最新设置位置和实机验收范围见[增强动物识别](../../docs/enhanced-animal-detection.md)。
 
 ## 机内定版架构（Gen2 `r14b-clamp`）
 
@@ -63,7 +65,7 @@
 ## 已归档权重与机内文件
 
 - **机内源码与权重头文件**（`extensions/plugins/pet_af/`）：
-  - `pet.h` / `menu.c` / `pet.c`：英文三选一菜单 `Enhanced animal detection` → `OFF / Cat / Dog`（`STATUS_SLOT = 268u` 显示文本状态）、`PETAF.CFG` (`0/1/2`)、`source_tick` 透传，以及 `r14b-clamp` 的头框夹紧/局部追踪拷贝
+  - `pet.h` / `menu.c` / `pet.c`：英文三选一菜单 `Enhanced animal detection` → `OFF / Cat / Dog`（`STATUS_SLOT = 268u` 显示文本状态）、`PETMODE.CFG` (`0/1/2`)、`source_tick` 透传，以及 `r14b-clamp` 的头框夹紧/局部追踪拷贝
   - `head.c` / `pet_af_cascade_v2.h`：`r14` 双专精级联、对称眼距校验与 `pet_report_work()` 遥测（`r14b-clamp` 未修改）
   - `body_v3_kd_weights.h`、`head_cat_kd_weights.h`、`head_dog_kd_weights.h`、`eye_w36b8_cat_weights.h`、`eye_w36b8_dog_weights.h`（及对照保留的 `head_v3_kd_weights.h`、`head_v4_cam_kd_weights.h`、`eye_w36b8_weights.h`）
 - **归档权重**（`tools/pet_af/weights/`，含 `SHA256SUMS`）：
