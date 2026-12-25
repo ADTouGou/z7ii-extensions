@@ -3,6 +3,7 @@
 #include "lcd_presets.h"
 #include "display_state.h"
 #include "photo_status.h"
+#include "inline_call.h"
 #define DISP_WORD(a) (*(volatile z72_u32 *)(a))
 #define DISP_BYTE(a) (*(volatile unsigned char *)(a))
 #define DISP_CALL(a,r,...) ((r (*)(__VA_ARGS__))(a))
@@ -399,45 +400,46 @@ static z72_u32 disp_information_update(void)
     return result;
 }
 
-static void disp_horizon_white_balance(void)
+/* C 1.70 hides the two normal WB layers unconditionally on horizon page 3.
+ * Reconcile visibility before the native exclusion and dirty checks. Repainting
+ * after submission would show one frame without WB on each refresh. */
+static const struct z72_inline_site wb_visibility_site={
+    .site=0x1055ac2au,.original=0xfa06f7fau,.continuation=0x41f0e8bdu,.island=0x100ffea8u
+};
+static enum z72_inline_result wb_visibility_hook;
+
+static void disp_horizon_white_balance(z72_u32 widget)
 {
-    const z72_u32 widget=38,output=active_output;
-    if (!output || disp_context()!=output || disp_information_visible()) return;
+    const z72_u32 output=active_output;
+    if (widget!=38 || !output || disp_context()!=output || disp_information_visible()) return;
     enum disp_target target=target_for(output);
     z72_u32 preset=selections[target].preset;
     if (DISP_BYTE(0xb202be70u+0x19e)!=3 || DISP_BYTE(0xb202be70u+0x40) ||
         preset>=DISP_LIVE_PAGES ||
-        !(disp_components(target,preset)&DISP_DETAILED)) return;
+        !(disp_settings(target)&DISP_MASTER) || !(disp_components(target,preset)&DISP_DETAILED)) return;
 
     z72_u32 descriptor=DISP_WORD(0x1094aa24u+4*widget);
     z72_u32 control=DISP_WORD(descriptor+0x2c);
-    /* The native WB producer clears the two ordinary icon slots on page 3.
-     * Restore their visibility and let the native updater select the glyphs. */
+    if (control!=0xb181fc0cu) return;
     if (DISP_BYTE(control+1) && DISP_BYTE(control+0x31)) return;
     /* The stock preset-specific path already has its own visibility rules. */
     z72_u32 wb=DISP_BYTE(0xb202be70u+0x18c);
     if (wb>=0x11 && wb<=0x16 && DISP_WORD(0xb202be70u+0x25c)) return;
-    if (z72_display_work_pending() || !DISP_CALL(0x1052336bu,z72_u32,void)() ||
-        DISP_CALL(0x1055503bu,z72_u32,z72_u32)(widget)) return;
-    DISP_BYTE(control)=1;
     DISP_BYTE(control+1)=1;
-    DISP_BYTE(control+0x30)=1;
     DISP_BYTE(control+0x31)=1;
-    DISP_CALL(0x10555007u,void,z72_u32)(widget);
-    DISP_CALL(0x10522ec9u,void,z72_u32)(widget);
-    if (DISP_BYTE(control+1) && DISP_BYTE(control+0x31)) {
-        DISP_CALL(0x10527591u,void,void)();
-        if (!z72_display_work_pending() && disp_context()==output &&
-            DISP_CALL(0x1052273fu,z72_u32,void)() && !z72_display_work_pending() &&
-            disp_context()==output)
-            DISP_CALL(0x105218bbu,void,void)();
-    }
 }
 
-static void disp_after_live(void)
+static z72_u32 disp_wb_visibility(z72_u32 widget)
 {
-    disp_horizon_white_balance();
-    disp_after_refresh();
+    disp_horizon_white_balance(widget);
+    return DISP_CALL(0x1055503bu,z72_u32,z72_u32)(widget);
+}
+
+static void disp_before_live(void)
+{
+    if (wb_visibility_hook==Z72_INLINE_BUSY)
+        wb_visibility_hook=z72_inline_call_install(&wb_visibility_site,(z72_u32)disp_wb_visibility);
+    disp_update();
 }
 
 static int disp_ready(void)
@@ -460,6 +462,6 @@ static void disp_install(void)
 
 __attribute__((visibility("hidden"))) const struct z72_feature z72_custom_disp={
     .setup=&disp_menu,.prepare_hooks=disp_ready,.install_hooks=disp_install,
-    .load_settings=disp_load_settings,.consume_live_key=disp_key,.update_live=disp_update,
-    .after_live=disp_after_live,.before_live_idle=disp_update,.after_live_idle=disp_after_refresh
+    .load_settings=disp_load_settings,.consume_live_key=disp_key,.update_live=disp_before_live,
+    .after_live=disp_after_refresh,.before_live_idle=disp_before_live,.after_live_idle=disp_after_refresh
 };
