@@ -14,7 +14,6 @@ struct z72_photo_af_area {
     /* Also cancels a pending restore. Presets sharing this callback switch
      * within their family via select(), which owns the whole transition. */
     int (*leave)(void);
-    z72_u32 (*backing_row)(void); /* Actual checked native row, including subject subtype. */
     z72_u32 outline; /* Optional second mask for the live HUD. */
 };
 int z72_photo_af_prepare(void);
@@ -33,7 +32,8 @@ z72_u32 z72_photo_af_current(void);
 z72_u32 z72_photo_af_native_area(z72_u32 id);
 z72_u32 z72_photo_af_index(const z72_u32 *ids,z72_u32 count);
 void z72_af_detection_update(void);
-z72_u32 z72_af_detection_icon(z72_u32 *row);
+/* Standalone photo subject badge, zero while detection is suspended. */
+z72_u32 z72_af_detection_icon(void);
 int z72_photo_af_picker_available(void);
 z72_u32 z72_photo_af_available_targets(z72_u32 *ids);
 z72_u32 z72_photo_af_selected_target(void);

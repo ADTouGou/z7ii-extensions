@@ -47,11 +47,10 @@ static void bind(u32 first,u32 icon)
     subject.icon=icon;
 }
 
-#define IMAGE(data) {0x100,sizeof(data),{0,0},data}
 static const struct z72_icon_resource images[]={
-    IMAGE(usb_wide_foreground),IMAGE(usb_wide_outline),IMAGE(usb_auto_foreground),IMAGE(usb_auto_outline)
+    {0,sizeof(usb_badge),{0,0},usb_badge}
 };
-static const struct z72_menu_resources resources={.labels=1,.label=label,.icons=4,.images=images,.bind=bind};
+static const struct z72_menu_resources resources={.labels=1,.label=label,.icons=1,.images=images,.bind=bind};
 
 __attribute__((visibility("hidden"))) const struct z72_feature z72_usb_af={
     .resources=&resources,.prepare_hooks=register_subject,.settings_profiles=profiles,

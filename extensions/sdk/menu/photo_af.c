@@ -73,7 +73,7 @@ u32 z72_photo_af_outline(u32 foreground)
         const struct z72_photo_af_area *area=extra[id];
         if (area && area->icon==foreground) return area->outline ? area->outline : foreground;
     }
-    /* The optional detector icons come in foreground/outline pairs. */
+    /* Plain native area masks are followed by their outlines. */
     return foreground ? foreground+1 : 0;
 }
 u32 z72_photo_af_name(u32 id)
@@ -142,24 +142,31 @@ u32 z72_photo_af_index(const u32 *ids,u32 n)
     return fallback;
 }
 
-/* The i-menu root tile uses one resource per native area row. Its picker
- * and dial have separate lists. Temporarily alias only the active backing
- * row, including its subject subtype, and return its original resource. */
+/* The root i tile can read any of three rows for each of Wide L and Auto
+ * while Nikon switches subject banks. Keep the whole family consistent.
+ * The menu picker and f2 use different icons from the live HUD and i tile. */
 u32 z72_photo_af_sync_icon(void)
 {
-    static volatile u32 *overridden;
-    static u32 saved;
-    u32 id=z72_photo_af_movie() ? 0 : z72_photo_af_selected_target();
-    u32 row=id ? extra[id]->backing_row() : Z72_AF_NATIVE;
-    u32 icon=id ? extra[id]->icon : z72_af_detection_icon(&row);
-    volatile u32 *cell=row<Z72_AF_NATIVE ? (volatile u32 *)(I_AREA_ICONS+20*row+8) : 0;
-    if (cell!=overridden) {
-        if (overridden) *overridden=saved;
-        if (cell) saved=*cell;
-        overridden=cell;
+    enum { WIDE_ROW=4, AUTO_ROW=7, ROWS=6 };
+    static u32 saved[ROWS],bound;
+    if (!count) return 0;
+    int photo=!z72_photo_af_movie();
+    if (!bound && !photo) return 0;
+    volatile u32 *icons=(volatile u32 *)(I_AREA_ICONS+20*WIDE_ROW+8);
+    if (!bound) {
+        for (u32 i=0;i<ROWS;++i) saved[i]=icons[5*i];
     }
-    if (cell && *cell!=icon) *cell=icon;
-    return cell ? icon : 0;
+    u32 id=photo ? z72_photo_af_current() : 0;
+    u32 wide=id==Z72_AF_C1 || id==Z72_AF_C2 ? extra[id]->icon : saved[0];
+    u32 automatic=id==Z72_AF_TRACK ? extra[id]->icon : saved[AUTO_ROW-WIDE_ROW];
+    for (u32 i=0;i<ROWS;++i) {
+        u32 value=!photo ? saved[i] : i<AUTO_ROW-WIDE_ROW ? wide : automatic;
+        if (icons[5*i]!=value) icons[5*i]=value;
+    }
+    bound=photo;
+    if (id==Z72_AF_LARGE || id==Z72_AF_C1 || id==Z72_AF_C2) return wide;
+    if (id==Z72_AF_AUTO || id==Z72_AF_TRACK) return automatic;
+    return id ? WORD(I_AREA_ICONS+20*(id-1)+8) : 0;
 }
 
 int z72_photo_af_select(u32 id)

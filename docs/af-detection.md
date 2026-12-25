@@ -8,6 +8,8 @@
 - 微点 AF 仅适用于 AF-S。动态区域 AF 和[主体跟踪](subject-tracking.md)仅适用于 AF-C。跟踪使用原厂跟踪框。宽区域 AF（S）保持原厂行为。
 - 每次选择一种主体。外接识别需要兼容的外部识别程序。视频 AF 不受影响。
 
+照片取景时，后屏和取景器上方的 AF 区域图标以及 i 菜单中的图标始终显示区域。自定义宽区域显示 C1 或 C2。识别生效时，区域右侧另有一个图标，分别表示人物、动物、鸟类、飞机、车辆或外接识别。它表示当前启用的识别类型。关闭识别、切换到不支持识别的区域或进入主体跟踪时，该图标消失。使用自定义显示页时，请启用「详细拍摄信息」。
+
 配置目录中的 `AFDETECT.CFG` 保存当前选择并支持 U1／U2／U3。首次运行时会尝试从当前区域和旧设置恢复主体。原来的 C1／C2 尺寸与按键分配仍可使用。旧快捷键中带主体的宽区域或自动区域会映射到对应的基础区域。
 
 ## English
@@ -15,6 +17,12 @@
 This fork separates the **AF-area mode** from the subject. In the **Photo Shooting Menu**, scroll to **AF Detection options**, immediately below **Custom wide-area AF**. Choose **People**, **Animals**, **Birds**, **Vehicles**, **Airplanes**, **External recognition**, or **OFF**. The parent row shows whether detection is enabled. Open it to see the selected subject.
 
 For example, select **Birds** once, then switch between **Wide-area AF (L)** and **Auto-area AF**. Choosing Single-point AF suspends detection. Returning to either compatible area resumes Birds. **OFF** keeps autofocus available. The selector supports one class at a time. [External recognition](usb-external-af.md#english) uses a separate recognition client.
+
+### Reading the indicators
+
+The AF-area tile in the i menu and the area icon at the top of the monitor and viewfinder show the selected area, including **C1** and **C2**. When detection is active, a separate symbol appears immediately to the right of the area in live view. A head, paw, bird, airplane, car or USB plug identifies the enabled detector. This symbol can be visible before a subject enters the frame.
+
+With **OFF**, an incompatible area or Subject tracking, the area appears alone. On custom display pages, enable **Detailed shooting info** to see both indicators. The i-menu tile always shows just the area.
 
 The photo menu lists these areas in order. The i menu and command dials skip unavailable choices. [f2 shortcuts](af-area-shortcut.md) store the area and respect the current focus mode when pressed.
 

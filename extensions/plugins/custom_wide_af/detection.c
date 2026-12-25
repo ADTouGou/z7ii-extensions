@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: MIT */
 #include "wide.h"
+#include "subject_icons.h"
 #include "photo_af.h"
 #include "photo_menu.h"
 #include "subject_af.h"
@@ -125,11 +126,32 @@ void z72_af_detection_update(void)
     }
 }
 
-u32 z72_af_detection_icon(u32 *row)
+static u32 native_subject_icons;
+static void bind_icons(u32 first,u32 icon)
 {
-    if (!active || z72_photo_af_movie()) return 0;
-    *row=active_area==Z72_SUBJECT_AF_WIDE ? 5 : 8;
-    return active->icon+(active_area==Z72_SUBJECT_AF_AUTO ? 2 : 0);
+    (void)first;
+    native_subject_icons=icon;
+}
+static const struct z72_icon_resource images[]={
+    {0,sizeof(people_badge),{0,0},people_badge},
+    {0,sizeof(animal_badge),{0,0},animal_badge}
+};
+static const struct z72_menu_resources resources={.icons=2,.images=images,.bind=bind_icons};
+
+u32 z72_af_detection_icon(void)
+{
+    /* A saved preference can outlive a compatible area. Show only a detector
+     * actually routed to this AF bank, never its People backing subtype. */
+    if (!selected || z72_photo_af_movie() ||
+        !z72_subject_af_focus_supported(property(Z72_SUBJECT_AF_FOCUS))) return 0;
+    u32 area=property(Z72_SUBJECT_AF_AREA);
+    if (area!=Z72_SUBJECT_AF_WIDE && area!=Z72_SUBJECT_AF_AUTO) return 0;
+    if (area==Z72_SUBJECT_AF_AUTO && z72_photo_af_selected_target()==Z72_AF_TRACK) return 0;
+    u32 sub=property(area==Z72_SUBJECT_AF_WIDE ? Z72_SUBJECT_AF_WIDE_SUBJECT : Z72_SUBJECT_AF_AUTO_SUBJECT);
+    if (selected<WIDE_SUBJECT_BIRDS)
+        return sub==selected && !active ? native_subject_icons+selected-1 : 0;
+    return sub==Z72_SUBJECT_AF_BACKING && active && active_area==area &&
+           active==wide_subject_provider(selected) ? active->icon : 0;
 }
 
 int af_detection_save(u32 id)
@@ -149,5 +171,5 @@ int af_detection_save(u32 id)
 }
 
 __attribute__((visibility("hidden"))) const struct z72_feature z72_af_detection={
-    .setup=&af_detection_menu,.settings_profiles=profiles,.update_live=z72_af_detection_update
+    .setup=&af_detection_menu,.resources=&resources,.settings_profiles=profiles,.update_live=z72_af_detection_update
 };

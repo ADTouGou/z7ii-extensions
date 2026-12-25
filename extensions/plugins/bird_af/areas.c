@@ -38,14 +38,13 @@ static void bind(u32 first,u32 icon)
     subject.label=first;
     subject.icon=icon;
 }
-#define IMAGE(data) {0x100,sizeof(data),{0,0},data}
 static const struct z72_icon_resource images[]={
-    IMAGE(bird_wide_foreground),IMAGE(bird_wide_outline),IMAGE(bird_auto_foreground),IMAGE(bird_auto_outline)
+    {0,sizeof(bird_badge),{0,0},bird_badge}
 };
 static const unsigned short font_labels[]={0};
 static const struct z72_menu_font font={glyphs,sizeof(glyphs)/sizeof(*glyphs),font_labels,1};
 static const struct z72_menu_resources resources={
-    .labels=1,.label=label,.icons=4,.images=images,.bind=bind,.menu_font=&font
+    .labels=1,.label=label,.icons=1,.images=images,.bind=bind,.menu_font=&font
 };
 __attribute__((visibility("hidden"))) const struct z72_feature z72_bird_af={
     .resources=&resources,.subject_af=&bird_detector,.prepare_hooks=register_subject,

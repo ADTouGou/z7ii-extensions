@@ -6,7 +6,7 @@
 
 enum { WIDTH_BITS=6, SUBJECT_SHIFT=12, PRESET_BITS=14, SELECTION_SHIFT=28, SUBJECT_HIGH_SHIFT=30,
        SIZE_MASK=(1u<<SUBJECT_SHIFT)-1, SELECTION_MASK=3u<<SELECTION_SHIFT,
-       AREA_PROP=0x56c, SUBJECT_PROP=0x58a, WIDE_L=4,
+       AREA_PROP=0x56c, WIDE_L=4,
        DEFAULT_PRESETS=WIDE_STOCK|(WIDE_STOCK<<WIDTH_BITS)|(1u<<SUBJECT_SHIFT)|
            ((WIDE_STOCK|(WIDE_STOCK<<WIDTH_BITS)|(2u<<SUBJECT_SHIFT))<<PRESET_BITS) };
 static u32 configuration=DEFAULT_PRESETS,active,pending_boot,live_size;
@@ -136,11 +136,6 @@ static int select_c1(void) { return select_preset(1); }
 static int select_c2(void) { return select_preset(2); }
 static int selected_c1(void) { return active==1 && !changing && matches(); }
 static int selected_c2(void) { return active==2 && !changing && matches(); }
-static u32 backing_row(void)
-{
-    u32 subject=property(SUBJECT_PROP);
-    return subject<=2 ? 4u+subject : 4u;
-}
 
 static int leave(void)
 {
@@ -183,8 +178,8 @@ static void update(void)
 }
 
 static struct z72_photo_af_area areas[]={
-    {.target=Z72_AF_C1,.base_row=4,.available=available,.selected=selected_c1,.select=select_c1,.leave=leave,.backing_row=backing_row},
-    {.target=Z72_AF_C2,.base_row=4,.available=available,.selected=selected_c2,.select=select_c2,.leave=leave,.backing_row=backing_row},
+    {.target=Z72_AF_C1,.base_row=4,.available=available,.selected=selected_c1,.select=select_c1,.leave=leave},
+    {.target=Z72_AF_C2,.base_row=4,.available=available,.selected=selected_c2,.select=select_c2,.leave=leave},
     {0}
 };
 #define IMAGE(data) {0x100,sizeof(data),{0,0},data}
