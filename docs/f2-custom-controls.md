@@ -4,6 +4,8 @@ v0.38.0 在照片模式的「自定义设定菜单 → f2 自定义控制」中�
 
 ## 使用方法
 
+总览左侧的按钮名称和功能说明过长时会自动换成两行。切换按钮时，原来的两行文字会一起清除，右侧图标保持完整。
+
 1. 在照片 f2 总览选中一颗按键，按 OK 打开分配页。
 2. 在「按下」中可以选择 AF-ON、曝光锁定或播放等功能。在「按住转拨盘」中可以选择白平衡、对焦模式／AF 区域模式等功能。每颗按键单独保存一项分配。
 3. 按 OK 保存并返回 f2 总览，焦点停在刚设置的按键。缩放、评级和同步释放会先打开参数页，确认参数后返回总览。取消保留原分配。
@@ -40,6 +42,8 @@ v0.38.0 的 Z 7 II 实机截图。两张图分别选中 OK 和上方向按钮，
 ## English
 
 v0.38.0 adds the four multi-selector directions and the OK button to **Custom Settings Menu → f2 Custom controls** in photo mode. The tiles show each button's current assignment, and the camera diagram highlights the selected control in yellow. The playback, release mode, and delete buttons have been assignable since v0.33.0.
+
+Long button names and assignments wrap onto two lines in the left column. Selecting another button clears both lines and leaves the icons on the right intact.
 
 1. Select a button and press **OK** to open its assignment page. The **Press** and **Hold + turn command dials** sections contain the original Fn1/Fn2 options. Each button stores one assignment.
 2. Press **OK** to save and return to the f2 overview with the same button selected. Zoom, rating, and synchronized release open an options page first. Confirm the parameter to save or go back to keep the current assignment.
