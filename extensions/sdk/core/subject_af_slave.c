@@ -17,6 +17,11 @@ void z72_subject_af_report_work(const struct z72_subject_af_work *work)
 {
     mailbox.reply.work=*work;
 }
+
+void z72_subject_af_report_eye(const struct z72_subject_af_peer_eye *eye)
+{
+    mailbox.reply.eye=*eye;
+}
 #endif
 #ifdef Z72_ISP_SLAVE_SERVICE
 #include "../../plugins/live_lut/isp_peer.h"
@@ -98,6 +103,7 @@ static void process_frame(void)
     mailbox.reply.inference_tag=timed_model ? Z72_SUBJECT_AF_TIMING_TAG : 0;
 #ifdef Z72_BIRD_S4
     mailbox.reply.work.tag=0;
+    mailbox.reply.eye.tag=0;
 #endif
     if (infer && roi.left<roi.right && roi.top<roi.bottom &&
         roi.right<=Z72_SUBJECT_AF_WIDTH && roi.bottom<=Z72_SUBJECT_AF_HEIGHT) {

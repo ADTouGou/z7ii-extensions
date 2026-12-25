@@ -16,7 +16,7 @@ static const struct z72_inline_site focal_submit_site={
     .site=0x10528242u,.original=0xfca3f7fbu,.continuation=0xf240bd7fu,.island=0x100ffe50u
 };
 static const struct z72_inline_site focal_visibility_site={
-    .site=0x1055d244u,.original=0xfef9f7f7u,.continuation=0x41f0e8bdu,.island=0x100ffce8u
+    .site=0x1055d244u,.original=0xfef9f7f7u,.continuation=0x41f0e8bdu,.island=0x100ffcf0u
 };
 static enum z72_inline_result focal_submit_hook,focal_visibility_hook;
 

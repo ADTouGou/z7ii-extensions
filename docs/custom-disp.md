@@ -93,7 +93,29 @@ In QEMU, the histogram buffer stayed empty on Display 4. Without a simulated len
 
 在 QEMU 中，显示 4 的直方图缓冲区始终为空。未模拟镜头时，部分取景器截图中未显示快门速度。本次未测试连续按 DISP 完整循环四个页面。
 
-### Earlier monitor builds / 早期后屏版本
+### v0.43.0 EVF 实机验证 / EVF hardware verification
+
+以下实机测试与截图来自上游 v0.43.0。本分支的对应页面为「显示 1」到「显示 4」。
+
+The following test and screenshots are from upstream v0.43.0. In this fork the corresponding presets are Display 1 through Display 4.
+
+Z 7 II 实机已验证 EVF 从「曝光」正常切回「标准」，以及眼感来回切换后，后屏和 EVF 分别恢复各自选中的页面。 [PR #39](https://github.com/JKWTCN/z7ii-extensions/pull/39)
+
+A Z 7 II hardware test confirmed that EVF DISP cycles from Exposure back to Standard and that each display restores its selected page after switching with the eye sensor.
+
+<img src="images/z7ii-disp-lcd-evf-setup.png" alt="设定菜单中的 LCD 和 EVF 自定义拍摄显示入口，两项均为 ON / Separate monitor and EVF Setup Menu entries, both On" width="480">
+
+LCD 和 EVF 在设定菜单中各有一个入口。 / The monitor and EVF have separate Setup Menu entries.
+
+<img src="images/z7ii-evf-disp-pages.png" alt="EVF 自定义页面菜单，列出标准、极简、构图和曝光 / The EVF menu lists Standard, Minimal, Composition, and Exposure" width="480">
+
+EVF 页面开关。截图中只启用了「标准」。 / The EVF page switches, with only Standard enabled in this screenshot.
+
+<img src="images/z7ii-evf-disp-standard.png" alt="EVF 标准页设置，网格 3×3，直方图、水平仪及照片加亮均已开启 / EVF Standard preset with 3×3 grid, histogram, virtual horizon, and highlights enabled" width="480">
+
+EVF「标准」页的组件设置。 / Component settings for the EVF Standard preset.
+
+### 早期后屏版本 / Earlier rear monitor builds
 
 **Hardware verified:** on November 13, 2026, the user confirmed the 47,708-byte complete combined build, including the seven-item root menu, Chinese/English labels, and the global battery percentage switch. Enabling the setting saves the 80-byte v9 configuration; v1–v8 records leave it off and retain the existing page selections. Local menu/configuration and native icon-restoration checks passed.
 

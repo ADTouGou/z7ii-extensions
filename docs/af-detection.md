@@ -7,6 +7,7 @@
 - 宽区域 AF（L）、[C1／C2](custom-wide-area-af.md) 和自动区域 AF 共用同一项识别设置。切换到其他区域时会保留设置。关闭识别仍可使用自动对焦。
 - 微点 AF 仅适用于 AF-S。动态区域 AF 和[主体跟踪](subject-tracking.md)仅适用于 AF-C。跟踪使用原厂跟踪框。宽区域 AF（S）保持原厂行为。
 - 每次选择一种主体。外接识别需要兼容的外部识别程序。视频 AF 不受影响。
+- 选择「动物」后，可在「[增强动物识别](enhanced-animal-detection.md)」选择猫或狗。v0.43.0 默认关闭增强功能，保留原厂动物识别。升级后如需增强功能，请重新选择物种。
 
 照片取景时，后屏和取景器上方的 AF 区域图标以及 i 菜单中的图标始终显示区域。自定义宽区域显示 C1 或 C2。识别生效时，区域右侧另有一个图标，分别表示人物、动物、鸟类、飞机、车辆或外接识别。它表示当前启用的识别类型。关闭识别、切换到不支持识别的区域或进入主体跟踪时，该图标消失。使用自定义显示页时，请启用「详细拍摄信息」。
 
@@ -38,7 +39,7 @@ The photo menu lists these areas in order. The i menu and command dials skip una
 | [Subject tracking](subject-tracking.md#english) | AF-C | Uses the native tracking reticle |
 | Auto-area AF | AF-S and AF-C | Yes |
 
-The camera's other availability rules still apply. The detection setting applies only to photos. The separate Enhanced face detection and Enhanced animal detection switches still control the additional assistance for People and Animals.
+The camera's other availability rules still apply. The detection setting applies only to photos. **Enhanced face detection** controls additional assistance for People. With **Animals** selected, [Enhanced animal detection](enhanced-animal-detection.md#english) offers **Off**, **Cat** and **Dog**. The default **Off** keeps Nikon animal detection active. Select Cat or Dog again after upgrading to v0.43.0 if you want the additional assistance.
 
 ### Saved settings
 

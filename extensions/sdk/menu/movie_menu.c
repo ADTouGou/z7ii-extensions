@@ -98,7 +98,7 @@ void z72_movie_menu_refresh_status(const struct z72_feature_setup *setup)
     }
     u32 row=setup->group==Z72_MOVIE_GROUP ? INSERT_ROW : STOCK_ROWS+movie.leading;
     for (u32 i=0;i<Z72_FEATURE_COUNT;++i) {
-        const struct z72_feature_setup *entry=z72_feature_registry[i]->setup;
+        const struct z72_feature_setup *entry=z72_feature_visible_menu(i);
         if (!entry || entry->group!=setup->group) continue;
         if (entry==setup) {
             z72_movie_menu_row_status(&movie.rows[row][5],row,setup->value());
