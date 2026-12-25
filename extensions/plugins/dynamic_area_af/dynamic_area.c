@@ -75,16 +75,16 @@ static void install(void)
 
 static u32 property(u32 id) { return CALL(0x1063c7d5u,u32,u32)(id); }
 
-static int available(void)
+static int available(u32 bank)
 {
-    return __atomic_load_n(&prepare_status,__ATOMIC_RELAXED)==Z72_INLINE_READY &&
+    return bank==Z72_AF_PHOTO && __atomic_load_n(&prepare_status,__ATOMIC_RELAXED)==Z72_INLINE_READY &&
         __atomic_load_n(&select_status,__ATOMIC_RELAXED)==Z72_INLINE_READY &&
-        !z72_photo_af_movie() && property(PHOTO_FOCUS)==AF_C;
+        z72_af_bank()==Z72_AF_PHOTO && property(PHOTO_FOCUS)==AF_C;
 }
 
-static int select_medium(void)
+static int select_medium(u32 bank)
 {
-    if (!available()) return 0;
+    if (!available(bank)) return 0;
     if (property(PHOTO_AREA)!=DYNAMIC_AREA)
         CALL(0x1063c7e1u,void,u32,u32)(PHOTO_AREA,DYNAMIC_AREA);
     if (property(PHOTO_AREA)!=DYNAMIC_AREA) return 0;
@@ -92,26 +92,27 @@ static int select_medium(void)
     return 1;
 }
 
-static int leave(void)
+static int leave(u32 bank)
 {
+    if (bank!=Z72_AF_PHOTO) return 1;
     __atomic_store_n(&medium,0u,__ATOMIC_RELEASE);
     return 1;
 }
 
-static int selected(void)
+static int selected(u32 bank)
 {
-    return __atomic_load_n(&medium,__ATOMIC_ACQUIRE) && available() && property(PHOTO_AREA)==DYNAMIC_AREA;
+    return __atomic_load_n(&medium,__ATOMIC_ACQUIRE) && available(bank) && property(PHOTO_AREA)==DYNAMIC_AREA;
 }
 
 static int selected_small(void)
 {
-    return property(PHOTO_AREA)==DYNAMIC_AREA && property(PHOTO_FOCUS)==AF_C && !z72_photo_af_movie();
+    return property(PHOTO_AREA)==DYNAMIC_AREA && property(PHOTO_FOCUS)==AF_C && z72_af_bank()==Z72_AF_PHOTO;
 }
 
 static void update(void)
 {
     install();
-    if (__atomic_load_n(&medium,__ATOMIC_ACQUIRE) && !selected()) leave();
+    if (__atomic_load_n(&medium,__ATOMIC_ACQUIRE) && !selected(Z72_AF_PHOTO)) leave(Z72_AF_PHOTO);
 }
 
 static int prepare(void)
@@ -124,7 +125,7 @@ static int prepare(void)
     return 1;
 }
 
-static u32 backing_row(void) { return DYNAMIC_ROW; }
+static u32 backing_row(u32 bank) { (void)bank; return DYNAMIC_ROW; }
 
 /* 106dce5e packs the center first, then the enabled dots. Coordinates
  * have already been translated to the viewport by 106dccbc. Measure in

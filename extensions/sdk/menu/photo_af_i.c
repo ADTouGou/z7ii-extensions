@@ -16,8 +16,8 @@
 enum {
     AF_I_APP_STATE=0xb1821964u, AF_I_SETTING=0xb1824270u,
     AF_I_VALUES=0xb20327b4u, AF_I_CURSOR=0xb1824564u, AF_I_NAV=0xb203250cu,
-    AF_I_AF_S_SCENE=0x47, AF_I_AF_C_SCENE=0x48,
-    AF_I_STOCK=9, AF_I_STOCK_SLOTS=16,
+    AF_I_AF_S_SCENE=0x47, AF_I_AF_C_SCENE=0x48, AF_I_MOVIE_SCENE=0x70,
+    AF_I_STOCK=9, AF_I_MOVIE_STOCK=8, AF_I_STOCK_SLOTS=16,
     AF_I_CHOICES=AF_I_STOCK+Z72_AF_ROWS-Z72_AF_NATIVE,
     AF_I_PITCH=120, AF_I_ROW=112, AF_I_HEIGHT=60,
     AF_I_LEFT=0xe6, AF_I_RIGHT=0xe4, AF_I_OFF=0xd1,
@@ -34,7 +34,9 @@ static const struct {
     {0xb2bc6ce0u,0x1147,0x116c7948u},
     {0xb2bc6cecu,0x1148,0x116c7a48u},
     {0xb2bc72f8u,0x1147,0x116c79c8u},
-    {0xb2bc7304u,0x1148,0x116c7ac8u}
+    {0xb2bc7304u,0x1148,0x116c7ac8u},
+    {0xb2bc6eb4u,0x1270,0x116c9ec8u},
+    {0xb2bc74ccu,0x1270,0x116c9f48u}
 };
 
 struct af_i_page {
@@ -62,44 +64,50 @@ static void af_i_copy(void *destination,const void *source,z72_u32 bytes)
 
 static struct af_picker picker;
 static z72_u32 subject_keys[AF_OFF];
-static z72_u32 page_scene;
+static z72_u32 page_scene,page_bank;
 static void af_i_build(z72_u32 variant);
 
-static z72_u32 af_i_is_open(void)
+int z72_af_i_open(void)
 {
-    if (WORD(0xb25519b8u) ||
-        (HALF(AF_I_APP_STATE)!=0x1601u && HALF(AF_I_APP_STATE)!=0x1701u) ||
-        (unsigned short)HALF(AF_I_VALUES+2)!=AF_TILES) return 0;
+    z72_u32 state=HALF(AF_I_APP_STATE);
+    if ((page_bank ? state!=0x3f01u : state!=0x1601u && state!=0x1701u) ||
+        HALF(AF_I_VALUES+2)!=AF_TILES || z72_af_bank()!=page_bank) return 0;
     z72_u32 page=WORD(AF_I_SETTING+0x70);
     for (z72_u32 i=0;i<sizeof(af_i_stock)/sizeof(af_i_stock[0]);++i)
         if (page==(z72_u32)af_i_pages[i].header) return 1;
     return 0;
 }
 
-static int af_i_open_picker(z72_u32 scene)
+static int af_i_open_picker(z72_u32 scene,z72_u32 bank,z72_u32 stock)
 {
     z72_u32 ids[Z72_AF_MAX-Z72_AF_NATIVE],n=z72_photo_af_available_targets(ids);
     if (!n) return 0;
     z72_u32 available=(1u<<(Z72_AF_NATIVE+1))-2;
-    available&=~(1u<<(scene==AF_I_AF_S_SCENE ? AF_DYNAMIC : AF_PINPOINT));
-    if (CALL(0x10580591u,z72_u32,z72_u32,z72_u32)(0x45,0)) available&=~(1u<<AF_PINPOINT);
-    if (CALL(0x10580591u,z72_u32,z72_u32,z72_u32)(0x46,0)) available&=~(1u<<AF_DYNAMIC);
+    if (bank==Z72_AF_MOVIE) {
+        available&=~((1u<<AF_PINPOINT)|(1u<<AF_DYNAMIC));
+    } else {
+        available&=~(1u<<(scene==AF_I_AF_S_SCENE ? AF_DYNAMIC : AF_PINPOINT));
+        if (CALL(0x10580591u,z72_u32,z72_u32,z72_u32)(0x45,0)) available&=~(1u<<AF_PINPOINT);
+        if (CALL(0x10580591u,z72_u32,z72_u32,z72_u32)(0x46,0)) available&=~(1u<<AF_DYNAMIC);
+    }
     for (z72_u32 i=0;i<n;++i) available|=1u<<ids[i];
     z72_u32 selected=z72_photo_af_selected_target();
     if (!selected) {
-        /* 116cd3f4 / 116cd464 list nine AF-S / AF-C choices. */
+        /* Movie omits both Pinpoint and Dynamic. Each photo scene omits one. */
         z72_u32 index=WORD(AF_I_CURSOR+0xc);
-        selected=index<2 ? index+1+(scene==AF_I_AF_C_SCENE) : index+2;
+        if (bank) selected=index ? index+3 : AF_SINGLE;
+        else selected=index<2 ? index+1+(scene==AF_I_AF_C_SCENE) : index+2;
     }
-    af_picker_open(&picker,available,selected,CALL(0x1063c7d5u,z72_u32,z72_u32)(0x58a),
-                   CALL(0x1063c7d5u,z72_u32,z72_u32)(0x58b));
+    af_picker_open(&picker,available,selected,z72_af_subject(bank,Z72_SUBJECT_AF_WIDE),
+                   z72_af_subject(bank,Z72_SUBJECT_AF_AUTO));
     if (!picker.subject_label) return 0;
     /* Keep valid resource IDs for the C 1.70 tile builder and hit testing.
      * Only the lower row uses these keys; the HUD and wheel keep their masks. */
     for (z72_u32 i=0;i<AF_OFF;++i)
         subject_keys[i]=i<2 ? (i ? 0x1555 : 0x1553) : z72_photo_af_icon(af_subjects[i].wide);
     page_scene=scene;
-    for (z72_u32 i=AF_I_STOCK;i<AF_TILES;++i) {
+    page_bank=bank;
+    for (z72_u32 i=stock;i<AF_TILES;++i) {
         WORD(AF_I_VALUES+i*8+4)=0;
         WORD(AF_I_VALUES+i*8+8)=i;
         WORD(AF_I_VALUES+0x194+i*8)=0;
@@ -267,19 +275,20 @@ static z72_u32 af_i_render(void)
 static z72_u32 af_i_draw(z72_u32 scene,z72_u32 lcd,z72_u32 evf,z72_u32 pool,z72_u32 parent)
 {
     z72_u32 count=HALF(AF_I_VALUES+2);
-    if (!lcd || !evf || !pool || WORD(0xb25519b8u) ||
-        (scene!=AF_I_AF_S_SCENE && scene!=AF_I_AF_C_SCENE) || AF_I_BYTE(AF_I_VALUES)!=scene-0x24 ||
-        (count!=AF_I_STOCK && (page_scene!=scene || count!=AF_TILES)) ||
+    z72_u32 bank=scene==AF_I_MOVIE_SCENE,stock=bank ? AF_I_MOVIE_STOCK : AF_I_STOCK;
+    if (!lcd || !evf || !pool || (!bank && scene!=AF_I_AF_S_SCENE && scene!=AF_I_AF_C_SCENE) ||
+        AF_I_BYTE(AF_I_VALUES)!=(bank ? 0x25u : scene-0x24u) || z72_af_bank()!=bank ||
+        (count!=stock && (page_scene!=scene || count!=AF_TILES)) ||
         CALL(0x104e6403u,z72_u32,void)()>=0xf)
         return CALL(0x10613a3du,z72_u32,z72_u32,z72_u32,z72_u32,z72_u32,z72_u32)(
             scene,lcd,evf,pool,parent);
 
-    /* Stock 10613a3c scene initialization for the photo AF view. Substitute
+    /* Stock 10613a3c scene initialization for the AF view. Substitute
      * the private descriptor before its first render, inside native open. */
     z72_u32 display=CALL(0x10631947u,z72_u32,void)();
     z72_u32 first=display==1 || (display==4 && CALL(0x10632495u,z72_u32,void)());
-    z72_u32 variant=(first ? 0u : 2u)+scene-AF_I_AF_S_SCENE;
-    if (count==AF_I_STOCK && !af_i_open_picker(scene))
+    z72_u32 variant=bank ? (first ? 4u : 5u) : (first ? 0u : 2u)+scene-AF_I_AF_S_SCENE;
+    if (count==stock && !af_i_open_picker(scene,bank,stock))
         return CALL(0x10613a3du,z72_u32,z72_u32,z72_u32,z72_u32,z72_u32,z72_u32)(
             scene,lcd,evf,pool,parent);
     struct af_i_page *view=&af_i_pages[variant];
@@ -297,11 +306,12 @@ static z72_u32 af_i_draw(z72_u32 scene,z72_u32 lcd,z72_u32 evf,z72_u32 pool,z72_
     return af_i_render();
 }
 
-static z72_u32 af_i_photo_af_tile(z72_u32 row)
+static z72_u32 af_i_tile(z72_u32 row)
 {
-    return !WORD(0xb25519b8u) && row<12 && AF_I_BYTE(AF_I_VALUES)==1 &&
-        CALL(0x10602087u,z72_u32,z72_u32)(row)==0x15 &&
-        CALL(0x106020edu,z72_u32,void)()==0x23;
+    z72_u32 bank=z72_af_bank();
+    return bank<=Z72_AF_MOVIE && row<12 && AF_I_BYTE(AF_I_VALUES)==1u+bank &&
+        CALL(0x10602087u,z72_u32,z72_u32)(row)==(bank ? 0x0bu : 0x15u) &&
+        CALL(0x106020edu,z72_u32,void)()==(bank ? 0x25u : 0x23u);
 }
 
 #include "photo_af_i_wheel.h"
@@ -309,20 +319,22 @@ static z72_u32 af_i_photo_af_tile(z72_u32 row)
 static z72_u32 af_i_root_ok(void)
 {
     z72_u32 row=CALL(0x10601e77u,z72_u32,void)(),status[2];
-    if (!af_i_photo_af_tile(row)) return CALL(0x105c2193u,z72_u32,void)();
+    if (!af_i_tile(row)) return CALL(0x105c2193u,z72_u32,void)();
     CALL(0x1060262bu,void,z72_u32 *,z72_u32)(status,row);
     if (status[1]) return CALL(0x105c2193u,z72_u32,void)();
 
+    z72_u32 bank=z72_af_bank();
+    if (bank==Z72_AF_SWITCHING) return 0;
     CALL(0x10613c73u,void,void)();
-    CALL(0x10606f1du,void,z72_u32)(0x23);
-    CALL(af_i_local(0x105c1215u),void,z72_u32)(0x16);
+    CALL(0x10606f1du,void,z72_u32)(bank ? 0x25u : 0x23u);
+    CALL(af_i_local(0x105c1215u),void,z72_u32)(bank ? 0x3fu : 0x16u);
     return 0;
 }
 
 static z72_u32 af_i_confirm(void)
 {
-    if (af_i_is_open() && (z72_photo_af_movie() || CALL(0x1060e05fu,z72_u32,void)() ||
-        !af_picker_apply(&picker))) return 0;
+    if (z72_af_bank()!=page_bank || (z72_af_i_open() &&
+        (CALL(0x1060e05fu,z72_u32,void)() || !af_picker_apply(&picker,page_bank)))) return 0;
     return CALL(0x105c2055u,z72_u32,void)();
 }
 
@@ -336,7 +348,7 @@ static z72_u32 af_i_changed(void)
 
 static z72_u32 af_i_direction(z72_u32 direction,z72_u32 native,int stick)
 {
-    if (!af_i_is_open() ||
+    if (!z72_af_i_open() ||
         (stick && CALL(0x1063c7d5u,z72_u32,z72_u32)(0x1151)==3))
         return CALL(native,z72_u32,void)();
     direction=z72_photo_i_setting_direction(direction);
@@ -347,7 +359,7 @@ static z72_u32 af_i_direction(z72_u32 direction,z72_u32 native,int stick)
 
 static z72_u32 af_i_dial(z72_u32 key)
 {
-    if (!af_i_is_open()) return CALL(WORD(0x116d1f4cu+(key-0x41)*8),z72_u32,void)();
+    if (!z72_af_i_open()) return CALL(WORD(0x116d1f4cu+(key-0x41)*8),z72_u32,void)();
     if (CALL(0x1063c7d5u,z72_u32,z72_u32)(0x116b)==2) return 0;
     z72_u32 row=key>=0x43;
     if (row && picker.subject_count==1) return 0;
@@ -374,7 +386,7 @@ static z72_u32 af_i_stick_left(void) { return af_i_direction(3,0x105c24e1u,1); }
 static z72_u32 af_i_settings_touch(void)
 {
     z72_u32 page=WORD(AF_I_SETTING+0x6c);
-    if (page && af_i_is_open()) {
+    if (page && z72_af_i_open()) {
         z72_u32 touch,widget;
         CALL(0x10623521u,void,z72_u32 *,z72_u32 *)(&touch,&widget);
         if (widget && AF_I_BYTE(touch+9)==1 && !CALL(0x10623147u,z72_u32,void)()) {
@@ -403,24 +415,25 @@ static z72_u32 af_i_settings_touch(void)
     return CALL(af_i_local(0x105c254du),z72_u32,void)();
 }
 
+int z72_af_i_handles(z72_u32 key)
+{
+    if (z72_af_i_open()) return 1;
+    if (key>=AF_I_WHEEL_FIRST_KEY && key<=AF_I_WHEEL_LAST_KEY)
+        return af_i_wheel_active() || af_i_wheel_available();
+    return (key==AF_I_OK || key==AF_I_TOUCH) && !AF_I_BYTE(AF_I_APP_STATE) &&
+        af_i_tile(CALL(0x10601e77u,z72_u32,void)()) && z72_photo_af_available_targets(0);
+}
+
 static z72_u32 af_i_input(z72_u32 key)
 {
-    z72_u32 controller=(z72_u32)Z72_I_NATIVE_INPUT;
-    z72_u32 was_open=af_i_is_open();
-    if (was_open || ((key==AF_I_OK || key==AF_I_TOUCH) && !AF_I_BYTE(AF_I_APP_STATE) &&
-        af_i_photo_af_tile(CALL(0x10601e77u,z72_u32,void)()) && z72_photo_af_available_targets(0)))
-        controller=af_i_local((z72_u32)Z72_I_NATIVE_INPUT);
-    if (key>=AF_I_WHEEL_FIRST_KEY && key<=AF_I_WHEEL_LAST_KEY &&
-        (af_i_wheel_active() || af_i_wheel_available()))
-        controller=af_i_local((z72_u32)Z72_I_NATIVE_INPUT);
-    return CALL(controller,z72_u32,z72_u32)(key);
+    return CALL(af_i_local((z72_u32)Z72_I_NATIVE_INPUT),z72_u32,z72_u32)(key);
 }
 
 static z72_u32 af_i_event(z72_u32 event)
 {
-    if (event!=2 || !af_i_is_open()) {
+    if (event!=2 || !z72_af_i_open()) {
         z72_u32 result=Z72_I_NATIVE_EVENT(event);
-        if (af_i_is_open()) af_i_refresh();
+        if (z72_af_i_open()) af_i_refresh();
         return result;
     }
     /* Match the native event 2 admission before using its private rebuild. */
