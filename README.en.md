@@ -137,6 +137,7 @@ Follow the feature links for menu locations, supported modes, and on-camera test
 
 | Feature                                                | Description                                                                                                                        |
 | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| [Keep playback and menus on LCD](docs/lcd-hold.md#english) | Two Setup Menu switches keep playback or full menus on the LCD when you cover the eye sensor. Press `?` for help.                  |
 | [Upside-down photo playback](docs/inverted-playback.md) | Automatically rotates JPG and NEF photos upright. The dedicated Playback Menu switch is on by default.                             |
 | [Burst playback](docs/burst-playback.md#english)        | Group bursts in thumbnails, use the sub-selector to move between and within bursts in full frame, and keep groups across restarts. |
 | [Filtered playback](docs/filtered-playback.md)          | Filter full-frame and thumbnail playback by protection, image type, rating, and date                                               |
