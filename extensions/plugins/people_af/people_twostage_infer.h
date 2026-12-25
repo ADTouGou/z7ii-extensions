@@ -131,16 +131,12 @@ static inline int people_ts_roi_q4_to_px(int val_q4, int side)
     return (int)(((int32_t)val_q4 * (int32_t)side * 2731 + (1 << 20)) >> 21);
 }
 
-/* Shared mutually exclusive workspace for Stage 1 (145.5 KiB) and Stage 2 (57.4 KiB). */
+/* Shared mutually exclusive workspace for Stage 1 (384.0 KiB) and Stage 2 (57.4 KiB). */
 static _Alignas(4) union {
     struct {
-        int16_t p3[32 * 48 * 24];
         union {
-            struct {
-                int16_t s4_a[11 * 96 * 16];
-                int16_t s4_b[11 * 96 * 16];
-                int16_t p3_dw[4 * 48 * 16];
-            } strip;
+            int16_t s4_a[64 * 96 * 16];
+            int16_t p3_dw[32 * 48 * 16];
             struct {
                 int16_t p4[16 * 24 * 32];
                 int16_t p5[8 * 12 * 48];
@@ -150,6 +146,10 @@ static _Alignas(4) union {
             } net;
             int16_t p3_f[32 * 48 * 24];
         } scratch;
+        union {
+            int16_t s4_b[64 * 96 * 16];
+            int16_t p3[32 * 48 * 24];
+        } main;
     } s1;
     struct {
         int16_t p1[24 * 24 * 12];
@@ -166,21 +166,20 @@ struct people_ts_cand {
     int cx, cy, w, h;
 };
 
-/* On-the-fly 2x2 avg -> 2x2 pixel-unshuffle + stem 4->16 PW for rows [ky_lo .. ky_lo + k_rows - 1]. */
-static void people_ts_s4_stem_strip(const unsigned char *pixels, unsigned ky_lo, unsigned k_rows, int16_t *dst)
+/* Full-frame 2x2 avg -> 2x2 pixel-unshuffle + stem 4->16 PW into 64x96x16. */
+static void people_ts_s4_stem(const unsigned char *pixels, int16_t *dst)
 {
     const struct bird_ts_layer *layer = &people_ts_s1_layers[0];
     const int16_t *w_base = layer->weights;
     const int32_t *b_base = layer->bias;
     unsigned shift = layer->weight_shift;
     int round = 1 << (shift - 1u);
-    for (unsigned ry = 0; ry < k_rows; ++ry) {
-        unsigned sy = ky_lo + ry;
+    for (unsigned sy = 0; sy < 64u; ++sy) {
         const unsigned char *r0 = pixels + (sy * 4u) * 384u;
         const unsigned char *r1 = r0 + 384u;
         const unsigned char *r2 = r1 + 384u;
         const unsigned char *r3 = r2 + 384u;
-        int16_t *out_row = dst + ry * 96u * 16u;
+        int16_t *out_row = dst + sy * 96u * 16u;
         for (unsigned sx = 0; sx < 96u; ++sx) {
             unsigned x = sx * 4u;
             int f0 = 4 * ((((int)r0[x]     + (int)r0[x + 1u] + (int)r1[x]     + (int)r1[x + 1u] + 2) >> 2) - 128);
@@ -228,79 +227,6 @@ static void people_ts_s4_stem_strip(const unsigned char *pixels, unsigned ky_lo,
             }
 #endif
         }
-    }
-}
-
-/* Register-cached stride-2 3x3 depthwise conv for exactly 4 p3 rows inside a strip (0 wasted rows!). */
-static void people_ts_p3_dw_strip(const int16_t *src, unsigned k_rows, unsigned ly_start, int16_t *dst)
-{
-    static _Alignas(4) const int16_t zero[16] = {0};
-    const struct bird_ts_layer *layer = &people_ts_s1_layers[2];
-    const int16_t *weights = layer->weights;
-    const int32_t *bias = layer->bias;
-    unsigned shift = layer->weight_shift;
-    int round = 1 << (shift - 1u);
-    const unsigned in = 16u, row_s = 96u * 16u;
-
-    for (unsigned dy = 0; dy < 4u; ++dy) {
-        unsigned sy = ly_start + dy * 2u;
-        int16_t *dst_row = dst + dy * 48u * in;
-        if (sy == 0u || sy + 1u >= k_rows) {
-            for (unsigned x = 0; x < 48u; ++x)
-                bird_ts_dw_border_px(src, dst_row + x * in, 96u, k_rows, sy, x * 2u, in, shift, round, weights, bias, zero);
-            continue;
-        }
-        bird_ts_dw_border_px(src, dst_row, 96u, k_rows, sy, 0u, in, shift, round, weights, bias, zero);
-        const int16_t *r0_base = src + (sy - 1u) * row_s;
-#if defined(__arm__)
-        for (unsigned c = 0; c < in; c += 2u) {
-            int b0 = bias[c] + round, b1 = bias[c + 1u] + round;
-            bird_word wc[9];
-            const int16_t *wp = weights + c;
-            for (unsigned t = 0; t < 9u; ++t) wc[t] = *(const bird_word *)(wp + t * in);
-            const int16_t *p0 = r0_base + c;
-            const int16_t *p1 = p0 + row_s;
-            const int16_t *p2 = p1 + row_s;
-            int16_t *out = dst_row + c;
-            for (unsigned x = 1u; x < 48u; ++x) {
-                p0 += 2u * in; p1 += 2u * in; p2 += 2u * in; out += in;
-                int lo = b0, hi = b1;
-                bird_word a;
-                a = *(const bird_word *)(p0 - in); __asm__("smlabb %0, %2, %3, %0\n\tsmlatt %1, %2, %3, %1" : "+&r"(lo), "+&r"(hi) : "r"(a), "r"(wc[0]));
-                a = *(const bird_word *)(p0);      __asm__("smlabb %0, %2, %3, %0\n\tsmlatt %1, %2, %3, %1" : "+&r"(lo), "+&r"(hi) : "r"(a), "r"(wc[1]));
-                a = *(const bird_word *)(p0 + in); __asm__("smlabb %0, %2, %3, %0\n\tsmlatt %1, %2, %3, %1" : "+&r"(lo), "+&r"(hi) : "r"(a), "r"(wc[2]));
-                a = *(const bird_word *)(p1 - in); __asm__("smlabb %0, %2, %3, %0\n\tsmlatt %1, %2, %3, %1" : "+&r"(lo), "+&r"(hi) : "r"(a), "r"(wc[3]));
-                a = *(const bird_word *)(p1);      __asm__("smlabb %0, %2, %3, %0\n\tsmlatt %1, %2, %3, %1" : "+&r"(lo), "+&r"(hi) : "r"(a), "r"(wc[4]));
-                a = *(const bird_word *)(p1 + in); __asm__("smlabb %0, %2, %3, %0\n\tsmlatt %1, %2, %3, %1" : "+&r"(lo), "+&r"(hi) : "r"(a), "r"(wc[5]));
-                a = *(const bird_word *)(p2 - in); __asm__("smlabb %0, %2, %3, %0\n\tsmlatt %1, %2, %3, %1" : "+&r"(lo), "+&r"(hi) : "r"(a), "r"(wc[6]));
-                a = *(const bird_word *)(p2);      __asm__("smlabb %0, %2, %3, %0\n\tsmlatt %1, %2, %3, %1" : "+&r"(lo), "+&r"(hi) : "r"(a), "r"(wc[7]));
-                a = *(const bird_word *)(p2 + in); __asm__("smlabb %0, %2, %3, %0\n\tsmlatt %1, %2, %3, %1" : "+&r"(lo), "+&r"(hi) : "r"(a), "r"(wc[8]));
-                lo >>= shift; hi >>= shift;
-                bird_word packed;
-                __asm__("usat %0, #13, %0\n\tusat %1, #13, %1\n\tpkhbt %2, %0, %1, lsl #16"
-                        : "+r"(lo), "+r"(hi), "=r"(packed) : : "cc");
-                *(bird_word *)out = packed;
-            }
-        }
-#else
-        for (unsigned x = 1u; x < 48u; ++x) {
-            const int16_t *r0 = r0_base + (x * 2u) * in;
-            const int16_t *r1 = r0 + row_s;
-            const int16_t *r2 = r1 + row_s;
-            int16_t *out = dst_row + x * in;
-            const int16_t *r0l = r0 - in, *r0r = r0 + in;
-            const int16_t *r1l = r1 - in, *r1r = r1 + in;
-            const int16_t *r2l = r2 - in, *r2r = r2 + in;
-            for (unsigned c = 0; c < in; ++c) {
-                const int16_t *wc = weights + c;
-                int sum = bias[c]
-                    + r0l[c]*wc[0]     + r0[c]*wc[in]     + r0r[c]*wc[2u*in]
-                    + r1l[c]*wc[3u*in] + r1[c]*wc[4u*in]  + r1r[c]*wc[5u*in]
-                    + r2l[c]*wc[6u*in] + r2[c]*wc[7u*in]  + r2r[c]*wc[8u*in];
-                out[c] = bird_ts_act((sum + round) >> shift, 1);
-            }
-        }
-#endif
     }
 }
 
@@ -563,25 +489,14 @@ static int people_twostage_detect(const unsigned char *pixels, const struct z72_
 {
     const struct bird_ts_layer *L = people_ts_s1_layers;
 
-    /* 1. Bit-exact 8-strip tiled S4 stem -> s4_dw -> p3_dw -> p3_pw into p3[32x48x24]. */
-    for (unsigned st = 0; st < 8u; ++st) {
-        unsigned py0 = st * 4u;
-        unsigned sy_lo = st == 0u ? 0u : (2u * py0 - 1u);
-        unsigned sy_hi = st == 7u ? 63u : (2u * py0 + 7u);
-        unsigned ky_lo = sy_lo > 0u ? (sy_lo - 1u) : 0u;
-        unsigned ky_hi = sy_hi < 63u ? (sy_hi + 1u) : 63u;
-        unsigned k_rows = ky_hi - ky_lo + 1u;
-
-        people_ts_s4_stem_strip(pixels, ky_lo, k_rows, people_ts_ws.s1.scratch.strip.s4_a);
-        bird_ts_conv_dw(people_ts_ws.s1.scratch.strip.s4_a, people_ts_ws.s1.scratch.strip.s4_b,
-                        96u, k_rows, &L[1]);
-        people_ts_p3_dw_strip(people_ts_ws.s1.scratch.strip.s4_b, k_rows, st == 0u ? 0u : 2u,
-                              people_ts_ws.s1.scratch.strip.p3_dw);
-        bird_ts_conv_pw(people_ts_ws.s1.scratch.strip.p3_dw, people_ts_ws.s1.p3 + py0 * 48u * 24u, 48u, 4u, &L[3], 1);
-    }
+    /* 1. Full-frame S4 stem -> s4_dw -> p3_dw -> p3_pw into p3[32x48x24] (0 redundant halo rows). */
+    people_ts_s4_stem(pixels, people_ts_ws.s1.scratch.s4_a);
+    bird_ts_conv_dw(people_ts_ws.s1.scratch.s4_a, people_ts_ws.s1.main.s4_b, 96u, 64u, &L[1]);
+    bird_ts_conv_dw(people_ts_ws.s1.main.s4_b, people_ts_ws.s1.scratch.p3_dw, 96u, 64u, &L[2]);
+    bird_ts_conv_pw(people_ts_ws.s1.scratch.p3_dw, people_ts_ws.s1.main.p3, 48u, 32u, &L[3], 1);
 
     /* 2. P4 -> P5 -> P5_ctx -> P6 -> FPN P6..P4. */
-    bird_ts_conv_dw(people_ts_ws.s1.p3, people_ts_ws.s1.scratch.net.t0, 48u, 32u, &L[4]);
+    bird_ts_conv_dw(people_ts_ws.s1.main.p3, people_ts_ws.s1.scratch.net.t0, 48u, 32u, &L[4]);
     bird_ts_conv_pw(people_ts_ws.s1.scratch.net.t0, people_ts_ws.s1.scratch.net.p4, 24u, 16u, &L[5], 1);
 
     bird_ts_conv_dw(people_ts_ws.s1.scratch.net.p4, people_ts_ws.s1.scratch.net.t0, 24u, 16u, &L[6]);
@@ -612,14 +527,14 @@ static int people_twostage_detect(const unsigned char *pixels, const struct z72_
 
     /* 4. FPN P4 -> P3 + smooth + Fine P3 Head (48x32). */
     bird_ts_conv_pw(people_ts_ws.s1.scratch.net.t0, people_ts_ws.s1.scratch.net.p4, 24u, 16u, &L[17], 1);
-    bird_ts_upadd_sat(people_ts_ws.s1.p3, people_ts_ws.s1.scratch.net.p4, 48u, 32u, 24u);
-    bird_ts_conv_dw(people_ts_ws.s1.p3, people_ts_ws.s1.scratch.p3_f, 48u, 32u, &L[18]);
-    bird_ts_conv_pw(people_ts_ws.s1.scratch.p3_f, people_ts_ws.s1.p3, 48u, 32u, &L[20], 0);
+    bird_ts_upadd_sat(people_ts_ws.s1.main.p3, people_ts_ws.s1.scratch.net.p4, 48u, 32u, 24u);
+    bird_ts_conv_dw(people_ts_ws.s1.main.p3, people_ts_ws.s1.scratch.p3_f, 48u, 32u, &L[18]);
+    bird_ts_conv_pw(people_ts_ws.s1.scratch.p3_f, people_ts_ws.s1.main.p3, 48u, 32u, &L[20], 0);
 
     struct people_ts_cand h3, f3, head, face;
-    people_ts_decode_grid(people_ts_ws.s1.p3, 48u, 32u, 8u, 0u, people_ts_ext_p3_lut,
+    people_ts_decode_grid(people_ts_ws.s1.main.p3, 48u, 32u, 8u, 0u, people_ts_ext_p3_lut,
                           10, 56, 6, 84, roi, &h3);
-    people_ts_decode_grid(people_ts_ws.s1.p3, 48u, 32u, 8u, 5u, people_ts_ext_p3_lut,
+    people_ts_decode_grid(people_ts_ws.s1.main.p3, 48u, 32u, 8u, 5u, people_ts_ext_p3_lut,
                           10, 56, 6, 84, roi, &f3);
     people_ts_combine_dual(&h3, &h4, PEOPLE_TS_HP3_OFF, PEOPLE_TS_HP4_OFF, &head);
     people_ts_combine_dual(&f3, &f4, PEOPLE_TS_FP3_OFF, PEOPLE_TS_FP4_OFF, &face);
