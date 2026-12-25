@@ -147,6 +147,7 @@ FEATURES = {
     "z72_photo_orientation": ("photo_orientation/photo_file.c", "photo_orientation/peer_write.c"),
     # Fires through the trap focus release engine; watches subject AF recognition jobs.
     "z72_auto_capture": ("auto_capture/capture.c", "auto_capture/settings.c", "auto_capture/menu.c"),
+    "z72_menu_scroll": ("menu_scroll/scroll.c", "menu_scroll/trace.c"),
 }
 AUXILIARY = {
     "z72_wifi_settings": ("wifi_settings/auxiliary.c", None, ()),
@@ -181,9 +182,11 @@ def build_wireless(directory):
                       for _, _, names in units for name in names)
     (directory / "wireless_offsets.h").write_text(exports, encoding="ascii")
 
-def build(*, defines=("Z72_BIRD_S4",)):
+def build(*, defines=("Z72_BIRD_S4",), menu_scroll_trace=False):
     sources = [SDK / name for name in CORE]
     sources.extend(EXTENSIONS / "plugins" / name for files in FEATURES.values() for name in files)
+    if menu_scroll_trace:
+        defines = (*defines, "Z72_MENU_SCROLL_TRACE=1")
     if "z72_photo_xpan" in FEATURES:
         defines = (*defines, "Z72_PHOTO_XPAN")
     with tempfile.TemporaryDirectory(prefix="z72-feature-registry-") as temp:
@@ -219,11 +222,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--slave-output", type=Path, help="Build the matching R5 subject AF companion")
+    parser.add_argument("--menu-scroll-trace", action="store_true",
+                        help="Test builds only: log menu scrolling to CSV on the module SD card")
     args = parser.parse_args()
     if args.slave_output and args.output.resolve() == args.slave_output.resolve():
         parser.error("--output and --slave-output must be distinct")
     try:
-        image, report = build()
+        image, report = build(menu_scroll_trace=args.menu_scroll_trace)
     except inline_hooks.HookConflict as error:
         parser.exit(1, f"error: {error}\n")
     if args.slave_output:
