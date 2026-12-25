@@ -89,6 +89,7 @@ static z72_u32 dispatch_live(z72_u32 a,z72_u32 b,z72_u32 c,z72_u32 d)
     z72_user_settings_update();
     z72_photo_af_dial_update();
     z72_features_update_live();
+    z72_live_status_before();
     z72_photo_af_hud_before();
     z72_u32 output_before=Z72_DISPLAY_WORD(Z72_ACTIVE_OUTPUT_BITS)&7u;
     z72_u32 result=Z72_LIVE_UPDATE_NATIVE(a,b,c,d);

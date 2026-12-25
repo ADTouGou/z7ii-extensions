@@ -1,9 +1,8 @@
 /* SPDX-License-Identifier: MIT */
 #include "wide.h"
 #include "setup_switch.h"
-#include "photo_af.h"
 
-enum { WIDE_ROW_ID=0x2e20, WIDE_ROOT=0, WIDE_PRESET, WIDE_SIZE, WIDE_SUBJECT_VIEW,
+enum { WIDE_ROW_ID=0x2e20, WIDE_ROOT=0, WIDE_SIZE, WIDE_SUBJECT_VIEW,
        WIDE_VIEW_COUNT, WIDE_STOCK_EVENTS=ROTATION_EVENTS, WIDE_MAX_ROWS=WIDE_SUBJECT_COUNT,
        WIDE_PREVIEW_EDGES=4, WIDE_PREVIEW_HINT_ID=0x2e30, WIDE_PREVIEW_WIDGET_ID=0x2e31 };
 static z72_u32 wide_subject_values[WIDE_MAX_ROWS]={1,2,0};
@@ -12,7 +11,7 @@ static struct {
     z72_u32 header[6],title[40],rows[WIDE_MAX_ROWS][7],maps[WIDE_MAX_ROWS];
     z72_u32 events[WIDE_MAX_ROWS][WIDE_STOCK_EVENTS+1][4];
 } wide_views[WIDE_VIEW_COUNT];
-static z72_u32 wide_callbacks[5],wide_layout[4],wide_view,wide_editing,wide_preset_row,wide_size_draft;
+static z72_u32 wide_callbacks[5],wide_layout[4],wide_view,wide_editing,wide_size_draft;
 static const z72_u32 wide_size_row[]={72u|(388u<<16),702u|(436u<<16)};
 static const z72_u32 wide_size_label[]={78u|(392u<<16),670u|(432u<<16)};
 static const z72_u32 wide_size_layout[]={1,(z72_u32)wide_size_row,
@@ -81,10 +80,9 @@ static void wide_page_init(const z72_u32 *page)
         return;
     }
     if (wide_view==WIDE_ROOT) row=wide_editing;
-    if (wide_view==WIDE_PRESET) row=wide_preset_row;
     if (wide_view==WIDE_SUBJECT_VIEW)
         for (z72_u32 i=0;i<wide_subject_count;++i)
-            if (wide_subject_values[i]==wide_subject(wide_editing)) row=i;
+            if (wide_subject_values[i]==af_detection_subject()) row=i;
     z72_u32 id=wide_row_id(wide_view,row);
     if (CALL(0x1063bf77u,z72_u32,void)()!=1)
         CALL(0x10638983u,void,const z72_u32 *,z72_u32)(page,id);
@@ -98,11 +96,7 @@ static u32 first_label;
 static u32 wide_show(u32 view)
 {
     u32 previous=wide_view;
-    wide_views[WIDE_PRESET].title[0]=first_label+TEXT_C1+wide_editing;
-    u32 subject=wide_subject(wide_editing);
-    const struct wide_subject_provider *provider=wide_subject_provider(subject);
-    wide_views[WIDE_PRESET].rows[1][5]=subject<3 ? z72_photo_af_icon(5u+subject) :
-        (provider ? provider->icon : 0xd7u);
+    wide_views[WIDE_SIZE].title[0]=first_label+TEXT_C1+wide_editing;
     wide_view=view;
     u32 result=z72_setup_menu_show_child(wide_views[previous].header,wide_views[view].header,wide_callbacks);
     if (result) wide_view=previous;
@@ -118,29 +112,23 @@ static z72_u32 wide_open(z72_u32 a,z72_u32 b,z72_u32 c,z72_u32 d)
     return open_page(wide_views[WIDE_ROOT].header,wide_callbacks);
 }
 
-
 static z72_u32 wide_back(z72_u32 a,z72_u32 b,z72_u32 c,z72_u32 d)
 {
     (void)a; (void)b; (void)c; (void)d;
-    return wide_show(wide_view==WIDE_PRESET ? WIDE_ROOT : WIDE_PRESET);
+    return wide_show(WIDE_ROOT);
 }
 
 static z72_u32 wide_pick(z72_u32 row)
 {
+    if (wide_view==WIDE_SUBJECT_VIEW)
+        return row>=wide_subject_count || !af_detection_save(wide_subject_values[row]);
     if (wide_view==WIDE_ROOT) {
         wide_editing=row;
-        wide_preset_row=0;
-        return wide_show(WIDE_PRESET);
+        wide_size_draft=wide_size(row);
+        return wide_show(WIDE_SIZE);
     }
-    if (wide_view==WIDE_PRESET) {
-        wide_preset_row=row;
-        if (!row) wide_size_draft=wide_size(wide_editing);
-        return wide_show(row ? WIDE_SUBJECT_VIEW : WIDE_SIZE);
-    }
-    u32 size=wide_view==WIDE_SIZE ? wide_size_draft : wide_size(wide_editing);
-    u32 subject=wide_view==WIDE_SIZE ? wide_subject(wide_editing) : wide_subject_values[row];
-    if (!wide_save_preset(wide_editing,size,subject)) return 1;
-    return wide_show(WIDE_PRESET);
+    if (!wide_save_size(wide_editing,wide_size_draft)) return 1;
+    return wide_show(WIDE_ROOT);
 }
 
 #define WIDE_PICK(row) \
@@ -191,25 +179,27 @@ static struct z72_menu_page prepare(u32 label,z72_open_setup_choice opener)
     const z72_u32 *stock=(const z72_u32 *)0xb18545fcu;
     const z72_u32 *events=(const z72_u32 *)WORD(stock[4]);
 
-    wide_subject_count=WIDE_SUBJECT_BIRDS;
-    for (unsigned id=WIDE_SUBJECT_BIRDS;id<WIDE_SUBJECT_COUNT;++id)
-        if (wide_subject_provider(id)) wide_subject_values[wide_subject_count++]=id;
-    int extended=wide_subject_count>WIDE_SUBJECT_BIRDS;
-    const u32 counts[]={2,2,1,wide_subject_count};
-    const u32 titles[]={label+TEXT_ROOT,label+TEXT_C1,label+TEXT_SIZE,label+TEXT_SUBJECT};
-    const u32 labels[]={label+TEXT_C1,0,0,label+TEXT_PEOPLE};
-    const u32 preset_labels[]={label+TEXT_SIZE,label+TEXT_SUBJECT};
+    static const unsigned char subjects[]={
+        WIDE_SUBJECT_BIRDS,WIDE_SUBJECT_VEHICLE,WIDE_SUBJECT_AIRCRAFT,WIDE_SUBJECT_USB
+    };
+    wide_subject_count=2;
+    for (unsigned i=0;i<sizeof(subjects);++i)
+        if (wide_subject_provider(subjects[i])) wide_subject_values[wide_subject_count++]=subjects[i];
+    wide_subject_values[wide_subject_count++]=0;
+    const u32 counts[]={2,1,wide_subject_count};
+    const u32 titles[]={label+TEXT_ROOT,label+TEXT_C1,0};
+    const u32 labels[]={label+TEXT_C1,0,0};
     const z72_menu_callback picks[]={wide_pick0,wide_pick1,wide_pick2,wide_pick3,wide_pick4,wide_pick5,wide_pick6};
-    _Static_assert(sizeof(picks)/sizeof(*picks)==WIDE_MAX_ROWS,"One action per preset subject row");
+    _Static_assert(sizeof(picks)/sizeof(*picks)==WIDE_MAX_ROWS,"One action per detection option");
     for (z72_u32 i=1;i<4;++i) wide_layout[i]=WORD(setup[1]+4*i);
     wide_layout[0]=2;
     for (z72_u32 view=0;view<WIDE_VIEW_COUNT;++view) {
         z72_u32 choice=view==WIDE_SUBJECT_VIEW;
-        z72_u32 nested=view!=WIDE_ROOT;
+        z72_u32 nested=view==WIDE_SIZE;
         z72_u32 *header=wide_views[view].header;
         const z72_u32 *source=choice ? stock : setup;
         for (z72_u32 i=0;i<6;++i) header[i]=source[i];
-        header[1]=choice ? (extended ? setup[1] : 0x1187c510u) :
+        header[1]=choice ? setup[1] :
             (z72_u32)(view==WIDE_SIZE ? wide_size_layout : wide_layout);
         for (z72_u32 i=0;i<24;++i) wide_views[view].title[i]=WORD(stock[2]+4*i);
         wide_views[view].title[0]=titles[view];
@@ -232,30 +222,36 @@ static struct z72_menu_page prepare(u32 label,z72_open_setup_choice opener)
         header[3]=(z72_u32)wide_views[view].rows;
         header[4]=(z72_u32)wide_views[view].maps;
         header[5]=(counts[view]<<16)|counts[view];
-        if (choice && extended) header[5]=(setup[5]&0xffff0000u)|counts[view];
+        if (choice) header[5]=(setup[5]&0xffff0000u)|counts[view];
         for (z72_u32 row=0;row<counts[view];++row) {
             z72_u32 *item=wide_views[view].rows[row];
             for (z72_u32 i=0;i<7;++i) item[i]=WORD(source[3]+i*4);
-            item[0]=view==WIDE_PRESET ? preset_labels[row] : labels[view]+row;
-            if (choice && row>=WIDE_SUBJECT_BIRDS) item[0]=wide_subject_provider(wide_subject_values[row])->label;
+            if (choice) {
+                u32 id=wide_subject_values[row];
+                item[0]=id>=WIDE_SUBJECT_BIRDS ? wide_subject_provider(id)->label :
+                    label+(id ? TEXT_PEOPLE+id-1 : TEXT_OFF);
+            } else item[0]=labels[view]+row;
             item[1]=item[2]=0xffffu;
             item[3]=0;
             item[4]=choice || view==WIDE_SIZE ? 0x1000u : 0x1001u;
             item[5]=choice || view==WIDE_SIZE ? 0xffffu : 0xd7u;
             item[6]=wide_row_id(view,row);
-            z72_u32 event_count=WIDE_STOCK_EVENTS+(view==WIDE_SIZE);
-            for (z72_u32 i=0;i<event_count;++i) {
+            for (z72_u32 i=0;i<=WIDE_STOCK_EVENTS;++i) {
                 z72_u32 *map=wide_views[view].events[row][i];
                 z72_u32 index=i==WIDE_STOCK_EVENTS ? WIDE_STOCK_EVENTS-1 : i;
                 for (z72_u32 j=0;j<4;++j) map[j]=events[index*4+j];
-                if (view==WIDE_SIZE && i==WIDE_STOCK_EVENTS-1) map[0]=0x270;
-                if (map[0]==0x257 || map[0]==0x25c || map[0]==0x27d || map[0]==0x252 ||
-                    (view==WIDE_SIZE && map[0]==0x24f)) {
-                    map[1]=(z72_u32)picks[row]; map[2]=0; map[3]=0x430;
+                /* Keep both native Left entries for top-level lists. Insert
+                 * alternate Right before the sentinel, as in f2. */
+                if (i==WIDE_STOCK_EVENTS-1) map[0]=0x270;
+                if (map[0]==0x257 || map[0]==0x270 || map[0]==0x25c || map[0]==0x27d ||
+                    (nested && (map[0]==0x24f || map[0]==0x252))) {
+                    map[1]=(z72_u32)picks[row]; map[2]=0; map[3]=choice ? 0x431 : 0x430;
                 }
-                if (map[0]==0x256 || map[0]==0x271 || map[0]==0x2cf || map[0]==0x27f) {
-                    map[1]=nested ? (z72_u32)wide_back : 0;
-                    map[2]=0; map[3]=nested ? 0x430 : 0x431;
+                if (!nested && (map[0]==0x252 || map[0]==0x27f)) {
+                    map[1]=map[2]=0; map[3]=0x430;
+                }
+                if (nested && (map[0]==0x2cf || map[0]==0x27f)) {
+                    map[1]=(z72_u32)wide_back; map[2]=0; map[3]=0x430;
                 }
                 if (view==WIDE_SIZE) {
                     z72_menu_callback adjust=0;
@@ -283,12 +279,12 @@ static struct z72_menu_page prepare(u32 label,z72_open_setup_choice opener)
 static const unsigned short *text(u32 language,u32 offset)
 {
     static const unsigned short *const labels[][TEXT_COUNT]={
-        {u"Custom wide-area AF",u"Wide-area AF (C1)",u"Wide-area AF (C2)",u"Subject detection",
-         u"People",u"Animals",u"Off",u"Focus area size",u"MENU Done"},
-        {u"自定义宽区域 AF",u"宽区域 AF（C1）",u"宽区域 AF（C2）",u"主体识别",
-         u"人物",u"动物",u"关闭",u"对焦区域大小",u"MENU 完成"},
-        {u"自訂寬區域 AF",u"寬區域 AF（C1）",u"寬區域 AF（C2）",u"主體偵測",
-         u"人物",u"動物",u"關閉",u"對焦區域大小",u"MENU 完成"}
+        {u"Custom wide-area AF",u"Wide-area AF (C1)",u"Wide-area AF (C2)",
+         u"People",u"Animals",u"OFF",u"MENU Done"},
+        {u"自定义宽区域 AF",u"宽区域 AF（C1）",u"宽区域 AF（C2）",
+         u"人物",u"动物",u"关闭",u"MENU 完成"},
+        {u"自訂寬區域 AF",u"寬區域 AF（C1）",u"寬區域 AF（C2）",
+         u"人物",u"動物",u"關閉",u"MENU 完成"}
     };
     return labels[language][offset];
 }
@@ -297,4 +293,31 @@ static u32 status(void) { return 0xd7u; }
 
 const struct z72_feature_setup wide_menu={
     .group=Z72_PHOTO_GROUP,.label_count=TEXT_COUNT,.label=text,.open=wide_open,.value=status,.bind_page=prepare
+};
+
+static u32 detection_status(void)
+{
+    /* The combined Wide-L/subject icon would imply an area selection. */
+    return af_detection_subject() ? 0xd2u : 0xd1u;
+}
+
+static u32 detection_open(u32 a,u32 b,u32 c,u32 d)
+{
+    (void)a; (void)b; (void)c; (void)d;
+    if (WORD(ROTATION_PAGE+0x24)) return 1;
+    wide_view=WIDE_SUBJECT_VIEW;
+    return open_page(wide_views[wide_view].header,wide_callbacks);
+}
+
+/* The wide-area editor above constructs the common choice page first. */
+static struct z72_menu_page detection_bind(u32 label,z72_open_setup_choice opener)
+{
+    open_page=opener;
+    wide_views[WIDE_SUBJECT_VIEW].title[0]=label;
+    return (struct z72_menu_page){wide_views[WIDE_SUBJECT_VIEW].header,wide_callbacks};
+}
+
+const struct z72_feature_setup af_detection_menu={
+    .group=Z72_PHOTO_GROUP,.labels={u"AF Detection options",u"AF 主体识别选项",u"AF 主體偵測選項"},
+    .open=detection_open,.value=detection_status,.bind_page=detection_bind
 };

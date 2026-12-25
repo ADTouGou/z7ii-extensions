@@ -4,8 +4,10 @@
 #include "features.h"
 enum disp_target { DISP_LCD, DISP_EVF, DISP_TARGETS };
 enum { DISP_LIVE_PAGES=4, DISP_CHOICES=5, DISP_MASTER=16, DISP_INFO_PAGE=32, DISP_PAGES_MASK=47 };
-/* Page words: eight information switches, grid style, then three overlays. */
-enum { DISP_DETAILS=255, DISP_GRID_MASK=7<<8, DISP_HISTOGRAM=1<<11,
+/* Keep the original page format. A non-empty legacy nibble enables the
+ * corresponding group. Only editing a group replaces its individual bits. */
+enum { DISP_BASIC=0x0f, DISP_DETAILED=0xf0, DISP_INFO_MASK=DISP_BASIC|DISP_DETAILED,
+       DISP_GRID_MASK=7<<8, DISP_HISTOGRAM=1<<11,
        DISP_HORIZON=1<<12, DISP_HIGHLIGHTS=1<<13 };
 static inline z72_u32 disp_choices(enum disp_target target)
 {

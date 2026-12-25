@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: MIT */
 #include "photo_status.h"
+#include "photo_af.h"
 #include "features.h"
 #include "inline_call.h"
 #include "photo_capture_state.h"
@@ -79,6 +80,8 @@ static int status_mode_visible(z72_u32 mode)
 static z72_u32 draw_live_status(z72_u32 root,z72_u32 abort_draw)
 {
     z72_u32 mode=WORD(0xb25519b8u);
+    if (!mode && (root==LCD_ROOT || root==EVF_ROOT) && z72_photo_af_count())
+        z72_photo_af_hud_prepare_draw(root);
     if (status_mode_visible(mode) && !!last_movie_layout==(mode==1u) &&
         ((root==LCD_ROOT && last_output==Z72_LCD_OUTPUT) ||
          (root==EVF_ROOT && last_output==Z72_EVF_OUTPUT)) && live_status_output()==last_output) {
@@ -97,6 +100,14 @@ static z72_u32 draw_live_status(z72_u32 root,z72_u32 abort_draw)
         }
     }
     return CALL(0x104847c3u,z72_u32,z72_u32,z72_u32)(root,abort_draw);
+}
+
+void z72_live_status_before(void)
+{
+    /* AF can be the only custom indicator at power-on. Install before
+     * the first native update, even when the status row is still empty. */
+    if (status_draw_hook==Z72_INLINE_BUSY)
+        status_draw_hook=z72_inline_call_install(&status_draw_site,(z72_u32)draw_live_status);
 }
 
 static int stock_status_visible(void)
@@ -194,8 +205,6 @@ void z72_live_status_update(z72_u32 output_before)
     int evf=output==Z72_EVF_OUTPUT;
     z72_u32 orientation=evf ? 0 : z72_lcd_live_orientation();
     if (z72_display_work_pending() || !CALL(0x1052336bu,z72_u32,void)()) return;
-    if (count && status_draw_hook==Z72_INLINE_BUSY)
-        status_draw_hook=z72_inline_call_install(&status_draw_site,(z72_u32)draw_live_status);
     z72_u32 page=CALL(0x1063c7d5u,z72_u32,z72_u32)(evf ? Z72_PHOTO_EVF_PAGE : Z72_PHOTO_LCD_PAGE);
     if (page!=last_page || __atomic_exchange_n(&invalidated,0,__ATOMIC_ACQ_REL)) repaint_passes=REPAINT_PASSES;
     last_page=page;

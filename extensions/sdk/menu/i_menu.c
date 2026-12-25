@@ -125,7 +125,7 @@ int z72_i_menu_prepare(void)
             setting_direction_map=photo->map_setting_direction;
         }
     }
-    if (z72_photo_af_count()>Z72_AF_NATIVE) clients[0]=&z72_photo_af_i;
+    if (z72_photo_af_count()) clients[0]=&z72_photo_af_i;
     if ((clients[0] || clients[1] || observes_photo || consumes_photo) &&
         WORD(INPUT_SLOT)!=(z72_u32)Z72_I_NATIVE_INPUT) return 0;
     if ((clients[0] || clients[1]) && WORD(EVENT_SLOT)!=(z72_u32)Z72_I_NATIVE_EVENT) return 0;

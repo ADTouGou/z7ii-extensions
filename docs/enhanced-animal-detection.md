@@ -8,7 +8,7 @@ v0.43.0 的「照片拍摄菜单 → 增强动物识别」提供关、猫、狗�
 
 模式保存在模块加载卡的 `EXTENSIONS/PETMODE.CFG`，FAT32 使用 `Z72EXT` 目录。从旧版升级后请重新选猫或狗。旧版开关保留在原来的 `PETAF.CFG`，换回旧版时仍可使用。
 
-选择照片 AF-S 或 AF-C，再选择「自动区域 AF（动物）」或「宽区域 AF（L－动物）」。原厂候选优先。空缺时，副 E6 使用所选物种的 Gen2 模型补检。主 E6 确认两帧位置和尺寸一致后，将头框交给原厂跟踪与对焦。R14b 会收缩贴边头框，最小保留尺寸为 12×12。副 E6 不可用时由原厂识别处理。 [PR #44](https://github.com/JKWTCN/z7ii-extensions/pull/44)
+选择照片 AF-S 或 AF-C，在「照片拍摄菜单 → [AF 主体识别选项](af-detection.md)」选择「动物」。AF 区域模式可选自动区域 AF、宽区域 AF（L）、C1 或 C2。原厂候选优先。空缺时，副 E6 使用所选物种的 Gen2 模型补检。主 E6 确认两帧位置和尺寸一致后，将头框交给原厂跟踪与对焦。R14b 会收缩贴边头框，最小保留尺寸为 12×12。副 E6 不可用时由原厂识别处理。 [PR #44](https://github.com/JKWTCN/z7ii-extensions/pull/44)
 
 ### v0.43.0 实机记录
 
@@ -51,7 +51,7 @@ Z 7 II 实机确认了副核推理与往返计时，295 次完成的请求中返
 
 In v0.43.0, **Photo Shooting Menu → Enhanced animal detection** offers Off, Cat, and Dog. It defaults to Off. Use host `1.70-r5` with matching `Z72APP.BIN` and `Z72SLV.BIN` files on the same card. The module saves the mode to `EXTENSIONS/PETMODE.CFG` or `Z72EXT/PETMODE.CFG` on FAT32. After upgrading, select Cat or Dog again. The previous switch stays in `PETAF.CFG` for use with the older module.
 
-Use photo AF-S or AF-C with **Auto-area AF (animals)** or **Wide-area AF (L-animals)**. Nikon's candidates take priority. When the list is empty, the second EXPEED 6 runs the Gen2 model for the selected species. The main processor checks agreement across two frames and passes the candidate to Nikon for tracking and focusing. R14b clips head boxes at frame edges and keeps boxes at least 12×12. Nikon animal detection handles the frame when the companion is unavailable. [PR #44](https://github.com/JKWTCN/z7ii-extensions/pull/44)
+In photo AF-S or AF-C, choose **Photo Shooting Menu → [AF Detection options](af-detection.md#english) → Animals**. Select Auto-area AF, Wide-area AF (L), C1 or C2. Nikon's candidates take priority. When the list is empty, the second EXPEED 6 runs the Gen2 model for the selected species. The main processor checks agreement across two frames and passes the candidate to Nikon for tracking and focusing. R14b clips head boxes at frame edges and keeps boxes at least 12×12. Nikon animal detection handles the frame when the companion is unavailable. [PR #44](https://github.com/JKWTCN/z7ii-extensions/pull/44)
 
 Camera logs recorded three Cat submissions and nine Dog submissions to Nikon AF. The Dog model passed its eye-lock check five times, while the Cat model ran the eye stage without reaching the threshold. The eye check places the head-box center between the two eyes. These logs do not identify individual eye-lock submissions or verify focus on an eye. They also do not distinguish the exact R14 and R14b builds, so the edge-box and small-target changes still need specific verification. Use **Setup Menu → Export log** to read `[pet_af]`.
 
