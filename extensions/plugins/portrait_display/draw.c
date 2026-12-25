@@ -32,6 +32,29 @@ static void clear_band(struct z72_lcd_box box,u32 orientation)
     CALL(OSD_CLEAR,void,const u32 *)(args);
 }
 
+static u32 menu_draw_layout(enum page page,u32 layout)
+{
+    u32 next=take_menu_rotation();
+    if (next) {
+        /* Clear the previous grid, title and hints on the LCD OSD
+         * before the first widget of the full rebuild. */
+        footer_orientation=footer_dirty=dial_orientation=0;
+        clear_band((struct z72_lcd_box){0,0,LCD_W,LCD_H},Z72_LCD_LANDSCAPE);
+    } else {
+        /* Ordinary partial paints keep the layout shared with input. */
+        if (layout) return layout;
+        u32 sensed=CALL(ORIENTATION_GET,u32,void)();
+        if (!WORD(SHOOTING_MODE)) {
+            if (sensed>UPSIDE_DOWN) sensed=z72_lcd_live_orientation();
+        } else if (grid_page(page) && !is_rotated(sensed)) {
+            return 0; /* The movie grid still latches landscape at its backdrop. */
+        }
+        next=is_rotated(sensed) ? sensed : LANDSCAPE_LAYOUT;
+    }
+    set_menu_orientation(next);
+    return next;
+}
+
 static void begin_footer(u32 orientation)
 {
     if (!footer_dirty && footer_orientation==orientation) return;
@@ -537,38 +560,36 @@ u32 portrait_draw(volatile u32 *message)
     u32 toast=page==LIVE && is_rotated(layout) &&
              (text || command==0x13 || command==0x16 || command==0x17) && touch_toast_target(target);
     if (page==OTHER || page==NATIVE_SCREEN || (target!=2 && !toast)) return 0;
-    /* Read the sensor only when choosing a menu's opening layout. */
-    u32 orientation=!layout && page!=LIVE ? CALL(ORIENTATION_GET,u32,void)() : 0;
-    if (page==LIVE_ADJUST) {
-        /* Match the i-menu lifetime: input and drawing use the opening orientation. */
+    u32 address=message[5];
+    if (!text) {
+        if (message[3]!=Z72_GRAPHICS_COMPLETE) return 0;
+        switch (command) {
+        case 0x13: words=8; break;
+        case 0x16: case 0x17: words=7; break;
+        case 0x19: case 0x1c: words=19; break;
+        case 0x1a: words=25; break;
+        default: return 0;
+        }
+        if (!ram_words(address,words)) return 0;
+    }
+    if (grid || page==SETTING) {
+        layout=menu_draw_layout(page,layout);
+    } else if (page==LIVE_ADJUST) {
+        /* Exposure adjustments keep their opening orientation. */
         layout=adjust;
         if (!layout) {
+            u32 orientation=CALL(ORIENTATION_GET,u32,void)();
             layout=is_rotated(orientation) ? orientation : LANDSCAPE_LAYOUT;
             set_adjustment_orientation(layout);
         }
-    } else if (!layout && (page==SETTING || (grid && is_rotated(orientation)))) {
-        layout=is_rotated(orientation) ? orientation : LANDSCAPE_LAYOUT;
-        set_menu_orientation(layout);
     }
     if (text) {
-        if (grid && !layout) layout=orientation;
         if (!is_rotated(layout)) return 0;
         u32 handled=portrait_text(message,toast ? LIVE_TOAST : page,layout);
         if (!handled && grid) footer_dirty=1;
         return handled;
     }
-    if (message[3]!=Z72_GRAPHICS_COMPLETE) return 0;
     u32 image=command>=0x19 && command<=0x1c && command!=0x1b;
-    switch (command) {
-    case 0x13: words=8; break;
-    case 0x16: case 0x17: words=7; break;
-    case 0x19: words=19; break;
-    case 0x1a: words=25; break;
-    case 0x1c: words=19; break;
-    default: return 0;
-    }
-    u32 address=message[5];
-    if (!ram_words(address,words)) return 0;
     const volatile u32 *source=(const volatile u32 *)address;
     struct z72_lcd_box stock;
     u32 angle=0;
@@ -620,10 +641,7 @@ u32 portrait_draw(volatile u32 *message)
     /* The top grid border can extend two pixels into the stock dial strip. */
     if (dial && !image && stock.y>=OLD_TOP-2 && stock.h<=2 &&
         stock.w>=CELL_W-2 && stock.w<=CELL_W+3) dial=0;
-    if ((backdrop || clear_title || dial) && layout==0) {
-        layout=is_rotated(orientation) ? orientation : LANDSCAPE_LAYOUT;
-        set_menu_orientation(layout);
-    }
+    if ((backdrop || clear_title || dial) && !layout) set_menu_orientation(LANDSCAPE_LAYOUT);
     if (!is_rotated(layout)) return 0;
     u32 inverted=layout==UPSIDE_DOWN;
     u32 hint=!inverted && grid && onscreen(stock,LCD_W+4,LCD_H+4) && stock_hint(stock.y,stock.y+stock.h);

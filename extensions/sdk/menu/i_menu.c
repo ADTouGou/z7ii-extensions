@@ -27,14 +27,19 @@ static int root_visible(void)
         WORD(APP_STATE+4u) && (scene==0u || scene==0x3100u);
 }
 
-void z72_movie_i_refresh_root(void)
+void z72_i_menu_request_update(void)
 {
-    if (!clients[1] || WORD(0xb25519b8u)!=1u || !root_visible()) return;
-    __atomic_store_n(&movie_root_refresh,1u,__ATOMIC_RELEASE);
     /* GuiMnu consumes notification 0x1b at 1053ee56 and updates the active app. */
     ((void (*)(z72_u32,z72_u32))0x104bd99fu)(0x1bu,0);
     const z72_u32 event=((z72_u32 (*)(void))0x10634031u)();
     ((void (*)(z72_u32,z72_u32))0x10634089u)(event,0x80u);
+}
+
+void z72_movie_i_refresh_root(void)
+{
+    if (!clients[1] || WORD(0xb25519b8u)!=1u || !root_visible()) return;
+    __atomic_store_n(&movie_root_refresh,1u,__ATOMIC_RELEASE);
+    z72_i_menu_request_update();
 }
 
 static void notify_photo(enum z72_photo_i_phase phase)
@@ -86,6 +91,20 @@ static z72_u32 dispatch_i_event(z72_u32 code)
 {
     z72_u32 mode=WORD(0xb25519b8u);
     return mode<2 && clients[mode] ? clients[mode]->event(code) : Z72_I_NATIVE_EVENT(code);
+}
+
+int z72_i_rebuild_allowed(void)
+{
+    /* C 1.70 event 2 at 105c1ec4 closes the menu if either check fails. */
+    return !((z72_u32 (*)(z72_u32))0x1061dd6du)(0x2c) &&
+        (((z72_u32 (*)(void))0x10631501u)()!=4 || !((z72_u32 (*)(void))0x1069577du)());
+}
+
+void z72_photo_i_rebuild(void)
+{
+    /* GuiMnu only. Keep the registered AF picker on its private descriptors. */
+    if (!WORD(0xb25519b8u) && WORD(APP_STATE+4u) && z72_i_rebuild_allowed())
+        dispatch_i_event(2u);
 }
 
 static void dispatch_picture_key(z72_u32 key)

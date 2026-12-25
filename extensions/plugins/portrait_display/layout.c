@@ -2,8 +2,8 @@
 #include "portrait.h"
 #include "photo_status.h"
 
-/* The graphics task records the opening layout. Input and drawing share it
- * until the camera closes that menu or adjustment app. */
+/* Input shares the graphics task's last painted layout, including while
+ * a photo i-menu rotation is waiting for a full repaint. */
 static u32 layout_orientation,adjust_orientation,external_app;
 
 u32 menu_orientation(void)

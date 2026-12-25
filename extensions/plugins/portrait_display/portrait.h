@@ -82,6 +82,8 @@ u32 movie_meter_label(struct z72_lcd_box physical,struct z72_lcd_box *logical,u3
 int portrait_input_ready(void);
 void portrait_input_install(void);
 extern __attribute__((visibility("hidden"))) const struct z72_photo_i_client portrait_photo_i;
+void portrait_menu_frame(u32 route,u32 frame);
+u32 take_menu_rotation(void);
 void portrait_live_touch(u32 orientation);
 void portrait_live_before(void);
 void portrait_live_after(void);

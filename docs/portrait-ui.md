@@ -36,6 +36,14 @@ The movie portrait layout, including the audio meters, WIDE indicator, and track
 
 ## Portrait i menu / 竖拍 i 菜单
 
+With **Auto rotate info** enabled, turn the camera while the photo i menu is open on the rear monitor. The same twelve items move from six columns and two rows to four columns and three rows in either portrait orientation. The highlight stays on the same item. Touch and directional controls follow the new layout. If you are holding a tile, rotation waits until you release it.
+
+启用**自动旋转信息显示**后，在后屏打开照片 i 菜单，转动相机即可切换布局。横拍时为 6 列 2 行，向左或向右竖拍时为 4 列 3 行。原来的选中项保持高亮，触控和方向键跟随新布局。按住菜单项时，松手后再旋转。
+
+Rotation with the menu already open has been checked in ARM emulation. Verification on a Z 7II is pending.
+
+菜单打开后随相机转动的功能已通过 ARM 模拟测试，待 Z 7II 实机验证。
+
 从 v0.39.1 起，行末按右进入下一行首项，行首按左进入上一行末项。到达菜单首尾时循环。
 
 Starting with v0.39.1, pressing Right at the end of a row moves to the first item of the next row. Pressing Left at the start of a row moves to the last item of the previous row. Navigation wraps at the ends of the menu.

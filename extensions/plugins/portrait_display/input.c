@@ -2,10 +2,13 @@
 #include "portrait.h"
 #include "i_menu.h"
 #include "menu_scroll_trace.h"
+#include "live_frame.h"
 
 enum {
     APP_SWITCH_STOCK=0x1053cf67u,
     COLOR_KEY=0x105b5807u, COLOR_DETAIL_KEY=0x10658f75u,
+    MENU_POOL=I_MENU_STATE+4, MENU_REBUILDING=I_MENU_STATE+0x20,
+    MENU_INITIAL_PAINT=I_MENU_STATE+0x24, MENU_PRESSED_TILE=I_MENU_STATE+0x30,
     TOUCH_SLOT=0xb181da00u, TOUCH_STOCK=0x1053d635u,
     NAV_MODE=0xb18241dcu, NAV_SLOT=0xb18241e4u, NAV_TABLE=0x123be178u,
     NAV_MODES=18u, NAV_COUNT=0xb203250cu, NAV_INDEX=0xb2032510u
@@ -59,8 +62,59 @@ static u32 photo_setting_direction(u32 direction)
     return direction;
 }
 
+static u32 changed_photo_layout(void)
+{
+    if (!WORD(MENU_POOL) || WORD(SHOOTING_MODE)) return 0;
+    u32 layout=menu_orientation();
+    if (!layout || z72_settled_output()!=Z72_LCD_OUTPUT) return 0;
+    enum page page=current_page();
+    if ((!grid_page(page) && page!=SETTING) || BYTE(I_MENU_STATE)>2 ||
+        WORD(MENU_REBUILDING) || WORD(MENU_INITIAL_PAINT) || WORD(MENU_PRESSED_TILE)) return 0;
+    u32 sensed=CALL(ORIENTATION_GET,u32,void)();
+    if (sensed>UPSIDE_DOWN) return 0; /* No reliable direction while tilted. */
+    u32 next=sensed ? sensed : LANDSCAPE_LAYOUT;
+    return next==layout ? 0 : next;
+}
+
+/* The i app replaces the regular live GUI callback. An idle grid can go
+ * without a paint, so wake GuiMnu from the LCD frame observer on a turn.
+ * Only the GUI task may rebuild widgets. Bound retries if it is busy. */
+void portrait_menu_frame(u32 route,u32 frame)
+{
+    (void)frame;
+    static u32 last_request;
+    if (route || !changed_photo_layout()) return;
+    u32 now=CALL(0x1062e59du,u32,void)();
+    if (last_request && now-last_request<100u) return;
+    last_request=now;
+    z72_i_menu_request_update();
+}
+
+static u32 repaint_layout;
+
+u32 take_menu_rotation(void)
+{
+    if (!__atomic_load_n(&repaint_layout,__ATOMIC_ACQUIRE) || !WORD(MENU_REBUILDING) ||
+        z72_settled_output()!=Z72_LCD_OUTPUT) return 0;
+    return __atomic_exchange_n(&repaint_layout,0,__ATOMIC_ACQ_REL);
+}
+
+static void photo_menu_notify(enum z72_photo_i_phase phase)
+{
+    static enum z72_inline_result frame_hook;
+    if ((phase!=Z72_PHOTO_I_OPENED && phase!=Z72_PHOTO_I_UPDATED) || !rotation_enabled()) return;
+    if (frame_hook==Z72_INLINE_BUSY) frame_hook=z72_live_frame_install();
+    u32 next=changed_photo_layout();
+    if (!next || z72_display_work_pending()) return;
+    /* Event 2 paints synchronously. If the camera defers or switches
+     * output, leave input on the old layout until an LCD paint succeeds. */
+    __atomic_store_n(&repaint_layout,next,__ATOMIC_RELEASE);
+    z72_photo_i_rebuild();
+    __atomic_store_n(&repaint_layout,0,__ATOMIC_RELEASE);
+}
+
 const struct z72_photo_i_client portrait_photo_i={
-    .map_picture_key=picture_key,.map_setting_direction=photo_setting_direction
+    .notify=photo_menu_notify,.map_picture_key=picture_key,.map_setting_direction=photo_setting_direction
 };
 
 static void color_key(u32 key) { CALL(COLOR_KEY,void,u32)(external_key(10,key)); }
