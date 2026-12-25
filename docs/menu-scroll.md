@@ -4,6 +4,10 @@
 
 ## 操作
 
+在 **设定菜单 → 优雅动画** 中选择「启用」。此选项默认关闭，关闭时使用原厂滚动方式。设置保存在模块加载卡上。
+
+![设定菜单中的「优雅动画」，设为 ON / Elegant animation set to ON in the Setup Menu](images/menu-scroll/elegant-animation-on.png)
+
 - 在列表上慢慢拖动，停稳后松手，列表会停在当前位置。快速滑动后松手，列表会继续滑动并逐渐减速，可以一次滑过多屏。到达首尾后停住，不循环。
 - 滑动时隐藏高亮。滑动结束时不会自动选中屏幕首行或末行。轻触一次可以让正在滑动的列表停下，接着拖动即可继续滚动。
 - 列表停稳后，点按项目即可选择。上下边缘只露出一部分的行也能点选。使用方向键会恢复整行显示。高亮隐藏时，第一次按 OK 或右键显示光标，再按一次进入选项。
@@ -18,6 +22,8 @@
 仅在需要采集手势和显示时序时，按下方[测试构建说明](#optional-scroll-trace)加入 `--menu-scroll-trace`，并从 SD 卡加载模块。记录从打开菜单开始。退出菜单后请等写卡结束。恢复普通构建即可关闭自动记录。
 
 ## English
+
+Enable **Setup Menu → Elegant animation** to use inertial scrolling. The option defaults to Off, which uses stock scrolling. The setting is saved on the module card.
 
 On the Z 7II C 1.70, flick vertically to glide through a list. Drag slowly and pause before lifting to leave the list between rows. The list stops at either end. A tap during a glide stops movement without opening a setting. Drag again to continue from that position.
 

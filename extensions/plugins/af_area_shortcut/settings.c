@@ -25,10 +25,8 @@ static struct extension_settings_file cycle_config=Z72_EXTENSION_SETTINGS("AFCYC
 static int valid_cycles(const z72_u32 *words,z72_u32 count)
 {
     if (count!=Z72_F2_BUTTONS) return 0;
-    z72_u32 valid_mask=0;
-    /* Settings are loaded before the AF menu has built its row table. */
-    for (z72_u32 id=1;id<=Z72_AF_MAX;++id)
-        if (z72_photo_af_legacy_target(id)==id) valid_mask|=af_cycle_bit(id);
+    /* Settings load before the menu builds its row table. Save stable IDs. */
+    const z72_u32 valid_mask=(1u<<Z72_AF_MAX)-1u;
     for (z72_u32 i=0;i<count;++i)
         if (words[i]&~valid_mask) return 0;
     return 1;
@@ -72,11 +70,11 @@ z72_u32 af_shortcut_target(z72_u32 button)
         unsigned shift=5*(button-(slot ? Z72_F2_UP_BUTTON : Z72_F2_NATIVE_BUTTONS));
         z72_u32 word=__atomic_load_n(&extra_assignments[slot],__ATOMIC_ACQUIRE);
         z72_u32 target=(word>>shift)&31u;
-        return z72_photo_af_legacy_target(target);
+        return z72_photo_af_name(target) ? target : 0;
     }
     z72_u32 word=__atomic_load_n(&assignments,__ATOMIC_ACQUIRE);
     z72_u32 target=((word>>(4*button))&15u)|(((word>>(EXTRA_BIT+button))&1u)<<4);
-    return z72_photo_af_legacy_target(target);
+    return z72_photo_af_name(target) ? target : 0;
 }
 
 int af_shortcut_save(z72_u32 button,z72_u32 target)

@@ -16,8 +16,8 @@ static void cancel_pending(void)
  * another button. The AF picker already applies the focus and camera limits. */
 static u32 cycle_next(u32 mask)
 {
-    u32 ids[Z72_AF_CHOICES];
-    u32 count=z72_photo_af_available_targets(ids);
+    u32 ids[Z72_AF_MAX];
+    u32 count=z72_photo_af_cycle_targets(ids);
     if (!count) return 0;
     u32 current=z72_photo_af_current(),start=0;
     for (u32 i=0;i<count;++i)

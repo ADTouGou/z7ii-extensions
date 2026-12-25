@@ -6,7 +6,7 @@ typedef z72_u32 u32;
 #define WORD Z72_SWITCH_WORD
 #define HALF(a) (*(volatile unsigned short *)(a))
 #define CALL Z72_SWITCH_CALL
-enum { AF_MENU_CHOICE_ID=0x2f20, AF_CYCLE_ID=0x37a0, MAX_ROWS=Z72_AF_CHOICES+1 };
+enum { AF_MENU_CHOICE_ID=0x2f20, AF_CYCLE_ID=0x37a0, MAX_ROWS=Z72_AF_MAX+1 };
 static u32 af_choice_button,cycle_draft;
 struct af_page {
     u32 header[6],title[24],rows[MAX_ROWS][7],maps[MAX_ROWS];

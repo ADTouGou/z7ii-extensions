@@ -12,7 +12,7 @@ enum {
     AF_DIAL_ROWS=0xb1816c9cu, AF_DIAL_STOCK=14,
     AF_DIAL_OVERLAY=0xb182389cu, AF_DIAL_OVERLAY_ALT=0xb18238c0u,
     AF_DIAL_OVERLAY_NATIVE=0x104ec0a3u, AF_DIAL_OVERLAY_ALT_NATIVE=0x104ec125u,
-    AF_DIAL_UPDATE_OFFSET=0x1c
+    AF_DIAL_UPDATE_OFFSET=0x1c, AF_DIAL_UNUSED=0x7fffffffu
 };
 
 /* Patch only the packet handler's AF-mode call. Its return instructions
@@ -37,7 +37,7 @@ static z72_u32 af_dial_photo(void)
 static void af_dial_dispatch(int main,int sub)
 {
     if (*(volatile unsigned char *)AF_DIAL_MODE==AF_DIAL_AF_MODE && af_dial_photo()) {
-        if (z72_photo_af_picker_available()) {
+        if (z72_photo_af_available_targets(0)) {
             z72_u32 swapped=CALL(0x10360bcfu,z72_u32,z72_u32)(0x1169)==1;
             int steps=swapped ? main : sub;
             if (steps) {
@@ -56,23 +56,28 @@ static void af_dial_update(void)
 {
     int steps=__atomic_exchange_n(&af_dial_pending,0,__ATOMIC_ACQ_REL);
     if (!steps || !af_dial_photo()) return;
-    z72_u32 ids[Z72_AF_CHOICES];
-    z72_u32 count=z72_photo_af_available_targets(ids);
-    if (!count) return;
+    z72_u32 ids[Z72_AF_MAX-Z72_AF_NATIVE];
+    z72_u32 extras=z72_photo_af_available_targets(ids);
+    if (!extras) return;
     const volatile z72_u32 (*rows)[4]=(const volatile z72_u32 (*)[4])AF_DIAL_ROWS;
-    z72_u32 current=z72_photo_af_index(ids,count),enabled=0,choices=0;
-    for (z72_u32 i=0;i<count;++i) {
-        /* Retain native dial limits. Wide-L and Auto have multiple rows.
-         * A single enabled subtype is enough for the merged area. */
-        int available=ids[i]>Z72_AF_NATIVE;
-        for (z72_u32 r=0;!available && r<AF_DIAL_STOCK;++r)
-            if (rows[r][0]==z72_photo_af_native_area(ids[i]) && rows[r][3]) available=1;
-        if (available) {
-            enabled|=1u<<i;
+    z72_u32 area=CALL(0x1063c7d5u,z72_u32,z72_u32)(0x56c);
+    z72_u32 wide=CALL(0x1063c7d5u,z72_u32,z72_u32)(0x58a);
+    z72_u32 automatic=CALL(0x1063c7d5u,z72_u32,z72_u32)(0x58b);
+    z72_u32 count=AF_DIAL_STOCK+extras, choices=extras;
+    z72_u32 enabled=((1u<<extras)-1u)<<AF_DIAL_STOCK;
+    z72_u32 current=count;
+    for (z72_u32 row=0;row<AF_DIAL_STOCK;++row) {
+        if (rows[row][3]) {
+            enabled|=1u<<row;
             ++choices;
         }
+        if (rows[row][0]==area && (rows[row][1]==AF_DIAL_UNUSED || rows[row][1]==wide) &&
+            (rows[row][2]==AF_DIAL_UNUSED || rows[row][2]==automatic)) current=row;
     }
-    if (!choices) return;
+    z72_u32 selected=z72_photo_af_selected_target();
+    for (z72_u32 i=0;i<extras;++i)
+        if (selected==ids[i]) current=AF_DIAL_STOCK+i;
+    if (current==count) return;
     z72_u32 next=current;
     z72_u32 stride=steps<0 ? count-1 : 1;
     z72_u32 moves=steps<0 ? 0u-(z72_u32)steps : (z72_u32)steps;
@@ -88,7 +93,14 @@ static void af_dial_update(void)
             if (next>=count) next-=count;
         } while (!(enabled&(1u<<next)));
     }
-    if (next!=current) z72_photo_af_select(ids[next]);
+    if (next==current) return;
+    if (next>=AF_DIAL_STOCK) {
+        z72_photo_af_select(ids[next-AF_DIAL_STOCK]);
+    } else if (z72_photo_af_leave_extensions()) {
+        z72_u32 target=rows[next][0];
+        z72_u32 subject=target==4 ? rows[next][1] : target==6 ? rows[next][2] : 0;
+        CALL(0x10601c37u,void,z72_u32)(100*target+subject);
+    }
 }
 
 static void af_dial_overlay_update(void)
@@ -125,7 +137,7 @@ static void af_dial_install(void)
 
 void z72_photo_af_dial_update(void)
 {
-    if (!z72_photo_af_count()) return;
+    if (z72_photo_af_count()==Z72_AF_NATIVE) return;
     if (af_dial_waiting) af_dial_install();
     af_dial_update();
 }

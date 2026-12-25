@@ -1,5 +1,8 @@
 # Custom DISP pages / 自定义 DISP 页面
 
+v0.44.0 将拍摄信息拆分为基本与详细两组，已在 Z 7 II 实机验证。 v0.44.0 separates basic and detailed shooting info. Verified on a Z 7 II.
+
+
 In photo mode, use **Setup Menu → Custom monitor shooting display** for the rear LCD and **Setup Menu → Custom viewfinder shooting display** for the electronic viewfinder (EVF). Each has its own **Custom pages** switch, enabled pages, component choices and remembered selection. The monitor defaults to On and the viewfinder to Off. Select **Custom pages → Enable** in the viewfinder menu to use its presets. DISP skips disabled pages. Each output must keep at least one page enabled. The menus support English, Simplified Chinese and Traditional Chinese.
 
 照片模式下，设定菜单中依次提供「自定义 LCD 拍摄显示」和「自定义 EVF 拍摄显示」。后屏和取景器分别保存总开关、页面开关、各页组件和当前页。后屏默认启用，取景器默认关闭。要使用取景器预设，请在取景器菜单启用「自定义页面」。DISP 跳过禁用页面，每个显示设备至少保留一页。菜单支持简体中文、繁体中文和英文。
@@ -41,7 +44,7 @@ Each page has two independent switches. To keep the bottom row with metering and
 | Group / 信息组 | Display / 显示内容 |
 | --- | --- |
 | Basic shooting info / 基本拍摄信息 | Shooting mode (P/A/S/M), metering, shutter speed, aperture, ISO, remaining shot count with brackets and related exposure indicators / 拍摄模式、测光、快门速度、光圈、ISO、带括号的剩余可拍摄张数及相关曝光指示 |
-| Detailed shooting info / 详细拍摄信息 | Focus mode, AF-area mode, [active subject detection](af-detection.md#reading-the-indicators), release mode, Active D-Lighting, white balance, image settings, shutter type, vibration reduction and focal length when enabled / 对焦模式、AF 区域模式、[当前启用的主体识别](af-detection.md)、释放模式、动态 D-Lighting、白平衡、图像设置、快门类型、减震及已启用的焦距显示 |
+| Detailed shooting info / 详细拍摄信息 | Focus mode, AF-area mode, release mode, Active D-Lighting, white balance, image settings, shutter type, vibration reduction and focal length when enabled / 对焦模式、AF 区域模式、释放模式、动态 D-Lighting、白平衡、图像设置、快门类型、减震及已启用的焦距显示 |
 
 With **Virtual horizon** and **Detailed shooting info** enabled together, the white balance symbol follows the regular display update on both the monitor and viewfinder.
 

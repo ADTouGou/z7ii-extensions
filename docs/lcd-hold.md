@@ -13,6 +13,8 @@
 
 两项设置保存在模块加载卡的 `EXTENSIONS/LCDHOLD.CFG` 中。FAT32 卡使用 `Z72EXT/LCDHOLD.CFG`。
 
+![设定菜单中的回放和菜单 LCD 保持开关，两项均为 OFF / Keep playback on LCD and Keep menus on LCD, both shown OFF in the Setup Menu](images/lcd-hold/playback-and-menus.png)
+
 ## English
 
 Press the monitor mode button to select **Automatic display switch**. In the **Setup Menu**, look just below the custom monitor and viewfinder shooting display settings. Both switches default to **OFF**. Choose **Enable** or **Disable** for each one. The row shows ON or OFF.

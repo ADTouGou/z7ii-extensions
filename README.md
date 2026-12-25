@@ -67,8 +67,7 @@ macOS 用户可在本机[构建 Z7II Tools 和五个独立命令行工具](tools
 | [飞机 AF](docs/aircraft-af.md)                                    | 照片 AF-S／AF-C 飞机识别，支持自动区域、宽区域及 C1／C2，附离线评估数据                              |
 | [车辆 AF](docs/vehicle-af.md)                                     | 照片 AF-S／AF-C 车辆识别，支持自动区域、宽区域及 C1／C2，附离线评估数据                              |
 | [多主体识别框与宽区域主体切换](docs/subject-af-multiple-boxes.md) | 照片自动区域、宽区域 L、C1／C2 显示多主体和双眼框，宽区域可用方向键或 f2 分配切换主体                |
-| [自定义宽区域 AF（C1/C2）](docs/custom-wide-area-af.md) | 独立调整两个照片 AF 区域的宽度和高度 |
-| [AF 主体识别选项](docs/af-detection.md) | 为宽区域 AF（L）、C1、C2 和自动区域 AF 选择同一种主体或关闭识别 |
+| [自定义宽区域 AF（C1/C2）](docs/custom-wide-area-af.md) | 分别调整两个照片 AF 区域的宽度、高度和识别主体 |
 | [主体跟踪](docs/subject-tracking.md)                              | 照片 AF-C 下直接用半按快门或 AF-ON 开始跟踪，重启自动恢复瞄准框                                      |
 | [遮挡后找回主体](docs/focus-improvements.md)                      | 主体短暂遮挡后辅助找回，照片拍摄菜单提供开关，默认关闭                                               |
 | [AF-C 合焦反馈](docs/afc-focus-feedback.md)                       | 照片 AF-C 合焦时对焦框变绿。蜂鸣音可按 AF-S 或 AF-C 筛选，AF-C 默认每次半按快门或按住 AF-ON 只响一次 |
@@ -83,6 +82,8 @@ macOS 用户可在本机[构建 Z7II Tools 和五个独立命令行工具](tools
 | [陷阱对焦](docs/trap-focus.md)                 | 合焦后自动拍摄，支持按键启动、持续检测和每次拍摄张数。非 CPU 镜头可用电子测距触发                                                                           |
 | [自动拍摄](docs/auto-capture.md)               | 按主体大小、运动方向和速度触发对焦及连拍，可设目标区域、张数和间隔                                                                                          |
 | [像素变化拍摄](docs/pixel-shift.md)            | 移位拍摄 4／8／16／32 张 14 位未压缩 NEF，可在机内或尼康工坊合成                                                                                            |
+| [高级像素偏移合成](docs/advanced-pixel-shift/README.md) | 支持 Fast、Adaptive 两种高级 DNG。机内六种格式支持双 E6 合成 |
+| [镜头元数据](docs/advanced-pixel-shift/LENS_METADATA.md) | 「补写照片镜头品牌」可按可识别的型号补写新拍 NEF 和 JPEG 的空白 LensMake，默认关闭 |
 | [照片 3D LUT](docs/3d-lut.md)                  | 用 [Windows 转换器](releases/cube-to-lut.exe) 生成同名文件对，放入加载卡的 `LUT/`。L01–L16 支持 ISP 取景预览、256³ JPEG 直出、基础照片风格选择及强度调节 |
 | [胶片模拟](docs/film-simulation.md)            | 原厂优化校准和 3D LUT 的 JPEG 均可添加胶片颗粒，可调强度、粗细和中间调偏向                                                                                  |
 | [柔光](docs/soft-glow.md)                      | 可独立为 JPEG 添加黑柔或白柔，强度分弱、中、强三档                                                                                                          |
@@ -130,7 +131,7 @@ macOS 用户可在本机[构建 Z7II Tools 和五个独立命令行工具](tools
 | [我的菜单](docs/my-menu.md)                               | 在原厂「我的菜单」中收藏、删除和排序扩展项，收藏和顺序保存在模块加载卡              |
 | [U1、U2、U3 扩展设置](docs/user-settings.md)              | 通过原厂菜单按档保存和重设照片与视频扩展设置                                        |
 | [屏幕截图](docs/screen-capture.md)                        | 在 f2 分配按键，单按保存菜单、实时取景或回放画面，可选 JPEG、BMP 或同时保存两种格式 |
-| [菜单惯性滚动](docs/menu-scroll.md)                       | 竖向列表可连续滑动，轻触即可停下。滚动条长度随可见项目占比变化                         |
+| [菜单惯性滚动](docs/menu-scroll.md)                       | 在设定菜单开启「优雅动画」后，竖向列表可连续滑动，轻触即可停下。默认关闭                         |
 | [菜单帮助与数值显示](docs/menu-help.md)                   | 五项照片扩展支持机内 `?` 帮助，相关设置用原厂样式的图片显示当前值                 |
 | [菜单本地化](docs/menu-localization.md)                   | 扩展设置支持简体中文、繁体中文和英文标签                                            |
 | [导出日志](docs/firmware-version.md#导出日志--export-log) | 将启动、对焦框和录像等诊断信息保存到模块加载卡                                      |
@@ -244,4 +245,4 @@ python -B tools/build-master.py --stock-package "path/to/original/Z7_2_0170.bin"
 
 ## 许可证
 
-采用 [MIT 许可证](LICENSE)，版权所有 © 2026 JKWTCN。「陷阱对焦」「静音拍摄快门声音」「筛选的播放」和「浏览器相册」使用的补充字形采用单独的[字体许可证](releases/menu-font-license.txt)。
+采用 [MIT 许可证](LICENSE)，版权所有 © 2026 JKWTCN。「陷阱对焦」「静音拍摄快门声音」「筛选的播放」和「浏览器相册」使用的补充字形采用单独的[字体许可证](releases/menu-font-license.txt)。高级像素偏移合成的镜头表含有源自 Lensfun 数据库的数据，采用 CC BY-SA 3.0 许可，详见 [NOTICE](NOTICE)。

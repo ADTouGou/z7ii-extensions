@@ -60,6 +60,11 @@ static int available(void)
 }
 static int backed(void) { return CALL(0x1063c7d5u,u32,u32)(TRACK_AREA)==TRACK_AUTO; }
 static int active(void) { return is_selected() && available() && backed(); }
+static u32 backing_row(void)
+{
+    u32 subtype=CALL(0x1063c7d5u,u32,u32)(0x58b);
+    return subtype==1 || subtype==2 ? 7u+subtype : 7u;
+}
 static z72_u32 tracking_live(void)
 {
     z72_u32 output=WORD(0xb181d3a4u)&7u,scene=BYTE(0xb181da91u);
@@ -190,7 +195,7 @@ static int ready(void)
 
 static struct z72_photo_af_area areas[]={
     {.target=13,.base_row=7,.label=0x7f8u,.available=available,.selected=active,.select=select_tracking,
-     .leave=leave},
+     .leave=leave,.backing_row=backing_row},
     {0}
 };
 static const struct z72_icon_resource image={0x100,sizeof(tracking_foreground),{0,0},tracking_foreground};
