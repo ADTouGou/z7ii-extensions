@@ -9,9 +9,10 @@ typedef z72_u32 u32;
 
 enum {
     AF_ICON_PAINTER=0x10650bd1u, AF_HUD_AF=0xb181dedcu, AF_HUD_CONTROL=0xb181de7cu,
-    AF_HUD_SNAPSHOT=0xb202be70u, AF_DIAL_MODE=0xb1811ee9u,
+    FOCUS_CONTROL=0xb181ddecu, AF_HUD_SNAPSHOT=0xb202be70u, AF_DIAL_MODE=0xb1811ee9u,
     LCD_ROOT=0xb202ce28u, EVF_ROOT=0xb202cfb8u,
-    AF_WIDTH=50, AF_HEIGHT=36, BADGE=28, GAP=2, SHIFT=(BADGE+GAP)/2
+    AF_WIDTH=50, AF_HEIGHT=36, BADGE=28, GAP=2, SHIFT=(BADGE+GAP)/2,
+    LCD_PANEL=863u|(156u<<16)
 };
 
 int z72_photo_af_hud_ready(void)
@@ -35,13 +36,26 @@ static int hud_context(void)
         !(menu>=1 && menu<=3) && !(playback>=1 && playback<=3);
 }
 
-static u32 badge_at(u32 root,u32 position)
+/* The widgets move to the other root before their rectangles change. LCD
+ * coordinates on the EVF would put the AF icon across the focal readout. */
+static u32 strip_output(u32 position)
 {
-    /* The 80 px pair fits between focus mode and ADL in each known strip.
-     * Other layouts (including the alternate LCD panel) keep the area alone. */
-    if (root==LCD_ROOT && position==(352u|(2u<<16))) return subject;
-    if (root==EVF_ROOT && (position==(644u|(10u<<16)) || position==(644u|(94u<<16)))) return subject;
+    if (position==(352u|(2u<<16)) || position==LCD_PANEL) return Z72_LCD_OUTPUT;
+    if (position==(644u|(10u<<16)) || position==(644u|(94u<<16))) return Z72_EVF_OUTPUT;
     return 0;
+}
+
+static int current_strip(u32 root,u32 position)
+{
+    u32 output=root==EVF_ROOT ? Z72_EVF_OUTPUT : Z72_LCD_OUTPUT;
+    return z72_settled_output()==output && strip_output(position)==output;
+}
+
+static int bitmap(u32 object,u32 root,u32 painter)
+{
+    if (!object || WORD(object+0x48)!=root || WORD(object+0xc)) return 0;
+    u32 fn=WORD(object+0x4c);
+    return fn==AF_ICON_PAINTER || fn==painter;
 }
 
 static void clear_area(u32 object,u32 position,int pair)
@@ -82,15 +96,23 @@ static void af_hud_paint(u32 object)
 {
     u32 outline=WORD(AF_HUD_CONTROL+0x24),icon=WORD(AF_HUD_CONTROL+0x54);
     u32 root=WORD(object+0x48),painter=(u32)af_hud_paint;
-    if ((root!=LCD_ROOT && root!=EVF_ROOT) || !outline || !icon ||
-        (object!=outline && object!=icon) || WORD(icon+0x48)!=root ||
-        WORD(icon+0x4c)!=painter || WORD(icon+0xc)) {
+    if ((root!=LCD_ROOT && root!=EVF_ROOT) || (object!=outline && object!=icon) ||
+        WORD(object+0xc)) {
         CALL(AF_ICON_PAINTER,void,u32)(object);
         return;
     }
     if (!WORD(object+0x44)) return;
     struct af_canvas *last=&painted[root==EVF_ROOT];
-    u32 position=WORD(icon+0x10)-(2u|(2u<<16));
+    u32 position=WORD(object+0x10)-(object==icon ? 0x20002u : 0u);
+    if (!current_strip(root,position)) {
+        last->object=0;
+        /* Never fall back to drawing a known strip on the other surface.
+         * Leave unrelated layouts such as the information panel to Nikon. */
+        if (!strip_output(position)) CALL(AF_ICON_PAINTER,void,u32)(object);
+        return;
+    }
+    if (!bitmap(icon,root,painter) || WORD(icon+0x4c)!=painter ||
+        WORD(icon+0x10)!=position+0x20002u) return;
     int visible=WORD(icon+0x28) && foreground && hud_context() &&
         WORD(icon+0x14)-WORD(icon+0x10)==(46u|(32u<<16));
     if (last->badge && (!visible || last->position!=position)) {
@@ -104,10 +126,10 @@ static void af_hud_paint(u32 object)
     }
     /* On the EVF the outline can be disabled or still belong to the LCD.
      * Its old bitmap ID must never veto the current foreground. */
-    u32 badge=badge_at(root,position);
+    u32 badge=position==LCD_PANEL ? 0 : subject;
     clear_area(icon,position,badge || last->badge);
     u32 left=position-(badge ? SHIFT : 0);
-    if (WORD(outline+0x48)==root && WORD(outline+0x4c)==painter) {
+    if (bitmap(outline,root,painter) && WORD(outline+0x4c)==painter && WORD(outline+0x10)==position) {
         if (WORD(outline+0x28))
             draw_sprite(outline,outline_id,left,AF_WIDTH|(AF_HEIGHT<<16),0);
         WORD(outline+0x44)=0;
@@ -121,25 +143,23 @@ static void af_hud_paint(u32 object)
 
 static int bind_area(u32 output)
 {
-    if ((output!=Z72_LCD_OUTPUT && output!=Z72_EVF_OUTPUT) || !hud_context() ||
-        BYTE(0xb181da91u)!=(output==Z72_LCD_OUTPUT ? 0u : 2u)) return 0;
+    if (!output || !hud_context()) return 0;
     u32 outline=WORD(AF_HUD_CONTROL+0x24),icon=WORD(AF_HUD_CONTROL+0x54);
     u32 root=output==Z72_LCD_OUTPUT ? LCD_ROOT : EVF_ROOT;
-    if (!outline || !icon || WORD(icon+0x48)!=root || WORD(icon+0xc)) return 0;
-    struct af_canvas *last=&painted[output==Z72_EVF_OUTPUT];
     u32 painter=(u32)af_hud_paint;
-    int with_outline=WORD(outline+0x48)==root && !WORD(outline+0xc);
-    if ((WORD(icon+0x4c)!=painter && WORD(icon+0x4c)!=AF_ICON_PAINTER) ||
-        (with_outline && WORD(outline+0x4c)!=painter && WORD(outline+0x4c)!=AF_ICON_PAINTER))
+    if (!bitmap(icon,root,painter)) return 0;
+    u32 position=WORD(icon+0x10)-0x20002u;
+    if (!current_strip(root,position) || WORD(icon+0x14)-WORD(icon+0x10)!=(46u|(32u<<16)))
         return 0;
+    /* At startup the outline may be an uninitialized slot or a native
+     * clearing rectangle. Only take ownership of an actual matching bitmap. */
+    int with_outline=bitmap(outline,root,painter) && WORD(outline+0x10)==position;
+    struct af_canvas *last=&painted[output==Z72_EVF_OUTPUT];
     if (!foreground || !WORD(icon+0x28)) {
         if (!last->badge && !last->foreground) return 0;
-    } else {
-        u32 position=WORD(icon+0x10)-(2u|(2u<<16));
-        if (WORD(icon+0x4c)==painter && (!with_outline || WORD(outline+0x4c)==painter) &&
-            last->object==icon && last->foreground==foreground && last->position==position &&
-            last->badge==badge_at(root,position)) return 0;
-    }
+    } else if (WORD(icon+0x4c)==painter && (!with_outline || WORD(outline+0x4c)==painter) &&
+               last->object==icon && last->foreground==foreground && last->position==position &&
+               last->badge==(position==LCD_PANEL ? 0 : subject)) return 0;
     WORD(icon+0x4c)=painter;
     WORD(icon+0x44)=1;
     if (with_outline) {
@@ -150,14 +170,29 @@ static int bind_area(u32 output)
     return 1;
 }
 
+/* The native renderer may create or replace either widget during an
+ * update. Bind the finished pair before this very first draw, including
+ * batches outside the regular live update. Never submit from the painter. */
+void z72_photo_af_hud_prepare_draw(u32 root)
+{
+    u32 output=z72_settled_output();
+    if (!output || root!=(output==Z72_LCD_OUTPUT ? LCD_ROOT : EVF_ROOT)) return;
+    /* A full strip refresh can erase an unchanged AF pair. Join the focus
+     * mode repaint in this batch without requesting another GUI pass. */
+    u32 focus=WORD(FOCUS_CONTROL+0x54);
+    if (focus && WORD(focus+0x48)==root && WORD(focus+0x44) && WORD(focus+0x28))
+        painted[output==Z72_EVF_OUTPUT].object=0;
+    bind_area(output);
+}
+
 void z72_photo_af_hud_before(void)
 {
-    output_before=WORD(Z72_ACTIVE_OUTPUT_BITS)&7u;
+    output_before=z72_settled_output();
     u32 area=z72_photo_af_sync_icon();
     foreground=area && z72_photo_af_picker_available() ? area : 0;
     outline_id=z72_photo_af_outline(foreground);
     subject=foreground ? z72_af_detection_icon() : 0;
-    if (previous_output!=output_before)
+    if (output_before && previous_output!=output_before)
         painted[output_before==Z72_EVF_OUTPUT].object=0;
     previous_output=output_before;
     /* Include area-only changes (Wide L to C1 to C2) in the normal batch. */
@@ -167,10 +202,10 @@ void z72_photo_af_hud_before(void)
 void z72_photo_af_hud_after(void)
 {
     /* A native layout rebuild may have replaced the widgets during this pass. */
-    u32 output=WORD(Z72_ACTIVE_OUTPUT_BITS)&7u;
+    u32 output=z72_settled_output();
     if (!z72_photo_af_count() || output!=output_before || !bind_area(output)) return;
     if (!z72_display_work_pending() && CALL(0x1052336bu,u32,void)() &&
-        (WORD(Z72_ACTIVE_OUTPUT_BITS)&7u)==output && CALL(0x1052273fu,u32,void)() &&
+        z72_settled_output()==output && CALL(0x1052273fu,u32,void)() &&
         !z72_display_work_pending())
         CALL(0x105218bbu,void,void)();
 }
