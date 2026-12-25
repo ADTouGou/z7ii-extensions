@@ -90,6 +90,20 @@ static z72_u32 disp_context(void)
     return output;
 }
 
+/* The native detailed photo page is page 0. Custom pages can also use
+ * the horizon layout and independently hide the status icons. */
+int disp_details_visible(void)
+{
+    z72_u32 output=disp_context();
+    if (!output || disp_information_visible() || DISP_BYTE(0xb202be70u+0x40)) return 0;
+    enum disp_target target=target_for(output);
+    z72_u32 page=DISP_BYTE(0xb202be70u+0x19e);
+    if (!(disp_settings(target)&DISP_MASTER)) return page==0;
+    if (__atomic_load_n(&active_output,__ATOMIC_ACQUIRE)!=output || (page!=0 && page!=3)) return 0;
+    z72_u32 preset=__atomic_load_n(&selections[target].preset,__ATOMIC_ACQUIRE);
+    return (disp_components(target,preset)&Z72_DISP_STATUS)!=0;
+}
+
 static int disp_overlays(void)
 {
     z72_u32 output=__atomic_load_n(&active_output,__ATOMIC_ACQUIRE);
@@ -201,6 +215,7 @@ static void disp_restore(int photo_mode)
  * native. Never disguise the snapshot by changing it around a callback. */
 static void disp_update(void)
 {
+    disp_exposure_install();
     const int photo_mode=disp_photo_mode();
     if (photo_mode) {
         disp_restore_page();

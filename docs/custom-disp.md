@@ -45,6 +45,10 @@ The global battery percentage setting also applies to movie LCD standby and reco
 | Other information / 其他信息 | Shutter type, Silent photography icon, white balance, vibration reduction, remaining shot count, and other status widgets / 快门类型、静音拍摄图标、白平衡、防抖、剩余可拍摄张数及其余状态控件 |
 | Focal length display / 焦距显示 | Live focal length reported by an electronic lens, when enabled under **Setup Menu → Focal length display** / 电子镜头报告的实时焦距，需开启「设定菜单 → 焦距显示」 |
 
+On the detailed photo live view and presets with **Other information** enabled, the ± icon shows exposure compensation as `+0.3Ev`, `-0.7Ev`, etc. The icon and value sit to the left of the **i** button on the landscape LCD, below the status icons in portrait, and above ISO in the viewfinder. At zero, `0.0Ev` appears only while adjusting compensation. The right-hand scale still shows manual metering and bracketing.
+
+在照片实时取景的详细显示页和开启「其他信息」的预设中，± 图标旁以 `+0.3Ev`、`-0.7Ev` 等数值显示曝光补偿。横拍时图标和数值位于后屏 **i** 按钮左侧，竖拍时位于状态图标下方，在取景器中位于 ISO 上方。补偿为零时，仅在调整期间显示 `0.0Ev`。右侧标尺仍用于手动测光和包围曝光。
+
 In **Framing grid**, choose Off, Follow d12, 2×2, 3×3, 4×4, or Golden ratio for each preset. The right column shows the saved choice. Choosing a specific style displays a grid for that preset even when d12 is off. A grid enabled in an older configuration becomes Follow d12. Highlight pattern and threshold come from Photo shooting highlights.
 
 每套预设的「取景网格」都可选择关闭、使用 D12、2×2、3×3、4×4 或黄金分割，右栏显示当前选择。选定具体样式后，即使全局 d12 关闭，该预设也会显示网格。旧配置的网格开启对应「使用 D12」。照片加亮图案及阈值取自「照片拍摄加亮显示」。

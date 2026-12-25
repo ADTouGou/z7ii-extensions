@@ -164,6 +164,14 @@ enum placement relocate_live(struct z72_lcd_box *box)
         box->y=128;
         return NORMAL;
     }
+    /* Keep the compensation icon, its outline and text together above
+     * the portrait meter, including the font's tighter glyph bounds. */
+    if (x>=Z72_LCD_EV_X && x+box->w<=Z72_LCD_EV_X+Z72_LCD_EV_W &&
+        y>=Z72_LCD_EV_Y && y+box->h<=Z72_LCD_EV_Y+Z72_LCD_EV_H && !WORD(SHOOTING_MODE)) {
+        box->x+=LCD_H-6-Z72_LCD_EV_W-Z72_LCD_EV_X;
+        box->y+=184-Z72_LCD_EV_Y;
+        return NORMAL;
+    }
     /* This icon extends below the stock top strip. Give it a separate row
      * below the left-edge status indicators so it cannot cover the shutter. */
     if (live_corner_icon(*box)) {

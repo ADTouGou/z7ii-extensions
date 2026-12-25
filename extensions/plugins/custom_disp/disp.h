@@ -17,6 +17,8 @@ int disp_save_flags(enum disp_target target,z72_u32 value);
 int disp_save_components(enum disp_target target,z72_u32 page,z72_u32 value);
 int disp_reset_components(enum disp_target target,z72_u32 page);
 void disp_settings_changed(void);
+int disp_details_visible(void);
+void disp_exposure_install(void);
 extern const struct z72_feature_setup disp_menu;
 int disp_load(enum disp_target target);
 int disp_save_page(enum disp_target target,z72_u32 page);
