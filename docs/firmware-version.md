@@ -98,9 +98,13 @@ Counters accumulate across exports during the same session. Subtract the previou
 
 Starting with v0.43.0, `[bird_eye]` identifies the two-stage model as `model=bird_twostage`. `peer_*` reports companion request round trips and `local_*` reports main-processor inference, both in milliseconds. `eye_submitted` counts eye points submitted to camera AF. [Bird AF](bird-af.md#v0430)
 
-从 v0.42.0 起，`[pet_af]` 分别记录副 E6 模型推理 `slave_*` 和主副核请求往返 `peer_*`，单位为微秒。`valid_heads`、`confirmed` 和 `applied` 分别记录单帧检查、两帧确认和提交原厂候选后的累计数量。v0.43.0 同时记录导出时的 `mode`、眼部推理 `dbg_eye_ran` 和模型眼锁 `dbg_eye_lock`。这两项是累计计数。 [增强动物识别](enhanced-animal-detection.md)
+v0.45.0 的 `[pet_af]` 使用 `model=gen4_twostage_s1v8_s2v8`，`mode=on/off` 表示导出时的增强开关。原厂已有候选时，`native_faces` 增加，跳过本次补检。`slave_*` 和 `peer_*` 的耗时分别表示副核推理和主副核往返，单位为微秒。
 
-Starting with v0.42.0, `[pet_af]` reports second-processor inference (`slave_*`) and whole request round trips (`peer_*`) in microseconds. `valid_heads`, `confirmed`, and `applied` count candidates that pass single-frame checks, agree across two frames, and are submitted to Nikon AF, respectively. v0.43.0 also records the `mode` at export time and cumulative counts for eye-stage runs (`dbg_eye_ran`) and model eye locks (`dbg_eye_lock`). [Enhanced animal detection](enhanced-animal-detection.md#english)
+`valid_heads`、`confirmed` 和 `applied` 依次记录单帧有效候选、两帧确认和提交原厂 AF 的次数。`dbg_eye_ran` 和 `dbg_eye_lock` 记录眼部模型运行和锁定次数。眼部锁定后仍需通过确认和当前画面复核。比较同次开机的两份日志时，对各计数取差值。 [增强动物识别](enhanced-animal-detection.md)
+
+In v0.45.0, `[pet_af]` reports `model=gen4_twostage_s1v8_s2v8` and the switch state at export as `mode=on/off`. When Nikon supplies a candidate, `native_faces` increases and the module skips that detection. The `slave_*` and `peer_*` durations measure inference and round trips in microseconds.
+
+`valid_heads`, `confirmed` and `applied` count valid single-frame candidates, two-frame confirmations and submissions to Nikon AF. `dbg_eye_ran` and `dbg_eye_lock` count eye-stage runs and model eye locks. A lock still requires confirmation and a check against the current frame. Subtract successive counters within one session to measure an interval. [Enhanced animal detection](enhanced-animal-detection.md#english)
 
 ## 版本更新 / Version history
 

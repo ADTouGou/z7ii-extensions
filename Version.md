@@ -75,6 +75,9 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 - 照片 AF-C 新增**动态区域 AF（M）**，辅助测距候选范围从 S 的 5 × 5 扩大到 7 × 7。后屏和电子取景器的八个辅助点同步外移，主对焦点保持不变。两档均可分配给 [f2 快捷键](docs/af-area-shortcut.md)。
 - Photo AF-C adds **Dynamic-area AF (M)**. It expands the assist range from 5 × 5 in S to 7 × 7. The eight assist dots move outward on the rear screen and EVF while the primary point stays in place. Both sizes are available as [f2 shortcuts](docs/af-area-shortcut.md).
 
+- **增强动物识别**改用 Gen4 V8 两阶段模型。打开一个开关即可为猫和狗补检头部和双眼，无需切换物种。原厂候选优先。旧版「猫」「狗」均按「开」读取，「关」保持关闭。已通过 Z 7 II 实机验证。 [增强动物识别](docs/enhanced-animal-detection.md) · [PR #61](https://github.com/JKWTCN/z7ii-extensions/pull/61)
+- **Enhanced animal detection** uses the two-stage Gen4 V8 model. One switch enables supplementary head and eye detection for both cats and dogs. Nikon candidates take priority. Existing Cat and Dog settings both load as On. Off stays off. Verified on a Z 7 II. [Enhanced animal detection](docs/enhanced-animal-detection.md#english) · [PR #61](https://github.com/JKWTCN/z7ii-extensions/pull/61)
+
 - [飞机 AF](docs/aircraft-af.md#v0450) 和 [车辆 AF](docs/vehicle-af.md#v0450) 升级为全幅 S4 双尺度模型。每个模型在同一帧上用 P3 和 P4 两种尺度查找不同大小的目标，宽区域 AF 仍只选取中心位于区域内的目标。两项均已在 Z 7 II 上验证。 [PR #63](https://github.com/JKWTCN/z7ii-extensions/pull/63) · [PR #64](https://github.com/JKWTCN/z7ii-extensions/pull/64)
 - [Aircraft AF](docs/aircraft-af.md#v0450) and [Vehicle AF](docs/vehicle-af.md#v0450) now use full-frame S4 models. Each model searches the same frame at two scales (P3 and P4) for subjects of different sizes. Wide-area AF still requires the subject center to fall inside the selected area. Both modes were verified on a Z 7 II. [PR #63](https://github.com/JKWTCN/z7ii-extensions/pull/63) · [PR #64](https://github.com/JKWTCN/z7ii-extensions/pull/64)
 

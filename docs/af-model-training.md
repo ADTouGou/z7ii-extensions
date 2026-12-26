@@ -85,7 +85,9 @@ The `export.py` examples overwrite the plugin’s Q9 weight header. To keep the 
 
 ## 宠物（猫狗）/ Pets (cats and dogs)
 
-猫狗检测沿用鸟类粗检网络 `Detector(False)`，支持整身框（`--target body`）与头部框（`--target head`）独立训练。公开数据源覆盖 Oxford-IIIT Pet、Stanford Dogs、Tsinghua Dogs（GitHub）以及用于正样本和负背景校准的 COCO 2017。 [宠物训练 / Pets](../tools/pet_af/README.md)
+v0.45.0 使用 Gen4 V8 两阶段统一模型。推理源码、权重和旧版训练工具见[模型说明](../tools/pet_af/README.md)。 [Gen4 camera setup and results](enhanced-animal-detection.md#english)
+
+旧版猫狗训练工具沿用鸟类粗检网络 `Detector(False)`，支持整身框（`--target body`）与头部框（`--target head`）独立训练。公开数据源覆盖 Oxford-IIIT Pet、Stanford Dogs、Tsinghua Dogs（GitHub）以及用于正样本和负背景校准的 COCO 2017。 [宠物训练 / Pets](../tools/pet_af/README.md)
 
 ## 人物 / People
 
