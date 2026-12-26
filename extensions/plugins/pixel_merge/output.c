@@ -29,6 +29,8 @@ static struct merge_codes merge_codes;
 enum { MERGE_SHARE_NONE, MERGE_SHARE_HALF, MERGE_SHARE_ALL, MERGE_SHARE_END };
 static struct {
     unsigned align,read,write,accumulate,upload,download,trial[MERGE_SHARE_END],share,cache_rows,received,wait;
+    unsigned helper_rows,helper_wait;
+    ps_trial cpu;
 } merge_times;
 #define MERGE_TIME(field,start) (merge_times.field+=merge_tick()-(start))
 
@@ -311,14 +313,17 @@ static unsigned merge_read_band(struct merge_source *source,unsigned char *input
 }
 
 /* Consecutive packed rows, in the request size this path already uses. */
-static int merge_read_packed(struct merge_source *source,unsigned char *input,unsigned row,unsigned rows)
+static int merge_read_packed(struct merge_source *source,unsigned char *input,unsigned row,unsigned rows,
+                             unsigned slot,unsigned slots)
 {
     z72_u32 local[10],*file=source->open ? source->file : local,start=merge_tick();
     if (!source->open && !card_open(file,source->path)) return 0;
     int ok=!file[7] && file[6]==source->size &&
         (source->open || nx_seek(file,source->strip+row*MERGE_ROW_BYTES));
-    for (unsigned done=0;ok && done<rows;done+=MERGE_ROWS)
-        ok=nx_read_current(file,input+done*MERGE_ROW_BYTES,MERGE_ROWS*MERGE_ROW_BYTES);
+    for (unsigned done=0;ok && done<rows;done+=MERGE_ROWS) {
+        ok=nx_read_current(file,input+slot*MERGE_ROWS*MERGE_ROW_BYTES,MERGE_ROWS*MERGE_ROW_BYTES);
+        if (++slot==slots) slot=0;
+    }
     if (!source->open && !nx_close(file)) ok=0;
     MERGE_TIME(read,start);
     return ok;
@@ -523,38 +528,44 @@ static unsigned merge_post_write(struct merge_post_peer *post,int file,unsigned 
 
 static const unsigned char *merge_cache_rows(unsigned frame,unsigned y);
 
-static unsigned merge_post_inputs(struct merge_post_peer *post,int file,unsigned y,unsigned count,
+static unsigned merge_post_inputs(struct merge_post_peer *post,int file,unsigned y,unsigned count,unsigned inputs,
                                   unsigned short *raw,unsigned char *input,unsigned *written_rows)
 {
     struct merge_post_buffer *buffer=post->buffer;
-    /* The decoder state of a compressed frame comes back with its last batch, so a strip needs
-     * at least two of them. Cached frames go four at a time. */
-    unsigned inputs=merge_cache_rows(0,y) ? MERGE_POST_INPUTS : MERGE_POST_STREAMS;
     struct merge_post_pending pending={0};
     for (unsigned f=0;f<count;) {
         /* The slave may still be reading the other bank, even across strips. */
         unsigned bank=post->bank;
         struct merge_post_batch *batch=&buffer->batch[bank];
-        unsigned first=f;
+        unsigned first=f,status=0;
         for (unsigned slot=0;slot<inputs && f<count;++slot,++f) {
-            if (post->cancelled()) return MERGE_CANCELLED;
+            if (post->cancelled()) {
+                status=MERGE_CANCELLED;
+                break;
+            }
             struct merge_source *source=&merge_sources[f];
             unsigned row=merge_first_row(&source->alignment)+y;
             if (source->packed) {
                 const unsigned char *cached=merge_cache_rows(f,y);
-                unsigned status=cached ? 0 : merge_read_band_rows(source,input,raw,row,MERGE_ROWS,0);
-                if (status) return status;
+                if (!cached) status=merge_read_band_rows(source,input,raw,row,MERGE_ROWS,0);
+                if (status) break;
                 unsigned start=merge_tick();
                 merge_post_upload(batch->frame[slot],cached ? cached : input,MERGE_ROWS*MERGE_ROW_BYTES);
                 MERGE_TIME(upload,start);
-            } else merge_post_upload(&batch->state[slot],&source->compressed,sizeof(source->compressed));
-            merge_post_upload(&batch->alignment[slot],&source->alignment,sizeof(source->alignment));
-            merge_post_upload(&batch->packed[slot],&source->packed,sizeof(source->packed));
-            merge_post_upload(&batch->row[slot],&row,sizeof(row));
-            merge_post_upload(&batch->index[slot],&f,sizeof(f));
+            } else batch->state[slot]=source->compressed;
+            /* The inactive bank is ours until submit. Its whole header is
+             * cleaned once below instead of field by field for every NEF. */
+            batch->alignment[slot]=source->alignment;
+            batch->packed[slot]=source->packed;
+            batch->row[slot]=row;
+            batch->index[slot]=f;
         }
+        /* Also when leaving early: no dirty line may reach the slave's
+         * memory after it has released this buffer. */
+        merge_post_publish(batch);
+        if (status) return status;
         if (!first) {
-            unsigned status=merge_post_take(post,file,raw,written_rows,&pending);
+            status=merge_post_take(post,file,raw,written_rows,&pending);
             if (status) return status;
         } else if (!merge_post_wait(post)) return MERGE_POST_RETRY;
         buffer->request.bank=bank;
@@ -563,7 +574,7 @@ static unsigned merge_post_inputs(struct merge_post_peer *post,int file,unsigned
         buffer->request.last=f==count;
         merge_post_submit(post,MERGE_POST_INPUT,0);
         if (!first) {
-            unsigned status=merge_post_flush(post,file,&pending,written_rows);
+            status=merge_post_flush(post,file,&pending,written_rows);
             if (status) return status;
         }
         post->bank^=1u;
@@ -638,9 +649,12 @@ void merge_output_log(struct z72_diagnostic_log *log)
     const unsigned times[]={merge_times.align,merge_times.read,merge_times.write,merge_times.accumulate,
         merge_times.upload,merge_times.download,merge_times.trial[MERGE_SHARE_ALL],
         merge_times.trial[MERGE_SHARE_HALF],merge_times.trial[MERGE_SHARE_NONE],merge_times.share,merge_times.cache_rows,
-        merge_times.received,merge_times.wait};
+        merge_times.received,merge_times.wait,merge_times.helper_rows,merge_times.helper_wait,
+        merge_times.cpu.solo,merge_times.cpu.paired,
+        merge_times.cpu.samples==PS_TRIAL_END && ps_trial_pair(&merge_times.cpu)};
     static const char names[][16]={"align_ms","read_ms","write_ms","accumulate_ms","upload_ms","download_ms",
-        "trial_all_ms","trial_shared_ms","trial_own_ms","share_bands","cache_rows","received_bands","post_wait_ms"};
+        "trial_all_ms","trial_shared_ms","trial_own_ms","share_bands","cache_rows","received_bands","post_wait_ms",
+        "helper_rows","helper_wait_ms","cpu_solo_us","cpu_pair_us","cpu_help"};
     for (unsigned i=0;i<sizeof(times)/sizeof(*times);++i) z72_diagnostics_u32(log,names[i],times[i]);
     z72_diagnostics_u32(log,"workspace_pool",__atomic_load_n(&merge_workspace_pool,__ATOMIC_RELAXED));
     z72_diagnostics_u32(log,"format_pool",__atomic_load_n(&merge_format_pool,__ATOMIC_RELAXED));
@@ -700,27 +714,33 @@ enum { MERGE_PEER_RETRY=MERGE_SERIES_ERROR+1 };
  * would otherwise open every file again for each band. Refills are staggered over the
  * frames, so that no single band waits for all of them. Uses only spare space in pool 1,
  * subject to the same reserve as the advanced formats. Packed sets only. */
-enum { MERGE_CACHE_BANDS=8 };
+enum { MERGE_CACHE_BANDS=8, MERGE_CACHE_BYTES=MERGE_ROWS*MERGE_ROW_BYTES };
 static struct {
     unsigned char *data;
     void *owner;
-    unsigned bands,first[PIXEL_MAX_SHOTS];
+    unsigned slots,slot,bands,y,next[PIXEL_MAX_SHOTS];
 } merge_cache;
 
-static void merge_cache_open(unsigned count)
+static void merge_cache_open(unsigned count,int overlap)
 {
-    _Static_assert((MERGE_ROWS*MERGE_ROW_BYTES)%64==0,"Cache-aligned read targets");
+    _Static_assert(MERGE_CACHE_BYTES%64==0,"Cache-aligned read targets");
     merge_cache.data=0;
     merge_cache.owner=0;
     for (unsigned i=0;i<count;++i) if (!merge_sources[i].packed) return;
     for (unsigned bands=MERGE_CACHE_BANDS;bands>1;bands>>=1) {
-        unsigned bytes=count*bands*MERGE_ROWS*MERGE_ROW_BYTES;
-        if (!adv_pool_fits(1,bytes+63u,bytes+63u)) continue;
-        merge_cache.data=adv_alloc(bytes,1,&merge_cache.owner);
-        if (!merge_cache.data) continue;
-        merge_cache.bands=bands;
-        merge_times.cache_rows=bands*MERGE_ROWS;
-        return;
+        /* Reserve the current slot while the other core consumes it. If
+         * the extra slot does not fit, shorten the refill by one band.
+         * A two-slot cache keeps the original synchronous reader. */
+        for (unsigned slots=bands+overlap;slots>=bands;--slots) {
+            unsigned bytes=count*slots*MERGE_CACHE_BYTES;
+            if (!adv_pool_fits(1,bytes+63u,bytes+63u)) continue;
+            merge_cache.data=adv_alloc(bytes,1,&merge_cache.owner);
+            if (!merge_cache.data) continue;
+            merge_cache.slots=slots;
+            merge_cache.bands=slots-(overlap && slots>2);
+            merge_times.cache_rows=merge_cache.bands*MERGE_ROWS;
+            return;
+        }
     }
 }
 
@@ -733,52 +753,88 @@ static void merge_cache_close(void)
 
 static unsigned merge_cache_fill(unsigned y,unsigned count,int (*stop_requested)(void))
 {
-    unsigned band=y/MERGE_ROWS,pitch=merge_cache.bands*MERGE_ROWS*MERGE_ROW_BYTES;
+    if (y && y==merge_cache.y) return 0;  /* already prefetched */
+    merge_cache.y=y;
+    if (!y || ++merge_cache.slot==merge_cache.slots) merge_cache.slot=0;
+    unsigned phase=0;
     for (unsigned f=0;f<count;++f) {
-        unsigned phase=(band+f)&(merge_cache.bands-1u);
-        if (y && phase) continue;
+        if (y && y<merge_cache.next[f]) continue;
         if (stop_requested()) return MERGE_CANCELLED;
         unsigned rows=(merge_cache.bands-phase)*MERGE_ROWS;
+        if (!y && ++phase==merge_cache.bands) phase=0;
         if (rows>MERGE_HEIGHT-y) rows=MERGE_HEIGHT-y;
         struct merge_source *source=&merge_sources[f];
-        merge_cache.first[f]=y;
-        if (!merge_read_packed(source,merge_cache.data+f*pitch,merge_first_row(&source->alignment)+y,rows))
-            return MERGE_FILE_ERROR;
+        unsigned char *base=merge_cache.data+f*merge_cache.slots*MERGE_CACHE_BYTES;
+        if (!merge_read_packed(source,base,merge_first_row(&source->alignment)+y,rows,
+                               merge_cache.slot,merge_cache.slots)) return MERGE_FILE_ERROR;
+        merge_cache.next[f]=y+rows;
     }
     return 0;
 }
 
 static const unsigned char *merge_cache_rows(unsigned frame,unsigned y)
 {
-    if (!merge_cache.data) return 0;
-    return merge_cache.data+(frame*merge_cache.bands*MERGE_ROWS+y-merge_cache.first[frame])*MERGE_ROW_BYTES;
+    if (!merge_cache.data || y!=merge_cache.y) return 0;
+    return merge_cache.data+(frame*merge_cache.slots+merge_cache.slot)*MERGE_CACHE_BYTES;
 }
 
-/* The cached rows already start at each frame's planned source row. Unpack one row of
- * four frames, then write RGB in a single pass: no band clear or per-channel scatter. */
-static void merge_cached_band(unsigned short *band,unsigned short *raw,unsigned y,unsigned count,
-                              unsigned scale)
+/* Both cycles of an 8/32-shot set stay on the same core. The faster
+ * core takes more rows, as in post_parallel on the other processor. */
+struct merge_cached_job {
+    unsigned short *band;
+    const unsigned char *input;
+    unsigned pitch,count,scale,next,helped;
+};
+
+static void merge_cached_rows(void *ctx,unsigned lane,unsigned rows)
 {
-    _Static_assert(MERGE_ROWS>=4 && !(MERGE_ROWS&1),"Four RAW rows and an even band origin");
-    unsigned step=3*scale,stride=MERGE_WIDTH*step,start=merge_tick();
-    for (unsigned f=0;f<count;f+=4) {
-        const struct merge_alignment *plan=&merge_sources[f].alignment;
-        int add=f>=4*scale*scale;
-        for (unsigned row=0;row<MERGE_ROWS;++row) {
-            for (unsigned i=0;i<4;++i)
-                nx_unpack_packed(raw+i*MERGE_RAW_WIDTH,merge_cache_rows(f+i,y)+row*MERGE_ROW_BYTES,1);
-            const unsigned short *a=raw+MERGE_LEFT,*b=a+MERGE_RAW_WIDTH-1;
-            const unsigned short *c=b+MERGE_RAW_WIDTH,*d=c+MERGE_RAW_WIDTH+1;
-            if ((row+plan->suby)&1u) {
-                const unsigned short *t=a; a=d; d=t;
-                t=b; b=c; c=t;
-            }
-            unsigned short *out=band+(row*scale+plan->suby)*stride+3*plan->subx;
-            if (add) merge_quad_row(out,a,b,c,d,step,1);
-            else merge_quad_row(out,a,b,c,d,step,0);
+    _Static_assert(!(MERGE_ROWS&1),"Even Bayer band origin");
+    struct merge_cached_job *job=ctx;
+    unsigned scale=job->scale,stride=MERGE_WIDTH*3*scale;
+    for (;;) {
+        unsigned row=__atomic_fetch_add(&job->next,1u,__ATOMIC_RELAXED);
+        if (row>=rows) return;
+        if (lane) ++job->helped;
+        for (unsigned f=0;f<job->count;f+=4) {
+            const struct merge_alignment *plan=&merge_sources[f].alignment;
+            unsigned short *out=job->band+(row*scale+plan->suby)*stride+3*plan->subx;
+            const unsigned char *a=job->input+f*job->pitch+row*MERGE_ROW_BYTES;
+            merge_quad_row(out,a,a+job->pitch,a+2*job->pitch,a+3*job->pitch,
+                           scale,(row+plan->suby)&1u,f>=4*scale*scale);
         }
     }
-    MERGE_TIME(accumulate,start);
+}
+
+static unsigned merge_cached_band(unsigned short *band,unsigned y,unsigned count,unsigned scale,
+                                  ps_assist *assist,int (*stop_requested)(void))
+{
+    /* Snapshot the current slot. A refill writes at most slots-1 bands
+     * starting at the next slot, even when it wraps around the ring. */
+    struct merge_cached_job job={band,merge_cache_rows(0,y),merge_cache.slots*MERGE_CACHE_BYTES,
+                                 count,scale,0,0};
+    ps_trial *trial=assist ? assist->trial : 0;
+    int help=assist && ps_trial_pair(trial);
+    unsigned start=merge_tick(),status=0;
+    if (help) ps_assist_offer(assist,merge_cached_rows,&job,1,MERGE_ROWS);
+    if (merge_cache.slots>merge_cache.bands && y+MERGE_ROWS<MERGE_HEIGHT)
+        status=merge_cache_fill(y+MERGE_ROWS,count,stop_requested);
+    unsigned ready=merge_tick();
+    if (!status) merge_cached_rows(&job,0,MERGE_ROWS);
+    /* Even a failed read cannot return the cache to the pool while the
+     * helper is still using the previous slot. */
+    if (help && !ps_assist_withdraw(assist)) {
+        if (ps_assist_state(assist)==PS_RUNNING) {
+            unsigned wait=merge_tick();
+            do merge_sleep(1); while (ps_assist_state(assist)==PS_RUNNING);
+            MERGE_TIME(helper_wait,wait);
+        }
+        merge_times.helper_rows+=job.helped;
+    }
+    unsigned end=merge_tick();
+    merge_times.accumulate+=end-ready;   /* work not overlapped with I/O */
+    if (ps_trial_add(trial,(end-start)*1000u) && !ps_trial_pair(trial))
+        __atomic_store_n(&assist->state,PS_ASLEEP,__ATOMIC_RELEASE);
+    return status;
 }
 
 /* The second processor accumulates all bands, every other band or none. The picture is the
@@ -904,7 +960,7 @@ static _Alignas(64) unsigned char merge_tiff_header_buffer[MERGE_HEADER_BYTES];
 
 static unsigned merge_write_image_mode(const z72_u32 *ids,unsigned count,int (*stop_requested)(void),
                                        unsigned *ca_status,unsigned *used,unsigned format,
-                                       void (*progress)(unsigned),int allow_post)
+                                       void (*progress)(unsigned),int allow_post,ps_assist *assist)
 {
     __atomic_store_n(&merge_workspace_pool,MERGE_POOL_NONE,__ATOMIC_RELAXED);
     __atomic_store_n(&merge_format_pool,MERGE_POOL_NONE,__ATOMIC_RELAXED);
@@ -914,6 +970,7 @@ static unsigned merge_write_image_mode(const z72_u32 *ids,unsigned count,int (*s
 #endif
     *used=0;
     CALL(0x10361035u,void,void *,z72_u32)(&merge_times,sizeof(merge_times));
+    if (assist) assist->trial=&merge_times.cpu;
     if (count<4 || count>PIXEL_MAX_SHOTS || (count&(count-1u)) ||
         format<MERGE_TIFF || format>=MERGE_FORMAT_END) return MERGE_LAYOUT_ERROR;
     if (stop_requested()) return MERGE_CANCELLED;
@@ -944,7 +1001,7 @@ static unsigned merge_write_image_mode(const z72_u32 *ids,unsigned count,int (*s
         /* ps_core does not use the lateral CA profile: not reported as a missing correction. */
         *ca_status=MERGE_CA_NOT_USED;
         return merge_write_advanced(count,format,&color,metadata,temp,final,stop_requested,progress,
-                                    used);
+                                    used,assist);
     }
     const unsigned scale=count>=16 ? 2u : 1u,repeated=(count==8 || count==32);
     const unsigned pixels=MERGE_WIDTH*MERGE_ROWS*scale*scale;
@@ -1072,16 +1129,17 @@ static unsigned merge_write_image_mode(const z72_u32 *ids,unsigned count,int (*s
                     }
                 }
                 if (!status && !merge_inbox_open(&post,format,band_bytes)) status=MERGE_POST_RETRY;
-            } else if (!stop_requested()) merge_legacy_peer_open(&peer,stop_requested);
+            }
 #endif
             unsigned written_rows=0;
+            /* The cached path also works during a local retry. Keep the
+             * legacy split for lossless images and small pools. */
+            if (!status) merge_cache_open(count,assist!=0);
+            if (!status && merge_cache.data && assist)
+                __atomic_store_n(&assist->state,PS_IDLE,__ATOMIC_RELEASE);
 #ifdef Z72_PIXEL_MERGE_PEER
-            if (!status && post.buffer)
-#else
-            if (!status)
-#endif
-                merge_cache_open(count);
-#ifdef Z72_PIXEL_MERGE_PEER
+            if (!status && !post.buffer && !merge_cache.data && !stop_requested())
+                merge_legacy_peer_open(&peer,stop_requested);
             unsigned lossless=0;
             for (unsigned f=0;f<count;++f) lossless+=!merge_sources[f].packed;
 #endif
@@ -1098,7 +1156,11 @@ static unsigned merge_write_image_mode(const z72_u32 *ids,unsigned count,int (*s
                 }
 #ifdef Z72_PIXEL_MERGE_PEER
                 if (post.buffer && y<MERGE_HEIGHT && merge_share_band(y)) {
-                    status=merge_post_inputs(&post,file,y,count,raw,input,&written_rows);
+                    /* Packed input has no decoder state to await. All four
+                     * positions can use one bank even without read-ahead.
+                     * A compressed strip needs at least two batches. */
+                    unsigned inputs=lossless ? MERGE_POST_STREAMS : MERGE_POST_INPUTS;
+                    status=merge_post_inputs(&post,file,y,count,inputs,raw,input,&written_rows);
                     if (!status) progress(25+merge_ratio(72*written_rows,MERGE_HEIGHT*scale));
                     continue;
                 }
@@ -1109,7 +1171,8 @@ static unsigned merge_write_image_mode(const z72_u32 *ids,unsigned count,int (*s
 #endif
                 unsigned rows=0;
                 if (y<MERGE_HEIGHT) {
-                    if (merge_cache.data) merge_cached_band(band,raw,y,count,scale);
+                    if (merge_cache.data)
+                        status=merge_cached_band(band,y,count,scale,assist,stop_requested);
                     else
 #ifdef Z72_PIXEL_MERGE_PEER
                     status=merge_accumulate_with_peer(band,raw,input,y,count,scale,stop_requested,&peer);
@@ -1206,15 +1269,16 @@ static unsigned merge_write_image_mode(const z72_u32 *ids,unsigned count,int (*s
 }
 
 unsigned merge_write_image(const z72_u32 *ids,unsigned count,int (*stop_requested)(void),
-                           unsigned *ca_status,unsigned *used,unsigned format,void (*progress)(unsigned))
+                           unsigned *ca_status,unsigned *used,unsigned format,void (*progress)(unsigned),
+                           ps_assist *assist)
 {
-    unsigned status=merge_write_image_mode(ids,count,stop_requested,ca_status,used,format,progress,1);
+    unsigned status=merge_write_image_mode(ids,count,stop_requested,ca_status,used,format,progress,1,assist);
     if (status==MERGE_POST_RETRY) {
         if (stop_requested()) return MERGE_CANCELLED;
 #ifdef Z72_PIXEL_MERGE_PEER
         z72_pixel_merge_peer_retry();
 #endif
-        return merge_write_image_mode(ids,count,stop_requested,ca_status,used,format,progress,0);
+        return merge_write_image_mode(ids,count,stop_requested,ca_status,used,format,progress,0,assist);
     }
     return status;
 }

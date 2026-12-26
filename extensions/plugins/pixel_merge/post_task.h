@@ -24,6 +24,7 @@ static inline uint32_t post_clock(void)
 }
 
 static inline void post_sleep(void) { POST_NATIVE(0x10036009u,int,unsigned)(1u); }
+static inline void post_barrier(void) { __asm__ volatile("dsb sy" ::: "memory"); }
 /* A wake sent before the task sleeps is kept by the RTOS. */
 static inline int post_task_wait(void) { return POST_NATIVE(0x1003edd0u,int,int)(-1); }
 static inline void post_task_wake(int id) { POST_NATIVE(0x1003f000u,int,int)(id); }

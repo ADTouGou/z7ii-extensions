@@ -165,6 +165,12 @@ int merge_post_open(struct merge_post_peer *peer,const struct merge_post_config 
     return 1;
 }
 
+void merge_post_publish(const struct merge_post_batch *batch)
+{
+    z72_slave_peer_clean(batch,offsetof(struct merge_post_batch,frame));
+}
+
+/* The caller has already published the batch of a MERGE_POST_INPUT. */
 void merge_post_submit(struct merge_post_peer *peer,unsigned action,unsigned rows)
 {
     peer->buffer->request.action=action;

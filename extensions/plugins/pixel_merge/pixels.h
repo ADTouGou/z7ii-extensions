@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: MIT */
 #include "alignment.h"
+#include "nef_unpack.h"
 
 enum {
     MERGE_RAW_WIDTH=NX_RAW_WIDTH, MERGE_RAW_HEIGHT=NX_RAW_HEIGHT,
@@ -11,24 +12,76 @@ _Static_assert(MERGE_LEFT>=1+MERGE_HALO && MERGE_LEFT+MERGE_WIDTH+MERGE_HALO<=ME
                MERGE_TOP>=MERGE_HALO && MERGE_TOP+MERGE_HEIGHT+2+MERGE_HALO<=MERGE_RAW_HEIGHT &&
                MERGE_HEIGHT%MERGE_ROWS==0,"Shifted merge bands stay inside the RAW strip");
 
-/* Four consecutive grid positions supply a complete RGB row at one output
- * phase. After shifting the source pointers, an even row is
- *   R G / G R / G B / B G  (frames a, b, c, d).
- * Reverse the four pointers for odd rows. The second cycle of an 8/32-shot
- * set adds to the first, preserving both green samples until final output. */
+/* A 16-pixel group occupies seven aligned words. The B and C frames
+ * start one sample earlier, so the caller also provides the preceding
+ * word. Its top 14 bits are sample 0, the first active column is sample 1.
+ * Constant positions let the compiler fold every word offset and shift. */
 static inline __attribute__((always_inline))
-void merge_quad_row(unsigned short *restrict row,const unsigned short *a,const unsigned short *b,
-                    const unsigned short *c,const unsigned short *d,unsigned step,int add)
+unsigned merge_sample14(const unsigned char *src,unsigned pos)
 {
-    for (unsigned x=0;x<MERGE_WIDTH;x+=2) {
-        unsigned short *out=row+x*step;
-        if (add) {
-            out[0]+=a[x]; out[1]+=b[x]+d[x]; out[2]+=c[x];
-            out[step]+=b[x+1]; out[step+1]+=a[x+1]+c[x+1]; out[step+2]+=d[x+1];
-        } else {
-            out[0]=a[x]; out[1]=b[x]+d[x]; out[2]=c[x];
-            out[step]=b[x+1]; out[step+1]=a[x+1]+c[x+1]; out[step+2]=d[x+1];
-        }
+    unsigned bit=18u+14u*pos,shift=bit&31u;
+    const unsigned char *p=src+4u*(bit>>5);
+#if __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+    unsigned sample=nx_packed_word(p)>>shift;
+    if (shift>18u) sample|=nx_packed_word(p+4)<<(32u-shift);
+#else
+    p+=shift>>3;
+    unsigned sample=(p[0]|(unsigned)p[1]<<8|(unsigned)p[2]<<16)>>(shift&7u);
+#endif
+    return sample&0x3fffu;
+}
+
+/* The four grid positions supply two RGB pixels. Retain both greens
+ * until final conversion. Even four full-scale greens fit in 16 bits. */
+static inline __attribute__((always_inline))
+void merge_quad_pair(unsigned short *restrict out,const unsigned char *a,const unsigned char *b,
+                     const unsigned char *c,const unsigned char *d,unsigned x,unsigned step,int add)
+{
+    out+=x*step;
+    unsigned r0=merge_sample14(a,x+1),g0=merge_sample14(b,x)+merge_sample14(d,x+1),b0=merge_sample14(c,x);
+    unsigned r1=merge_sample14(b,x+1),g1=merge_sample14(a,x+2)+merge_sample14(c,x+1),b1=merge_sample14(d,x+2);
+    if (add) {
+        out[0]+=r0; out[1]+=g0; out[2]+=b0;
+        out[step]+=r1; out[step+1]+=g1; out[step+2]+=b1;
+    } else {
+        out[0]=r0; out[1]=g0; out[2]=b0;
+        out[step]=r1; out[step+1]=g1; out[step+2]=b1;
+    }
+}
+
+static inline __attribute__((always_inline))
+void merge_quad_line(unsigned short *restrict row,const unsigned char *a,const unsigned char *b,
+                     const unsigned char *c,const unsigned char *d,unsigned step,int add)
+{
+    _Static_assert(MERGE_LEFT>=16 && MERGE_LEFT%16==0 && MERGE_WIDTH%16==0 && MERGE_ROW_BYTES%4==0,
+                   "Packed group boundaries and preceding word");
+    enum { START=MERGE_LEFT*14/8-4 };
+    a+=START; b+=START; c+=START; d+=START;
+    for (unsigned i=0;i<MERGE_WIDTH;i+=16) {
+        unsigned short *out=row+i*step;
+#define MERGE_PAIR(x) merge_quad_pair(out,a,b,c,d,x,step,add)
+        MERGE_PAIR(0); MERGE_PAIR(2); MERGE_PAIR(4); MERGE_PAIR(6);
+        MERGE_PAIR(8); MERGE_PAIR(10); MERGE_PAIR(12); MERGE_PAIR(14);
+#undef MERGE_PAIR
+        a+=28; b+=28; c+=28; d+=28;
+    }
+}
+
+/* Both processors receive aligned packed rows. Reverse the order for
+ * odd Bayer rows. Specialise the inner loop for the scale and cycle. */
+static void merge_quad_row(unsigned short *out,const unsigned char *a,const unsigned char *b,
+                           const unsigned char *c,const unsigned char *d,unsigned scale,int odd,int add)
+{
+    if (odd) {
+        const unsigned char *t=a; a=d; d=t;
+        t=b; b=c; c=t;
+    }
+    if (add) {
+        if (scale==2) merge_quad_line(out,a,b,c,d,6,1);
+        else merge_quad_line(out,a,b,c,d,3,1);
+    } else {
+        if (scale==2) merge_quad_line(out,a,b,c,d,6,0);
+        else merge_quad_line(out,a,b,c,d,3,0);
     }
 }
 

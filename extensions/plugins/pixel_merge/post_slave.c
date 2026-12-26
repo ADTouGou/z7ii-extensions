@@ -9,9 +9,37 @@
 #include "nefx_pixels.h"
 #include "dng_pixels.h"
 #include "core/ps_fixed.h"
-#include "nef_unpack.h"
 #include "lossless.h"
 #include "post_parallel.h"
+
+/* The same slave worker handles standard strips and advanced bands.
+ * Share its existing helper tasks. One invocation per lane is enough
+ * because the advanced kernel takes rows from its own per-frame queue. */
+static struct {
+    void (*run)(void *,unsigned,unsigned);
+    void *ctx;
+    unsigned frame;
+} advanced_rows;
+
+int merge_post_has_helper(void)
+{
+    post_helpers_start();
+    return post_helper[0] || post_helper[1];
+}
+
+static void post_advanced_rows(unsigned item,unsigned lane)
+{
+    (void)item;
+    advanced_rows.run(advanced_rows.ctx,advanced_rows.frame,lane);
+}
+
+void merge_post_parallel_rows(void (*run)(void *,unsigned,unsigned),void *ctx,unsigned frame)
+{
+    advanced_rows.run=run;
+    advanced_rows.ctx=ctx;
+    advanced_rows.frame=frame;
+    post_parallel(post_advanced_rows,POST_CORES);
+}
 
 /* The slave worker owns this state for the lifetime of the current job.
  * The JPEG sink appends to a bounded shared buffer for the master to write. */
@@ -47,7 +75,7 @@ static int post_read_bytes(void *opaque,unsigned offset,void *data,unsigned byte
             z72_slave_peer_invalidate(data,bytes);
             return 1;
         }
-        ((int (*)(unsigned))0x10036009u)(1);
+        post_sleep();
     }
     return 0;
 }
@@ -68,12 +96,12 @@ static int merge_write(int file,const void *data,unsigned bytes)
 
 static int post_seal(volatile struct merge_post_tail *tail,uint32_t nonce,unsigned bytes)
 {
-    __asm__ volatile("dsb sy" ::: "memory");
+    post_barrier();
     tail->bytes=bytes;
     tail->check=nonce^bytes^MERGE_POST_CHECK;
-    __asm__ volatile("dsb sy" ::: "memory");
+    post_barrier();
     tail->nonce=nonce;
-    __asm__ volatile("dsb sy" ::: "memory");
+    post_barrier();
     /* A read cannot overtake the writes queued before it on the link. */
     return tail->nonce==nonce && tail->bytes==bytes;
 }
@@ -111,7 +139,7 @@ static void post_push_row(unsigned row,const void *data)
     unsigned bytes=strip.row_bytes;
     unsigned char *to=strip.to+row*bytes;
     __aeabi_memcpy4(to,data,bytes);
-    __asm__ volatile("dsb sy" ::: "memory");
+    post_barrier();
     (void)*(const volatile uint32_t *)(to+bytes-4);
 }
 
@@ -131,19 +159,12 @@ static void post_quad_row(unsigned y,unsigned lane)
 {
     const struct merge_post_config *c=strip.config;
     const struct merge_alignment *plan=strip.batch->alignment;
-    unsigned short *raw=post.buffer->decoded+lane*4*MERGE_RAW_WIDTH;
-    _Static_assert(POST_CORES*4<=MERGE_ROWS,"Four decoded rows for each core");
-    for (unsigned i=0;i<4;++i)
-        nx_unpack_packed_rows(raw+i*MERGE_RAW_WIDTH,strip.batch->frame[i]+y*MERGE_ROW_BYTES,1);
-    const unsigned short *a=raw+MERGE_LEFT,*b=a+MERGE_RAW_WIDTH-1;
-    const unsigned short *d=b+2*MERGE_RAW_WIDTH+1,*e=b+MERGE_RAW_WIDTH;
-    if ((y+plan->suby)&1u) {
-        const unsigned short *t=a; a=d; d=t;
-        t=b; b=e; e=t;
-    }
+    (void)lane;
+    unsigned offset=y*MERGE_ROW_BYTES;
     unsigned short *out=strip.band+(y*c->scale+plan->suby)*strip.stride+3*plan->subx;
-    if (post.frames>=4*c->scale*c->scale) merge_quad_row(out,a,b,e,d,3*c->scale,1);
-    else merge_quad_row(out,a,b,e,d,3*c->scale,0);
+    merge_quad_row(out,strip.batch->frame[0]+offset,strip.batch->frame[1]+offset,
+                   strip.batch->frame[2]+offset,strip.batch->frame[3]+offset,
+                   c->scale,(y+plan->suby)&1u,post.frames>=4*c->scale*c->scale);
 }
 
 static void post_frame_row(unsigned y,unsigned lane)
@@ -368,7 +389,8 @@ static int post_input(struct merge_post_buffer *buffer,const struct merge_post_c
         post_parallel(post_frame_row,MERGE_ROWS);
     }
     post.frames+=count;
-    z72_slave_peer_clean(batch,offsetof(struct merge_post_batch,frame));
+    /* Only the non-quad path may have advanced lossless decoder state. */
+    if (!quad) z72_slave_peer_clean(batch,offsetof(struct merge_post_batch,frame));
     return 1;
 }
 

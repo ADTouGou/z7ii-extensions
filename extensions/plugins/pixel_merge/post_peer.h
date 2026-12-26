@@ -77,6 +77,9 @@ static inline unsigned char *merge_post_encoded(struct merge_post_buffer *buffer
 
 #ifdef Z72_SUBJECT_AF_SLAVE
 unsigned merge_post_slave_work(struct merge_post_buffer *buffer,unsigned bytes);
+/* Local calls in the slave image. All pointers stay on this processor. */
+int merge_post_has_helper(void);
+void merge_post_parallel_rows(void (*run)(void *,unsigned,unsigned),void *ctx,unsigned frame);
 #else
 struct mg_peer_control;
 struct merge_post_peer {
@@ -102,6 +105,7 @@ int merge_post_close(struct merge_post_peer *peer);
 int merge_post_link(struct merge_post_peer *peer,unsigned char *inbox,unsigned bytes);
 /* The result of the last request, already in this processor's memory, or 0 to read it. */
 const unsigned char *merge_post_received(struct merge_post_peer *peer,unsigned bytes);
+void merge_post_publish(const struct merge_post_batch *batch);
 void merge_post_submit(struct merge_post_peer *peer,unsigned action,unsigned rows);
 int merge_post_wait(struct merge_post_peer *peer);
 /* Answer a pending file read of the slave. Call it during long work between submit and wait. */
