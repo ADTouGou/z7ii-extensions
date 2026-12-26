@@ -322,8 +322,7 @@ static z72_u32 af_i_event(z72_u32 event)
         return result;
     }
     /* Match the native event 2 admission before using its private rebuild. */
-    if (!CALL(0x1061dd6du,z72_u32,z72_u32)(0x2c) &&
-        (CALL(0x10631501u,z72_u32,void)()!=4 || !CALL(0x1069577du,z72_u32,void)()))
+    if (z72_i_rebuild_allowed())
         CALL(af_i_local(0x105c1d87u),void,void)();
     return 0;
 }
