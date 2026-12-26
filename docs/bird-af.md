@@ -26,9 +26,9 @@ The dedicated bird AF area is saved in `EXTENSIONS/BIRDDEV.CFG` on the module ca
 
 ## v0.43.0
 
-鸟类 AF 改用两阶段纯整数模型，在同一帧先寻找鸟身、鸟头和小鸟，再在候选区域内定位可见鸟眼。模型按当前帧复核候选。在 `1.70-r5` 上，副 EXPEED 6 完成两阶段推理并回传眼点，主模块将符合条件的候选交给相机 AF。请把配对的 `Z72APP.BIN` 和 `Z72SLV.BIN` 放在同一张卡的根目录。没有可用副模块时，由主模块本地推理。
+鸟类 AF 改用两阶段纯整数模型，在同一帧先寻找鸟身、鸟头和小鸟，再在候选区域内定位可见鸟眼。模型按当前帧复核候选。在 `1.70-r5` 上，副 EXPEED 6 完成两阶段推理并回传眼点，主模块将符合条件的候选交给相机 AF。请按[安装说明](quick-start.md#复制模块)在同一卡根目录更新四个 BIN。没有可用副模块时，由主模块本地推理。
 
-Bird AF uses a two-stage integer model to locate the body, head, or small bird and refine the visible eye in the same frame. On host `1.70-r5`, the second EXPEED 6 runs both stages and returns the eye point. The main module submits eligible candidates to camera AF. Place the matching `Z72APP.BIN` and `Z72SLV.BIN` files in the root of the same card. The main module runs inference locally when the companion is unavailable.
+Bird AF uses a two-stage integer model to locate the body, head, or small bird and refine the visible eye in the same frame. On host `1.70-r5`, the second EXPEED 6 runs both stages and returns the eye point. The main module submits eligible candidates to camera AF. Follow the [installation guide](quick-start.md#copy-the-module) to copy all four BIN files to the root of the same card. The main module runs inference locally when the companion is unavailable.
 
 Z 7 II 真机日志在 `[bird_eye]` 显示 `model=bird_twostage`，记录了 717 次副核往返，平均 34.51 ms，最长 83 ms，零超时。这里的耗时包含主、副核通信。
 
@@ -182,9 +182,9 @@ For the eye-distance row, v0.35.0 used the subject center because it had no sepa
 
 ## v0.32.0 双 EXPEED 6 / Dual EXPEED 6
 
-使用 `1.70-r5` 宿主时，将配对的 `Z72APP.BIN` 和 `Z72SLV.BIN` 放在同一张卡的根目录。副 E6 按当前 AF 模式执行鸟身和鸟头、飞机或车辆检测。主 E6 负责鸟眼定位、取帧、跟踪、显示和提交原厂 AF。使用 `1.70-r4` 或仅加载主模块时，全部检测均由主 E6 执行。 [飞机 AF](aircraft-af.md) · [车辆 AF](vehicle-af.md)
+在 `1.70-r5` 宿主上，按[安装说明](quick-start.md#复制模块)将完整卡载包放在同一张卡的根目录。副 E6 按当前 AF 模式执行鸟身和鸟头、飞机或车辆检测。主 E6 负责鸟眼定位、取帧、跟踪、显示和提交原厂 AF。使用 `1.70-r4` 或仅加载主模块时，全部检测均由主 E6 执行。 [飞机 AF](aircraft-af.md) · [车辆 AF](vehicle-af.md)
 
-On host firmware `1.70-r5`, copy the matching `Z72APP.BIN` and `Z72SLV.BIN` to the root of the same card. The second EXPEED 6 runs bird-body and head detection, aircraft detection, or vehicle detection according to the selected AF mode. The main processor localizes bird eyes, captures frames, tracks the subject, displays the box, and submits results to the camera's autofocus. On `1.70-r4` or when only the main module loads, the main processor runs all stages. [Aircraft AF](aircraft-af.md#english) · [Vehicle AF](vehicle-af.md#english)
+On host `1.70-r5`, follow the [installation guide](quick-start.md#copy-the-module) to copy the complete package to the root of the same card. The second EXPEED 6 runs bird-body and head detection, aircraft detection, or vehicle detection according to the selected AF mode. The main processor localizes bird eyes, captures frames, tracks the subject, displays the box, and submits results to the camera's autofocus. On `1.70-r4` or when only the main module loads, the main processor runs all stages. [Aircraft AF](aircraft-af.md#english) · [Vehicle AF](vehicle-af.md#english)
 
 从源码生成配对模块 / Build both modules from source
 

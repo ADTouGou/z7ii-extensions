@@ -4,7 +4,7 @@
 
 ## 简体中文
 
-v0.44.0 的「照片拍摄菜单 → 增强动物识别」提供关、猫、狗三种选项，默认关闭。使用 `1.70-r5` 宿主，并把配套的 `Z72APP.BIN` 和 `Z72SLV.BIN` 放在同一卡根目录。
+v0.44.0 的「照片拍摄菜单 → 增强动物识别」提供关、猫、狗三种选项，默认关闭。使用 `1.70-r5` 宿主，并按[安装说明](quick-start.md#复制模块)复制完整卡载包。
 
 模式保存在模块加载卡的 `EXTENSIONS/PETMODE.CFG`，FAT32 使用 `Z72EXT` 目录。从旧版升级后请重新选猫或狗。旧版开关保留在原来的 `PETAF.CFG`，换回旧版时仍可使用。
 
@@ -58,7 +58,7 @@ Z 7 II 实机确认了副核推理与往返计时，295 次完成的请求中返
 
 ## English
 
-In v0.44.0, **Photo Shooting Menu → Enhanced animal detection** offers Off, Cat, and Dog. It defaults to Off. Use host `1.70-r5` with matching `Z72APP.BIN` and `Z72SLV.BIN` files on the same card. The module saves the mode to `EXTENSIONS/PETMODE.CFG` or `Z72EXT/PETMODE.CFG` on FAT32. After upgrading, select Cat or Dog again. The previous switch stays in `PETAF.CFG` for use with the older module.
+In v0.44.0, **Photo Shooting Menu → Enhanced animal detection** offers Off, Cat, and Dog. It defaults to Off. Use host `1.70-r5` and follow the [installation guide](quick-start.md#copy-the-module) to copy the complete card package. The module saves the mode to `EXTENSIONS/PETMODE.CFG` or `Z72EXT/PETMODE.CFG` on FAT32. After upgrading, select Cat or Dog again. The previous switch stays in `PETAF.CFG` for use with the older module.
 
 Use photo AF-S or AF-C with **Auto-area AF (animals)**, **Wide-area AF (L-animals)**, or C1/C2 with **Subject detection** set to **Animals**. Nikon's candidates take priority. When the list is empty, the second EXPEED 6 runs the Gen3 cascade to look for a body, a cat or dog head, and eyes. The main processor confirms two supplementary detections with similar positions and sizes within 180 ms, checks the current image, and then submits the candidate. [PR #48](https://github.com/JKWTCN/z7ii-extensions/pull/48)
 

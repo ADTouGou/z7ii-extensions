@@ -6,7 +6,7 @@
 
 简体中文 · [English](README.en.md)
 
-[图文安装指南](docs/quick-start.md) · [下载发布包](https://github.com/JKWTCN/z7ii-extensions/releases/latest) · [功能索引](#功能索引) · [常见问题](#常见问题) · [反馈问题](#反馈问题) · [版本记录](Version.md) · [构建](#构建)
+[图文安装指南](docs/quick-start.md) · [下载发布包](https://github.com/JKWTCN/z7ii-extensions/releases) · [功能索引](#功能索引) · [常见问题](#常见问题) · [反馈问题](#反馈问题) · [版本记录](Version.md) · [构建](#构建)
 
 </div>
 
@@ -21,27 +21,22 @@ Z7II Extensions 是基于尼康原厂 **C 1.70** 的开源扩展项目。相机�
 
 macOS 用户可在本机[构建 Z7II Tools 和五个独立命令行工具](tools/macos/README.md)。相机从存储卡加载扩展，拍摄时无需运行电脑端工具。
 
-| 当前状态                         | 下一步                                                                                                       |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| 首次安装，或宿主早于 `1.70-r4` | 按 [图文指南](docs/quick-start.md#刷入宿主固件) 从原厂 C 1.70 升级包生成并安装 `1.70-r5` 宿主，再复制模块。 |
-| 已安装 `1.70-r4`               | 可直接更新主模块。使用下方需要 `1.70-r5` 的功能前，请先升级宿主。                                          |
-| 已安装 `1.70-r5`               | 直接更新卡上文件。使用副模块时，请同时替换主、副模块。                                                       |
+| 当前状态 | 下一步 |
+| --- | --- |
+| 首次安装，或宿主早于 `1.70-r5` | 按[图文指南](docs/quick-start.md#刷入宿主固件)从原厂 C 1.70 升级包生成并安装 `1.70-r5` 宿主，再复制模块。 |
+| 已安装 `1.70-r5` | 一次更新卡上四个 BIN，无需重刷宿主。 |
 
-照片 3D LUT、胶片模拟，以及让鸟类、飞机、车辆 AF 和增强人脸识别使用副 EXPEED 6，都需要 `1.70-r5`。请将同一发布包的 `Z72APP.BIN` 和 `Z72SLV.BIN` 放在同一张卡的根目录。[双 EXPEED 6 实机验证](docs/bird-af.md#双-e6-验证--dual-expeed-6-verification)
-
-[下载模块 ZIP（Releases）](https://github.com/JKWTCN/z7ii-extensions/releases/latest) · [逐个查看发布文件](releases/latest/) · [模块版本](releases/latest/VERSION) · [模块 SHA-256](releases/latest/SHA256SUMS) · [工具 SHA-256](releases/SHA256SUMS)
+[下载标准卡载包](https://github.com/JKWTCN/z7ii-extensions/releases) · [工具 SHA-256](releases/SHA256SUMS)
 
 ### 复制模块
 
 1. 等待写卡结束，关机并取出电池，再取出存储卡。更换或移除模块前都要完整断电。
-2. 解压发布包，把需要的文件直接放到**同一张卡的根目录**。可对照 [卡根目录示例](docs/quick-start.md#复制模块) 检查文件层级。
+2. 解压发布包，将 `Z72APP.BIN`、`Z72MAIN.BIN`、`Z72SLV.BIN` 和 `Z72SMAIN.BIN` 一起放到**同一张卡的根目录**。包内的 `SHA256SUMS` 可用于核对文件。 [卡上文件说明](docs/quick-start.md#复制模块)
 3. 装回卡和电池，等 i 键旁的存储卡访问指示灯熄灭后再开机。
 
 | 文件                                        | 用途                                                                                      |
 | ------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| [Z72APP.BIN](releases/latest/Z72APP.BIN)     | 必需的主模块。无需副模块或配套资源时可单独复制。                                          |
-| [Z72SLV.BIN](releases/latest/Z72SLV.BIN)     | `1.70-r5` 的副 EXPEED 6 模块，需搭配主模块。                                            |
-| [Z72NPCAL.BIN](releases/latest/Z72NPCAL.BIN) | [风味灵活颜色](docs/flexible-color.md) 校准文件。兼容的 NP3 预设放在同卡的 `CUSTOMPC/`。 |
+| `Z72NPCAL.BIN` | [风味灵活颜色](docs/flexible-color.md) 校准文件。兼容的 NP3 预设放在同卡的 `CUSTOMPC/`。 |
 | `SHUTTER1.WAV` 至 `SHUTTER5.WAV`        | 五个 [自定义快门声](docs/shutter-sound.md) 示例，可按需复制。                              |
 
 ### 查看模块和宿主固件版本
@@ -154,7 +149,7 @@ macOS 用户可在本机[构建 Z7II Tools 和五个独立命令行工具](tools
 
 ### 换了模块，为什么还是旧版本？
 
-两张卡都已就绪且都有 `Z72APP.BIN` 时，宿主优先加载 **SD 卡**。如果只更新了 CFexpress 卡，请先在版本页检查是否显示 `BIN: SD`。实测从 CFexpress 卡加载更快，想从这张卡启动时，可在完整断电后移走 SD 卡上的主模块。
+两张卡都已就绪且都有 `Z72APP.BIN` 时，宿主优先加载 **SD 卡**。如果只更新了 CFexpress 卡，请先在版本页检查是否显示 `BIN: SD`。实测从 CFexpress 卡加载更快，想从这张卡启动时，可在完整断电后移走 SD 卡上的 `Z72APP.BIN`。
 
 要临时停用扩展，请完整断电后移走两张卡上的 `Z72APP.BIN`。宿主固件仍保留在机身中。
 
@@ -209,14 +204,13 @@ macOS 用户可在本机[构建 Z7II Tools 和五个独立命令行工具](tools
 构建组合模块需要 Python 3.12，以及 PATH 中的 LLVM `clang`、`ld.lld`。Clang 须支持 `#embed`。请选择尚未存在的输出文件。
 
 ```powershell
-python -B extensions/build_modules.py --output artifacts/Z72APP.BIN
+python -B extensions/build_modules.py --output artifacts/release-modules/Z72APP.BIN --slave-output artifacts/release-modules/Z72SLV.BIN
+python -B tools/build_ad_card_host.py --baseline releases/latest --modules-dir artifacts/release-modules --output-dir artifacts/card-release
 ```
-
-同时构建副 E6 模块时，添加 `--slave-output artifacts/Z72SLV.BIN`。
 
 `host/` 为宿主源码，`extensions/plugins/` 为功能实现，`extensions/sdk/` 为模块 SDK，包含共享接口和链接脚本。 [构建清单](extensions/build_modules.py)
 
-`1.70-r4` 宿主支持最大 **4 MiB 的 `Z72APP.BIN` 文件**，镜像与 BSS 合计最大 **12 MiB**。
+第一条命令构建主、副功能镜像。第二条生成两个卡载入口，并将四个 BIN、配套资源及校验文件写入标准卡载包目录。 [包内文件说明](docs/card-installation.md)
 
 ### 宿主固件
 

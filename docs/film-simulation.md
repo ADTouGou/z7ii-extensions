@@ -2,7 +2,7 @@
 
 简体中文 | [English](#english)
 
-v0.41.0 在「照片拍摄菜单 → 胶片模拟」加入胶片颗粒。需要 `1.70-r5` 宿主，并在同一卡根目录安装配对的 `Z72APP.BIN` 和 `Z72SLV.BIN`。
+v0.41.0 在「照片拍摄菜单 → 胶片模拟」加入胶片颗粒。使用 `1.70-r5` 宿主，按[安装说明](quick-start.md#复制模块)复制完整卡载包。
 
 在「胶片颗粒」中选择 ON。使用原厂优化校准也能加颗粒，无需选择 L 槽。使用 JPEG 或 NEF+JPEG 拍摄时，颗粒加在 JPEG 主图上。开关默认关闭，三个档位保存在模块加载卡上。
 
@@ -30,7 +30,7 @@ v0.41.0 在「照片拍摄菜单 → 胶片模拟」加入胶片颗粒。需要 
 
 ## English
 
-v0.41.0 adds **Film simulation** to the Photo Shooting Menu. Use host `1.70-r5` with matching `Z72APP.BIN` and `Z72SLV.BIN` files in the root of the same card.
+v0.41.0 adds **Film simulation** to the Photo Shooting Menu. Use host `1.70-r5` and follow the [installation guide](quick-start.md#copy-the-module) to copy the complete card package.
 
 Set **Film grain** to ON. Grain works with stock Picture Controls and L slots. It applies to the main JPEG in JPEG or NEF+JPEG capture. Film grain is off by default. The module saves the three adjustments on its loading card.
 

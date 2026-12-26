@@ -268,7 +268,7 @@ camera or firmware:
   (zero or a relocated pointer into the module). Eleven corrupted copies (magic, ABI, target,
   alignment, entry, BSS, reserved words, CRC, truncation, size, relocation order) and a planted
   absolute pointer must be refused, so a lax check cannot pass. The layout is compared,
-  structure only, with `releases/latest/Z72APP.BIN`. `check_image.py --image FILE` checks an
+  structure only, with `releases/latest/Z72MAIN.BIN`. `check_image.py --image FILE` checks an
   existing file.
 - `boot_labels.c`: loads the image on emulated cores (`qemu-system-arm`, `virt` Cortex-A7 and
   `vexpress-a9` Cortex-A9) exactly as the host loader does, then runs the module's own

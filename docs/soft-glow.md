@@ -2,7 +2,7 @@
 
 简体中文 | [English](#english)
 
-v0.42.0 在「照片拍摄菜单 → 柔光」新增独立的柔光设置。需要 `1.70-r5` 宿主，并在同一卡根目录安装配对的 `Z72APP.BIN` 和 `Z72SLV.BIN`。
+v0.42.0 在「照片拍摄菜单 → 柔光」新增独立的柔光设置。使用 `1.70-r5` 宿主，按[安装说明](quick-start.md#复制模块)复制完整卡载包。
 
 | 设置 | 选项 |
 | --- | --- |
@@ -33,7 +33,7 @@ v0.42.0 在「照片拍摄菜单 → 柔光」新增独立的柔光设置。需�
 
 ## English
 
-v0.42.0 adds a standalone **Soft glow** entry to the Photo Shooting Menu. Use host firmware `1.70-r5` and place matching `Z72APP.BIN` and `Z72SLV.BIN` modules in the root of the same card.
+v0.42.0 adds a standalone **Soft glow** entry to the Photo Shooting Menu. Use host `1.70-r5` and follow the [installation guide](quick-start.md#copy-the-module) to copy the complete card package.
 
 | Setting | Choices |
 | --- | --- |

@@ -6,15 +6,11 @@
 
 ## 兼容性要求 / Host firmware requirements
 
-建议更新到 `1.70-r5`宿主, `1.70-r5`增加了对另外一颗 e6 的控制. [快速开始](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md)
-
-当前 v0.44.0 主模块支持 `1.70-r4` 和 `1.70-r5` 宿主。要使用照片 3D LUT、胶片模拟、增强动物识别，或让像素变化合成、鸟类、飞机、车辆 AF 和增强人脸识别使用副 E6，需使用 `1.70-r5`，并在同一卡根目录放置配对的 `Z72APP.BIN` 和 `Z72SLV.BIN`。 [快速开始](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md)
+`1.70-r5` 是标准卡载组合所需的宿主。从 v0.45.0 起，已安装 r5 的机身只需将同一发布包的 `Z72APP.BIN`、`Z72MAIN.BIN`、`Z72SLV.BIN` 和 `Z72SMAIN.BIN` 一起更新到同一张卡的根目录，无需重刷宿主。 [快速开始](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md)
 
 USB 外接识别请下载 ZBridge。 [下载与连接说明](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/usb-external-af.md)
 
-We recommend updating to host firmware `1.70-r5`, which adds support for controlling the second EXPEED 6 processor. [Quick Start](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md#english)
-
-The v0.44.0 main module supports host firmware `1.70-r4` and `1.70-r5`. To use photo 3D LUTs, Film simulation, or Enhanced animal detection, or to enable the second EXPEED 6 for pixel shift merging, Bird, Aircraft, Vehicle AF, or Enhanced face detection, use `1.70-r5` and place matching `Z72APP.BIN` and `Z72SLV.BIN` files in the root of the same card. [Quick Start](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md#english)
+The standard card package requires host firmware `1.70-r5`. Starting with v0.45.0, cameras already on r5 only need a card update. Copy `Z72APP.BIN`, `Z72MAIN.BIN`, `Z72SLV.BIN`, and `Z72SMAIN.BIN` from the same release to the root of the same card. [Quick Start](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md#english)
 
 For USB external recognition, install ZBridge. [Download and setup](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/usb-external-af.md#english)
 
@@ -25,6 +21,9 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 ## v0.45.0
 
 ### 卡载模块 / Card modules
+
+- 标准卡载包改用主副核独立内存。主模块使用 16 MiB，副模块使用 8 MiB，原厂内存池容量保持原样。已安装 `1.70-r5` 的机身更新同一张卡上的四个 BIN 即可。 [安装说明](docs/card-installation.md)
+- The standard card package uses dedicated memory for both processors, with 16 MiB for the main module and 8 MiB for the secondary module. Factory memory pool capacities stay the same. Cameras already on `1.70-r5` only need the four BIN files updated together on the same card. [Installation guide](docs/card-installation.md#english)
 
 ### 照片功能 / Photo features
 

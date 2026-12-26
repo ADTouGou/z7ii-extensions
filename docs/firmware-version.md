@@ -8,9 +8,9 @@ Open **Setup Menu → Custom firmware version** on the Nikon Z 7II to see the mo
 
 ## 副 E6 按请求唤醒 / Second EXPEED 6 on-demand wake
 
-从 v0.42.0 起，使用 `1.70-r5` 和同一卡上的配对主、副模块时，副 E6 的共享任务在空闲时等待请求。鸟类、飞机、车辆 AF、增强人脸识别、增强动物识别和照片 3D LUT 共用这条唤醒路径。请同时更新 `Z72APP.BIN` 和 `Z72SLV.BIN`。Z 7 II 实机已验证自动待机恢复后的首次鸟类 AF 和 JPEG 3D LUT 出片。
+从 v0.42.0 起，使用 `1.70-r5` 和同一卡上的配对主、副模块时，副 E6 的共享任务在空闲时等待请求。鸟类、飞机、车辆 AF、增强人脸识别、增强动物识别和照片 3D LUT 共用这条唤醒路径。更新当前组合时请按[安装说明](quick-start.md#复制模块)同步替换四个 BIN。Z 7 II 实机已验证自动待机恢复后的首次鸟类 AF 和 JPEG 3D LUT 出片。
 
-Starting with v0.42.0, the second EXPEED 6's shared worker waits for requests when idle on host `1.70-r5` with matching modules on the same card. Bird, Aircraft, and Vehicle AF, Enhanced face detection, Enhanced animal detection, and photo 3D LUTs share this wake path. Update both `Z72APP.BIN` and `Z72SLV.BIN` together. Testing on a Z 7 II verified Bird AF on the first AF-ON press after standby and JPEG capture with a 3D LUT.
+Starting with v0.42.0, the second EXPEED 6's shared worker waits for requests when idle on host `1.70-r5` with matching modules on the same card. Bird, Aircraft, and Vehicle AF, Enhanced face detection, Enhanced animal detection, and photo 3D LUTs share this wake path. When updating the current package, follow the [installation guide](quick-start.md#copy-the-module) to copy all four BIN files together. Testing on a Z 7 II verified Bird AF on the first AF-ON press after standby and JPEG capture with a 3D LUT.
 
 ## 导出日志 / Export log
 
@@ -18,9 +18,9 @@ Starting with v0.42.0, the second EXPEED 6's shared worker waits for requests wh
 
 In the Setup Menu, select **Export log** below **Custom firmware version**. The result appears on the right. Each successful export creates a new `Z72DGnnn.LOG` in the same settings folder on the module card with version, startup timing, focus-area box diagnostics, and movie diagnostics.
 
-从 v0.39.0 起，导出时还会检查两颗 EXPEED 6 已保存的异常记录。若相机无响应，请在重新开机后尽早导出。主侧支持 1.70-r4 和 1.70-r5。副侧需要 1.70-r5，并从同一卡加载本版配对的 `Z72APP.BIN` 和 `Z72SLV.BIN`。副模块在启动时读取记录。
+从 v0.39.0 起，导出时还会检查两颗 EXPEED 6 已保存的异常记录。若相机无响应，请在重新开机后尽早导出。当前组合使用 `1.70-r5`，主、副模块从同一卡加载，副模块在启动时读取记录。 [标准包安装](quick-start.md#复制模块)
 
-Starting with v0.39.0, **Export log** also checks for saved crash reports from both EXPEED 6 processors. If the camera freezes, export as soon as you can after restarting. The main processor supports hosts 1.70-r4 and 1.70-r5. The second processor reads its report at startup and requires 1.70-r5 with matching `Z72APP.BIN` and `Z72SLV.BIN` files from this release on the same card.
+Starting with v0.39.0, **Export log** also checks for saved crash reports from both EXPEED 6 processors. If the camera freezes, export as soon as you can after restarting. The current package runs on `1.70-r5` and loads both modules from the same card. The second processor reads its report at startup. [Standard package installation](quick-start.md#copy-the-module)
 
 查看 `Z72DGnnn.LOG` 末尾的 `[exception]`。Check the `[exception]` section at the end of `Z72DGnnn.LOG`.
 

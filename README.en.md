@@ -6,7 +6,7 @@
 
 English · [简体中文](README.md)
 
-[Installation guide](docs/quick-start.md#english) · [Download](https://github.com/JKWTCN/z7ii-extensions/releases/latest) · [Features](#features) · [FAQ](#faq) · [Reporting issues](#reporting-issues) · [Version history](Version.md) · [Building](#building)
+[Installation guide](docs/quick-start.md#english) · [Download](https://github.com/JKWTCN/z7ii-extensions/releases) · [Features](#features) · [FAQ](#faq) · [Reporting issues](#reporting-issues) · [Version history](Version.md) · [Building](#building)
 
 </div>
 
@@ -21,27 +21,22 @@ Z7II Extensions is an open-source project based on Nikon’s **C 1.70** firmware
 
 On a Mac, [build Z7II Tools and its five standalone commands](tools/macos/README.md) locally. The camera runs the extensions from the card. No desktop app has to stay open.
 
-| Your current setup                                | What to do                                                                                                                                                                                       |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| First installation or host older than `1.70-r4` | Follow the [illustrated guide](docs/quick-start.md#install-the-host-firmware) to build and install the `1.70-r5` host from Nikon’s original C 1.70 update package, then copy the module files. |
-| Host `1.70-r4`                                  | Update the main module directly. Upgrade the host first if you need any of the `1.70-r5` features below.                                                                                       |
-| Host `1.70-r5`                                  | Update the files on the card. If you use the companion module, replace both modules together.                                                                                                    |
+| Your current setup | What to do |
+| --- | --- |
+| First installation or host older than `1.70-r5` | Follow the [illustrated guide](docs/quick-start.md#install-the-host-firmware) to build and install the `1.70-r5` host from Nikon’s original C 1.70 update, then copy the module files. |
+| Host `1.70-r5` already installed | Update all four BIN files on the card. |
 
-Photo 3D LUTs, Film simulation, and second-processor support for Bird AF, Aircraft AF, Vehicle AF, and enhanced face detection require host `1.70-r5`. Copy `Z72APP.BIN` and `Z72SLV.BIN` from the same release to the root of the same card. [Dual EXPEED 6 verification](docs/bird-af.md#双-e6-验证--dual-expeed-6-verification)
-
-[Download the module ZIP](https://github.com/JKWTCN/z7ii-extensions/releases/latest) · [Browse release files](releases/latest/) · [Module version](releases/latest/VERSION) · [Module checksums](releases/latest/SHA256SUMS) · [Tool checksums](releases/SHA256SUMS)
+[Download the standard card package](https://github.com/JKWTCN/z7ii-extensions/releases) · [Tool checksums](releases/SHA256SUMS)
 
 ### Copy the module files
 
 1. Wait for card activity to stop. Turn off the camera, remove the battery, then remove the card. Always power down completely before replacing or removing modules.
-2. Extract the ZIP and copy the files you need to the **root of the same card**. Check the [example folder layout](docs/quick-start.md#copy-the-module).
+2. Extract the ZIP and copy `Z72APP.BIN`, `Z72MAIN.BIN`, `Z72SLV.BIN`, and `Z72SMAIN.BIN` to the **root of the same card**. Use the included `SHA256SUMS` to verify the files. [Card file guide](docs/quick-start.md#copy-the-module)
 3. Reinsert the card and battery. Wait for the card access lamp next to the **i** button to go out before turning on the camera.
 
 | File                                        | Purpose                                                                                                                               |
 | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| [Z72APP.BIN](releases/latest/Z72APP.BIN)     | Required main module. You can use it alone if you don’t need the companion module or extra resources.                                |
-| [Z72SLV.BIN](releases/latest/Z72SLV.BIN)     | Companion module for the second EXPEED 6 on host `1.70-r5`. Use it with the main module.                                            |
-| [Z72NPCAL.BIN](releases/latest/Z72NPCAL.BIN) | Calibration file for [Flexible Color](docs/flexible-color.md#english). Place compatible NP3 presets in `CUSTOMPC/` on the same card. |
+| `Z72NPCAL.BIN` | Calibration file for [Flexible Color](docs/flexible-color.md#english). Place compatible NP3 presets in `CUSTOMPC/` on the same card. |
 | `SHUTTER1.WAV` through `SHUTTER5.WAV`   | Five optional [shutter sound samples](docs/shutter-sound.md).                                                                          |
 
 ### Checking the module and host firmware versions
@@ -154,7 +149,7 @@ Choose the Wi-Fi region where you actually use the camera. On-camera tests do no
 
 ### Why does the camera still show the old module version?
 
-When both cards are ready and both contain `Z72APP.BIN`, the host gives **SD priority**. If you updated only the CFexpress card, check the version screen for `BIN: SD`. In testing, the module loaded faster from CFexpress. To load from that card, fully power down and move the main module off the SD card.
+When both cards are ready and both contain `Z72APP.BIN`, the host gives **SD priority**. If you updated only the CFexpress card, check the version screen for `BIN: SD`. In testing, the module loaded faster from CFexpress. To load from that card, fully power down and move `Z72APP.BIN` off the SD card.
 
 To temporarily disable extensions, fully power down and remove `Z72APP.BIN` from both cards. The host firmware stays on the camera.
 
@@ -209,14 +204,13 @@ Train bird, aircraft, vehicle, people, or pet models using public datasets and t
 To build the combined module, use Python 3.12 with LLVM’s `clang` and `ld.lld` on your PATH. Use Clang with `#embed` support and choose an output file that does not already exist.
 
 ```powershell
-python -B extensions/build_modules.py --output artifacts/Z72APP.BIN
+python -B extensions/build_modules.py --output artifacts/release-modules/Z72APP.BIN --slave-output artifacts/release-modules/Z72SLV.BIN
+python -B tools/build_ad_card_host.py --baseline releases/latest --modules-dir artifacts/release-modules --output-dir artifacts/card-release
 ```
-
-Add `--slave-output artifacts/Z72SLV.BIN` to also build the companion module for the second EXPEED 6.
 
 Feature implementations are in `extensions/plugins/`. The module SDK, shared interfaces, and linker script are in `extensions/sdk/`. The loader source is in `host/`. [Build manifest](extensions/build_modules.py)
 
-Host `1.70-r4` accepts up to **4 MiB per `Z72APP.BIN` file** and **12 MiB for the image plus BSS**.
+The first command builds the two feature images. The second generates both card entry points and writes the four BIN files, resources, and checksums to the standard card package directory. [Package layout](docs/card-installation.md#english)
 
 ### Host firmware
 

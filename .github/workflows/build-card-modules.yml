@@ -21,10 +21,12 @@ jobs:
         run: |
           $env:Path = "$env:ProgramFiles\LLVM\bin;$env:Path"
           python -B extensions/build_modules.py --output artifacts/ci/Z72APP.BIN --slave-output artifacts/ci/Z72SLV.BIN
+      - name: Package main and companion modules for independent memory
+        run: |
+          $env:Path = "$env:ProgramFiles\LLVM\bin;$env:Path"
+          python -B tools/build_ad_card_host.py --baseline releases/latest --modules-dir artifacts/ci --output-dir artifacts/ci-release
       - uses: actions/upload-artifact@v7
         with:
-          name: z72-card-modules
-          path: |
-            artifacts/ci/Z72APP.BIN
-            artifacts/ci/Z72SLV.BIN
+          name: z72-card-package
+          path: artifacts/ci-release/
           if-no-files-found: error
