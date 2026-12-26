@@ -3,7 +3,7 @@
 #include "photo_status.h"
 
 /* Input shares the graphics task's last painted layout, including while
- * a photo i-menu rotation is waiting for a full repaint. */
+ * an i-menu rotation is waiting for a full repaint. */
 static u32 layout_orientation,adjust_orientation,external_app;
 
 u32 menu_orientation(void)

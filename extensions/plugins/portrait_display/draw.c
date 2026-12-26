@@ -32,7 +32,7 @@ static void clear_band(struct z72_lcd_box box,u32 orientation)
     CALL(OSD_CLEAR,void,const u32 *)(args);
 }
 
-static u32 menu_draw_layout(enum page page,u32 layout)
+static u32 menu_draw_layout(u32 layout)
 {
     u32 next=take_menu_rotation();
     if (next) {
@@ -44,11 +44,7 @@ static u32 menu_draw_layout(enum page page,u32 layout)
         /* Ordinary partial paints keep the layout shared with input. */
         if (layout) return layout;
         u32 sensed=CALL(ORIENTATION_GET,u32,void)();
-        if (!WORD(SHOOTING_MODE)) {
-            if (sensed>UPSIDE_DOWN) sensed=z72_lcd_live_orientation();
-        } else if (grid_page(page) && !is_rotated(sensed)) {
-            return 0; /* The movie grid still latches landscape at its backdrop. */
-        }
+        if (sensed>UPSIDE_DOWN) sensed=z72_lcd_live_orientation();
         next=is_rotated(sensed) ? sensed : LANDSCAPE_LAYOUT;
     }
     set_menu_orientation(next);
@@ -573,7 +569,7 @@ u32 portrait_draw(volatile u32 *message)
         if (!ram_words(address,words)) return 0;
     }
     if (grid || page==SETTING) {
-        layout=menu_draw_layout(page,layout);
+        layout=menu_draw_layout(layout);
     } else if (page==LIVE_ADJUST) {
         /* Exposure adjustments keep their opening orientation. */
         layout=adjust;
@@ -641,7 +637,6 @@ u32 portrait_draw(volatile u32 *message)
     /* The top grid border can extend two pixels into the stock dial strip. */
     if (dial && !image && stock.y>=OLD_TOP-2 && stock.h<=2 &&
         stock.w>=CELL_W-2 && stock.w<=CELL_W+3) dial=0;
-    if ((backdrop || clear_title || dial) && !layout) set_menu_orientation(LANDSCAPE_LAYOUT);
     if (!is_rotated(layout)) return 0;
     u32 inverted=layout==UPSIDE_DOWN;
     u32 hint=!inverted && grid && onscreen(stock,LCD_W+4,LCD_H+4) && stock_hint(stock.y,stock.y+stock.h);

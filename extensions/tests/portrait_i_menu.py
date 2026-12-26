@@ -22,8 +22,7 @@ MESSAGE, RECT, TOUCH = 0xb3000000, 0xb3000040, 0xb3000080
 LANDSCAPE, LEFT, RIGHT, INVERTED = 4, 1, 2, 3
 
 
-def replay(firmware):
-    packed, info = build_modules.build()
+def replay(firmware, packed, info, *, movie):
     cpu = Uc(UC_ARCH_ARM, UC_MODE_THUMB)
     cpu.ctl_set_cpu_model(UC_CPU_ARM_CORTEX_A15)
     for address, size in [(BASE, (len(firmware)+4095) & ~4095), (MODULE, 12 << 20),
@@ -55,6 +54,8 @@ def replay(firmware):
         write(MODULE+offset, MODULE+read(MODULE+offset))
 
     wakes, clears, paints, taps, rebuilds = [], [], [], [], []
+    movie_events, directions = [], []
+    stock_nav = read(0x123be178) & ~1
     now, busy, blocked, enabled = 1000, 0, 0, 1
     frame_callback = None
 
@@ -62,7 +63,15 @@ def replay(firmware):
         nonlocal frame_callback
         arg = cpu.reg_read(UC_ARM_REG_R0)
         result = 0
-        if address == 0x104bd99e:
+        if address == symbol('og_i_event') & ~1:
+            assert movie and arg == 2
+            movie_events.append(read(STATE, 2))
+            return  # Run the registered movie handler around the native event.
+        if address == stock_nav:
+            directions.append(arg)
+        elif address == symbol('cloud_i_notify') & ~1:
+            assert not movie
+        elif address == 0x104bd99e:
             assert arg == 0x1b
         elif address == 0x10634088:
             assert cpu.reg_read(UC_ARM_REG_R1) == 0x80
@@ -104,14 +113,15 @@ def replay(firmware):
         cpu.reg_write(UC_ARM_REG_PC, cpu.reg_read(UC_ARM_REG_LR))
 
     # Stub sibling features, the event queue, widget allocation and rasterization.
-    for name in ['cloud_i_notify', 'mf_observe_frame', 'waveform_observe_frame', 'screenshots_frame',
+    for name in [stock_nav, 'og_i_event', 'cloud_i_notify', 'mf_observe_frame',
+                 'waveform_observe_frame', 'screenshots_frame',
                  'rotation_enabled', 'z72_inline_call_install', 'z72_photo_af_count',
                  'z72_photo_af_i_prepare', 0x104d756e, 0x104bd99e, 0x10634030,
                  0x10634088, 0x1062e59c, 0x106355a0, 0x1061dd6c, 0x10631500, 0x104a9824,
                  0x105c13cc, 0x105c0a18, 0x105c180e, 0x106355ea, 0x105c111c, 0x10613a3c,
                  0x1060d03e, 0x1052833c, 0x105c07a2, 0x105c0d68, 0x1055257e, 0x1058b30a,
                  0x105c1bda, 0x105218ba, 0x105a95f2, 0x1054ba98, 0x105a8b16, 0x1053d634,
-                 0x1060263a]:
+                 0x1060263a, 0x1063c7d4]:
         address = symbol(name) & ~1
         cpu.hook_add(UC_HOOK_CODE, service, None, address, address)
 
@@ -122,8 +132,10 @@ def replay(firmware):
     assert call('portrait_input_ready') and call('z72_i_menu_prepare')
     call('portrait_input_install')
     call('z72_i_menu_publish')
+    root = 0x3100 if movie else 0
+    write(MODE, int(movie))
     write(APP, 3, 1)
-    write(STATE, 0)
+    write(STATE, root)
     write(STATE+4, 0xb3001000)
     write(OUTPUT, 1)
     write(0xb181b484, 1)
@@ -144,6 +156,7 @@ def replay(firmware):
         nonlocal now
         now += 200
         write(sensor, orientation % 4, 1)
+        scene = read(STATE, 2)
         previous = call('menu_orientation')
         count = len(wakes)
         call(frame_callback)
@@ -152,11 +165,22 @@ def replay(firmware):
         count = len(rebuilds)
         call(0x104e63be)  # GuiMnu dispatch to the active app's update slot.
         assert len(rebuilds) == count+1 and call('menu_orientation') == orientation
+        assert rebuilds[-1] == read(STATE, 2) == scene
         assert clears.pop() == (0, 0, 720, 480)
         now += 200
         call(frame_callback)
         call(0x104e63be)
         assert wakes[-1] == now-200 and len(rebuilds) == count+1
+
+    if movie:
+        # A simultaneous frame-size refresh wins this GUI pass. The next
+        # frame must still deliver the pending turn without a second refresh.
+        write(sensor, LEFT, 1)
+        call(frame_callback)
+        call('z72_movie_i_refresh_root')
+        assert wakes == [now, now]
+        call(0x104e63be)
+        assert rebuilds == [root] and not clears and call('menu_orientation') == LANDSCAPE
 
     for direction in (LEFT, RIGHT):
         turn(direction)
@@ -188,15 +212,34 @@ def replay(firmware):
     turn(LANDSCAPE)
     assert not paints and not clears
     write(APP, 4, 1)
-    write(STATE, 2, 2)
+    write(STATE, root | 2, 2)
     turn(LEFT)  # Command dial
-    write(STATE, 0x1601, 2)
-    turn(RIGHT)  # Photo AF-area picker
-    assert call('z72_photo_i_setting_direction', 0) == 2
-    write(STATE, 0, 2)
+    assert paints.pop() == (61, 0, 219, 480)
+    if movie:
+        write(STATE, 0x3301, 2)  # Frame size/frame rate
+        write(0xb20327b4, 0x3f, 1)
+        write(0xb1824270+0x70, 0xb2bc6e3c)
+    else:
+        write(STATE, 0x1601, 2)  # AF-area mode
+    # Rotate a settings tile, then send its centre and all four directions
+    # through the installed touch and navigation callbacks.
+    cpu.mem_write(RECT, struct.pack('<4I', 120, 360, 120, 60))
+    turn(RIGHT)
+    assert paints.pop() == (295, 80, 60, 80)
+    cpu.mem_write(TOUCH+0x12, struct.pack('<hh', round(325*1024/720), round(359*682/480)))
+    call(read(0xb181da00), TOUCH)
+    tx, ty = taps.pop()
+    assert (round(tx*720/1024), round(ty*480/682)) == (181, 90)
+    for key in range(4):
+        call(read(0xb18241e4), key)
+    assert directions == [2, 3, 1, 0]
+    if not movie:
+        assert call('z72_photo_i_setting_direction', 0) == 2
+    cpu.mem_write(RECT, backdrop)
+    write(STATE, root, 2)
     write(sensor, 1, 1)
     count = len(rebuilds)
-    for address, value in [(OUTPUT, 4), (MODE, 1), (0xb181dabc, 1), (0xb1828174, 1),
+    for address, value in [(OUTPUT, 4), (MODE, 2), (0xb181dabc, 1), (0xb1828174, 1),
                            (STATE+0x30, 1), (STATE+4, 0), (sensor, 4), (APP, 0)]:
         old = read(address)
         write(address, value)
@@ -240,18 +283,14 @@ def replay(firmware):
     call('z72_lcd_publish_orientation', RIGHT)
     write(sensor, 4, 1)
     assert call('portrait_draw', MESSAGE) and call('menu_orientation') == RIGHT
-    # Movie shooting keeps its opening layout.
-    call('reset_menu_layout')
-    write(MODE, 1)
-    write(sensor, 0, 1)
-    assert not call('portrait_draw', MESSAGE)
-    write(sensor, LEFT, 1)
-    call(frame_callback)
-    call(0x104e63be)
-    assert not call('portrait_draw', MESSAGE) and call('menu_orientation') == LANDSCAPE
-    assert wakes[-1] != now and not clears
-    print('PASS photo i-menu rotation, LCD redraw, touch, navigation, dial, picker and display guards')
+    if movie:
+        assert movie_events == rebuilds
+    print('PASS', 'movie' if movie else 'photo',
+          'i-menu rotation, LCD redraw, touch, navigation, dial, picker and display guards')
 
 
 if __name__ == '__main__':
-    replay(extract_master(Path(sys.argv[1]).read_bytes()))
+    firmware = extract_master(Path(sys.argv[1]).read_bytes())
+    module, info = build_modules.build()
+    for movie in (True, False):
+        replay(firmware, module, info, movie=movie)

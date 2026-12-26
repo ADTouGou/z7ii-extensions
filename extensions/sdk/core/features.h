@@ -95,6 +95,7 @@ struct z72_feature {
     const struct z72_photo_af_area *photo_af; /* Zero-target terminated list. */
     const struct z72_subject_af_detector *subject_af;
     int (*consume_live_key)(z72_u32 key,z72_u32 *result); /* If handled, return nonzero and supply the native handler result. */
+    void (*update_i_layout)(void); /* GUI task after opening or updating the photo or movie i menu. */
     const struct z72_i_menu_client *movie_i;
     const struct z72_f2_action *f2; /* Photo f2 custom-control assignment. */
     z72_u32 (*layout_draw)(volatile z72_u32 *message); /* Stock LCD layout, after feature-owned drawing. */
