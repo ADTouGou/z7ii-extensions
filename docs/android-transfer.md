@@ -4,7 +4,15 @@
 
 ## 简体中文
 
-v0.45.0 起，Z 7 II 可以通过互传联盟协议向兼容的安卓手机发送 JPEG 原图。相机通过蓝牙发现附近接收设备，并通过 Wi‑Fi Direct 传输照片。接收确认由手机的系统互传界面处理。实机验证使用搭配 `C 1.70-r5` 的 Z 7 II，接收端仅测试了小米 14 Pro（HyperOS 4.0.2.0）。
+v0.45.0 起，Z 7 II 可以通过互传联盟协议向兼容的安卓手机发送 JPEG 原图。相机通过蓝牙发现附近接收设备，并通过 Wi‑Fi Direct 传输照片。接收确认由手机的系统互传界面处理。
+
+### 理论兼容范围
+
+以下品牌的部分手机有望接收相机发送的照片：小米、REDMI、OPPO、vivo、iQOO、一加、realme、荣耀、魅族、三星、联想、摩托罗拉、中兴、努比亚、华硕、ROG、黑鲨、海信和蔚来。这个范围依据厂商公布的跨品牌互传信息。 [小米互传](https://hyperos.mi.com/continuity/abilities/ab0001) · [荣耀跨品牌互传](https://iknow-dl.service.hihonor.com/ctkbfm/applet/simulator/zh-cn15884782/index.html) · [REDMI 支持说明](https://www.mi.com/tw/support/faq/details/KA-535849/) · [vivo 与 iQOO 互传](https://bbs.vivo.com.cn/newbbs/thread/32178725)
+
+能否接收取决于具体机型、系统版本和地区版本。手机的系统互传需要在允许附近设备发现的模式下，兼容互传联盟的蓝牙发现和 Wi‑Fi Direct 接收流程。实机验证使用搭配 `C 1.70-r5` 的 Z 7 II，接收端仅测试了小米 14 Pro（HyperOS 4.0.2.0）。
+
+### 发送步骤
 
 1. 在手机上打开 WLAN、蓝牙和系统互传，并允许附近设备发现手机。小米手机可选择「所有人（10 分钟）」。
 2. 单张发送时，在相机回放中打开 JPEG，按 **i** 并选择「发送到手机」。多张发送时，打开「设定菜单 → 安卓互传 → 选照片」，最多勾选 16 张 JPEG，确认后选择手机。
@@ -27,7 +35,15 @@ R28 与 R29 的副核回退均为 0 次。两轮的 TCP 写入累计分别为 4.
 
 ## English
 
-Starting with v0.45.0, the Z 7 II can send original JPEGs to compatible Android phones using the Mutual Transfer Alliance protocol. The camera discovers nearby receivers over Bluetooth and transfers photos over Wi‑Fi Direct. The receiver confirms the transfer in the phone’s system sharing interface. Tests used a Z 7 II with `C 1.70-r5` and one receiving device, a Xiaomi 14 Pro running HyperOS 4.0.2.0.
+Starting with v0.45.0, the Z 7 II can send original JPEGs to compatible Android phones using the Mutual Transfer Alliance protocol. The camera discovers nearby receivers over Bluetooth and transfers photos over Wi‑Fi Direct. The receiver confirms the transfer in the phone’s system sharing interface.
+
+### Expected compatibility
+
+Some phones from the following brands are potential receivers: Xiaomi, REDMI, OPPO, vivo, iQOO, OnePlus, realme, HONOR, Meizu, Samsung, Lenovo, Motorola, ZTE, nubia, ASUS, ROG, Black Shark, Hisense, and NIO. This list is based on cross-brand sharing information from the manufacturers. [Xiaomi Share](https://hyperos.mi.com/continuity/abilities/ab0001) · [HONOR cross-brand sharing](https://iknow-dl.service.hihonor.com/ctkbfm/applet/simulator/zh-cn15884782/index.html) · [REDMI support](https://www.mi.com/tw/support/faq/details/KA-535849/) · [vivo and iQOO sharing](https://bbs.vivo.com.cn/newbbs/thread/32178725)
+
+Compatibility depends on the phone model, OS version, and regional firmware. With nearby discovery enabled, the phone’s system sharing must support Mutual Transfer Alliance Bluetooth discovery and Wi‑Fi Direct reception. Tests used a Z 7 II with `C 1.70-r5` and one receiving device, a Xiaomi 14 Pro running HyperOS 4.0.2.0.
+
+### How to send
 
 1. Enable Wi‑Fi, Bluetooth, and system sharing on your phone. Allow nearby devices to discover the phone. On a Xiaomi phone, select **Everyone (10 minutes)**.
 2. For one photo, open a JPEG in camera playback, press **i**, and select **Send to phone**. For a batch, open **Setup Menu → Android transfer → Select photos**, select up to 16 JPEGs, confirm, and choose the phone.
