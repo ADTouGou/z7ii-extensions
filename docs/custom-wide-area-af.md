@@ -42,6 +42,15 @@ If colored lines still appear, select **Setup Menu → Export log** before turni
 
 ## 实机截图 / Camera screenshots
 
+### 照片 i 菜单中的主体选择 / Subject selection in the photo i menu
+
+| C1 · 人物 → 飞机 / People → Aircraft | C2 · 鸟类 → 飞机 / Birds → Aircraft |
+| --- | --- |
+| ![C1 选中人物 / People selected for C1](images/custom-wide-area-af/c1-people.png) | ![C2 选中鸟类 / Birds selected for C2](images/custom-wide-area-af/c2-birds.png) |
+| ![C1 切换到飞机 / Aircraft selected for C1](images/custom-wide-area-af/c1-aircraft.png) | ![C2 切换到飞机 / Aircraft selected for C2](images/custom-wide-area-af/c2-aircraft.png) |
+
+### 早期版本的菜单 / Menus in earlier versions
+
 这些截图来自较早通过实机验证的组合模块，首行显示当时位于设定菜单的入口。
 
 These photos come from an earlier camera-tested build. The first row shows the former Setup Menu entry.

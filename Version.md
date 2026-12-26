@@ -95,6 +95,16 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 - 同步公开飞机和车辆 AF 的数据准备、训练、量化微调、门限校准和 Q9 权重导出工具。 [飞机](tools/aircraft_af/README.md) · [车辆](tools/vehicle_detector/README.md)
 - Published the [Aircraft AF](tools/aircraft_af/README.md) and [Vehicle AF](tools/vehicle_detector/README.md) tools for data preparation, training, quantization-aware fine-tuning, threshold calibration and Q9 weight export.
 
+### 感谢贡献 / Contributors
+
+感谢以下 PR 作者。 Thanks to the authors of these pull requests.
+
+- `jackControls` · 自拍指示灯、释放模式记忆、简易曝光补偿显示、f2 文字换行、卡载模块编译检查和 i 菜单旋转 / Self-timer lamp, release mode memory, exposure compensation display, f2 label wrapping, card module build checks and i-menu rotation. [PR #50](https://github.com/JKWTCN/z7ii-extensions/pull/50) · [PR #51](https://github.com/JKWTCN/z7ii-extensions/pull/51) · [PR #52](https://github.com/JKWTCN/z7ii-extensions/pull/52) · [PR #53](https://github.com/JKWTCN/z7ii-extensions/pull/53) · [PR #59](https://github.com/JKWTCN/z7ii-extensions/pull/59) · [PR #60](https://github.com/JKWTCN/z7ii-extensions/pull/60)
+- Wilfredo Rafael Rodríguez Hernández (`wilfredor`) · 机内合成加速与文件损坏修复、格式帮助、进度显示和取消按钮 / Faster in-camera merging, fixes for file corruption, format help, progress display and a Cancel button. [PR #57](https://github.com/JKWTCN/z7ii-extensions/pull/57) · [PR #66](https://github.com/JKWTCN/z7ii-extensions/pull/66)
+- `chenmale` · 鸟类 AF 锁定后的局部搜索和鸟眼裁切的双线性插值 / Local search after Bird AF locks on and bilinear interpolation for eye crops. [PR #58](https://github.com/JKWTCN/z7ii-extensions/pull/58)
+- `ADTouGou` · 猫狗共用的 Gen4 V8 两阶段识别模型 / Unified Gen4 V8 two-stage detection model for cats and dogs. [PR #61](https://github.com/JKWTCN/z7ii-extensions/pull/61)
+- `nie-yuki` · 飞机和车辆 AF 的 S4 双尺度模型，以及飞机、车辆、鸟类和人物 AF 的训练与导出工具 / Dual-scale S4 models for aircraft and vehicles, plus training and export tools for aircraft, vehicles, birds and people. [PR #63](https://github.com/JKWTCN/z7ii-extensions/pull/63) · [PR #64](https://github.com/JKWTCN/z7ii-extensions/pull/64) · [PR #65](https://github.com/JKWTCN/z7ii-extensions/pull/65)
+
 ## v0.44.0
 
 - 修复从 SD 冷启动后，首次在照片 i 菜单按 OK 打开「设定优化校准」时可能缺少 L 槽的问题。已通过 Z 7 II 实机验证。 [照片 3D LUT](docs/3d-lut.md#v0440)

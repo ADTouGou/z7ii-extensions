@@ -18,6 +18,14 @@ v0.45.0 起，Z 7 II 可以通过互传联盟协议向兼容的安卓手机发�
 2. 单张发送时，在相机回放中打开 JPEG，按 **i** 并选择「发送到手机」。多张发送时，打开「设定菜单 → 安卓互传 → 选照片」，最多勾选 16 张 JPEG，确认后选择手机。
 3. 在手机互传通知中点「接收」，等待保存完成。
 
+| 查找附近的手机 | 选择手机（图中为 4F12） | 发送完成 |
+| --- | --- | --- |
+| ![相机在「发送到手机」页面查找附近设备](images/android-transfer/camera-search.png) | ![相机高亮显示找到的设备 4F12](images/android-transfer/camera-select.png) | ![相机提示发送完成](images/android-transfer/camera-sent.png) |
+
+| 点按「接收」 | 正在接收照片 | 接收完成 |
+| --- | --- | --- |
+| ![小米互传提示收到来自 Nikon Z7II 的一张照片](images/android-transfer/phone-request.jpg) | ![小米互传正在接收一张 20.7 MB 的照片](images/android-transfer/phone-receiving.jpg) | ![小米互传通知显示来自 Nikon Z7II 的照片已接收完成](images/android-transfer/phone-received.jpg) |
+
 传输时相机会保持唤醒。JPEG 原文件包含的字节会按原样传送，NEF+JPEG 可以发送其中的独立 JPEG。双侧模块就绪时，两个 EXPEED 6 可共同加密；副侧交接出错时，主侧会重新校验保留的明文，校验通过后继续发送。需要排查失败时，可以用设定菜单里的「导出日志」。
 
 ### 实机数据对比
@@ -48,6 +56,14 @@ Compatibility depends on the phone model, OS version, and regional firmware. Wit
 1. Enable Wi‑Fi, Bluetooth, and system sharing on your phone. Allow nearby devices to discover the phone. On a Xiaomi phone, select **Everyone (10 minutes)**.
 2. For one photo, open a JPEG in camera playback, press **i**, and select **Send to phone**. For a batch, open **Setup Menu → Android transfer → Select photos**, select up to 16 JPEGs, confirm, and choose the phone.
 3. Tap **Receive** on the phone and wait for the photos to be saved.
+
+| Find nearby phones | Select the phone (4F12 here) | Transfer complete |
+| --- | --- | --- |
+| ![Z 7 II searching for phones](images/android-transfer/camera-search.png) | ![The camera highlights 4F12](images/android-transfer/camera-select.png) | ![Camera confirms the JPEG was sent](images/android-transfer/camera-sent.png) |
+
+| Tap Receive | Receiving one photo | Saved on the phone |
+| --- | --- | --- |
+| ![Xiaomi Share asks to receive one photo from the Nikon Z7II](images/android-transfer/phone-request.jpg) | ![Xiaomi Share receiving a 20.7 MB photo](images/android-transfer/phone-receiving.jpg) | ![Xiaomi Share confirms receipt from the Nikon Z7II](images/android-transfer/phone-received.jpg) |
 
 The camera stays awake during transfer. It sends the original JPEG bytes, including the separate JPEG from NEF+JPEG capture. With both modules ready, the two EXPEED 6 processors can share encryption work. If the secondary processor has a handoff error, the main processor checks the retained plaintext before continuing. Use **Export logs** in the Setup Menu to investigate failures.
 
