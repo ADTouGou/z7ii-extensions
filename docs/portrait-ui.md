@@ -12,9 +12,9 @@ In the Setup Menu, open **Auto rotate info** and choose Enable or Disable. The c
 
 在「设定菜单」中打开 **自动旋转信息显示**，选择「启用」或「禁用」。列表右侧显示当前状态。此项默认开启，并保存到 `EXTENSIONS/ROTDEV.CFG`。实体 MENU、回放界面和电子取景器中的常规拍摄信息使用相机原有朝向。
 
-The photo AF-area i-menu picker, its command-dial strip, and the live-view status icon support [Wide-area AF (C1/C2)](custom-wide-area-af.md) in portrait orientation.
+The [two-row photo AF-area picker](photo-af-area.md#english) supports touch and direction buttons in portrait orientation. The command-dial strip and live-view status icon also support [Wide-area AF (C1/C2)](custom-wide-area-af.md) in portrait orientation.
 
-竖拍时，可以在照片 i 菜单的 AF 区域模式中用方向键、触摸或波轮切换 [宽区域 AF（C1/C2）](custom-wide-area-af.md)。取景状态栏也会随方向显示当前预设的图标。
+竖拍时，可在[照片 AF 区域双行菜单](photo-af-area.md)中用方向键或触摸选择区域和主体。也可以用波轮切换 [宽区域 AF（C1/C2）](custom-wide-area-af.md)。取景状态栏也会随方向显示当前预设的图标。
 
 The photo AF-area picker and command-dial strip also include [Subject tracking](subject-tracking.md) in AF-C.
 

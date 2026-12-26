@@ -167,6 +167,7 @@ FEATURES = {
     # Opt-in completion of missing Exif lens brands in photos.
     "z72_lens_exif": ("lens_exif/rewrite.c", "lens_exif/jpeg.c", "lens_exif/service.c", "lens_exif/menu.c"),
     "z72_menu_scroll": ("menu_scroll/scroll.c", "menu_scroll/trace.c"),
+    "z72_dynamic_area_af": ("dynamic_area_af/dynamic_area.c",),
 }
 AUXILIARY = {
     "z72_android_mta_send": ("android_mta/send_aux.c", None,
