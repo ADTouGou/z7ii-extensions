@@ -103,6 +103,7 @@ macOS 用户可在本机[构建 Z7II Tools 和五个独立命令行工具](tools
 | [取景网格](docs/framing-grid.md)                    | 关闭、2×2、3×3、4×4、黄金分割，支持保存设置                                                                                                |
 | [后屏竖拍界面](docs/portrait-ui.md)                 | 照片／视频拍摄信息、音频电平、i 菜单和直方图随相机方向转正                                                                                    |
 | [自定义 DISP 页面](docs/custom-disp.md) | 后屏和取景器各有四个可自定义的照片页面，可分别开关基本和详细拍摄信息。后屏还支持原厂参数信息页。 |
+| [曝光补偿数值显示](docs/custom-disp.md#exposure-compensation-display) | 在 ± 图标旁显示曝光补偿值，归零时仍显示 `0.0Ev`。照片和视频拍摄菜单可分别开启，默认均关闭。 |
 | [焦距显示](docs/focal-length.md) | 手动变焦镜头的实时焦距（需电子通信），自定义照片页面中归入详细拍摄信息 |
 | [手动对焦距离](docs/focus-distance.md)              | 跟随原厂距离条显示米数或 `∞`，支持 MF、AF-S、AF-C 转环和后屏竖拍                                                                           |
 | [非 CPU 镜头合焦辅助](docs/non-cpu-focus-assist.md) | 后屏和 EVF 显示框内清晰度，电子测距默认开启，可在中央附近提示前焦或后焦，合焦时显示绿框。支持尼康和反向旋向、f2 长按切换及可常显的 N/R 提示。 |

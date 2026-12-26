@@ -77,17 +77,23 @@ static int disp_information_visible(void)
 }
 
 /* Also called by the display task. Use only reads here, no GUI calls. */
-static z72_u32 disp_context(void)
+static z72_u32 live_context(enum disp_mode mode)
 {
     z72_u32 menu=DISP_BYTE(0xb1824f0cu),playback=DISP_BYTE(0xb1828174u);
-    if (DISP_WORD(0xb25519b8u) || DISP_WORD(0xb181dabcu) ||
+    if (DISP_WORD(0xb25519b8u)!=mode || DISP_WORD(0xb181dabcu) ||
         (menu>=1 && menu<=3) || (playback>=1 && playback<=3)) return 0;
     z72_u32 output=z72_settled_output();
-    if (output==Z72_LCD_OUTPUT && disp_information_visible()) return output;
-    z72_u32 op=DISP_BYTE(0xb202be70u);
+    if (mode==DISP_PHOTO && output==Z72_LCD_OUTPUT && disp_information_visible()) return output;
+    z72_u32 op=DISP_BYTE(0xb202be70u),state=DISP_BYTE(0xb202c017u);
     if (DISP_BYTE(0xb1821b18u) || DISP_WORD(0xb202f728u)!=0xb1821b1cu ||
-        (op!=0 && op!=2 && op!=5) || DISP_BYTE(0xb202c016u) || DISP_BYTE(0xb202c017u)) return 0;
+        (op!=0 && op!=2 && op!=5) || DISP_BYTE(0xb202c016u) ||
+        (mode==DISP_MOVIE ? state>3 : state!=0)) return 0;
     return output;
+}
+
+static z72_u32 disp_context(void)
+{
+    return live_context(DISP_PHOTO);
 }
 
 static int disp_overlays(void)
@@ -169,10 +175,13 @@ static const unsigned char information_groups[DISP_WIDGETS]={
 
 /* The native detailed photo page is page 0. On custom pages, follow
  * the icon's own information group, including on the horizon layout. */
-int disp_exposure_page(void)
+int disp_exposure_page(enum disp_mode mode)
 {
-    z72_u32 output=disp_context();
-    if (!output || disp_information_visible() || DISP_BYTE(0xb202be70u+0x40)) return 0;
+    z72_u32 output=live_context(mode);
+    if (!output || disp_information_visible() || DISP_BYTE(0xb202be70u+0x40)!=mode) return 0;
+    /* Movie standby and recording use their own native widget masks.
+     * Never apply photo DISP presets or write a photo page in movie mode. */
+    if (mode==DISP_MOVIE) return 1;
     enum disp_target target=target_for(output);
     z72_u32 page=DISP_BYTE(0xb202be70u+0x19e);
     if (!(disp_settings(target)&DISP_MASTER)) return page==0;
@@ -453,7 +462,6 @@ static void disp_before_live(void)
 {
     if (wb_visibility_hook==Z72_INLINE_BUSY)
         wb_visibility_hook=z72_inline_call_install(&wb_visibility_site,(z72_u32)disp_wb_visibility);
-    disp_exposure_install();
     disp_update();
 }
 

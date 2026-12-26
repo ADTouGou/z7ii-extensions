@@ -26,14 +26,19 @@ static const struct z72_inline_site text_site={
     .site=0x105291a4u,.original=0xfcf2f7fau,.continuation=0xf892bd38u,.island=0x100ffcf8u
 };
 static enum z72_inline_result layout_hook,text_hook;
+static enum disp_mode active_mode=DISP_MODES;
 struct readout_box { unsigned short x,y,w,h; };
-/* Left of the LCD i button, or above ISO on the full and reduced EVF. */
-static const struct readout_box lcd={Z72_LCD_EV_X,Z72_LCD_EV_Y,Z72_LCD_EV_W,Z72_LCD_EV_H};
-static const struct readout_box evf={892,868,124,26},evf_reduced={892,782,124,26};
+/* Leave space for movie widget 45 on the LCD and 59 on the full EVF. */
+static const struct readout_box lcd[DISP_MODES]={
+    {Z72_LCD_EV_X,Z72_LCD_EV_Y,Z72_LCD_EV_W,Z72_LCD_EV_H},
+    {Z72_LCD_EV_X,Z72_LCD_MOVIE_EV_Y,Z72_LCD_EV_W,Z72_LCD_EV_H}
+};
+static const struct readout_box evf[DISP_MODES]={{892,868,124,26},{994,868,124,26}};
+static const struct readout_box evf_reduced={892,782,124,26};
 static const struct readout_box *painted[DISP_TARGETS];
 
 /* Only change the queued rectangles. The shared controls retain their
- * original positions for movie, external output and other display pages.
+ * original positions for external output and other display pages.
  * The stock adjustment text would otherwise occupy the ISO field. */
 static void position_readout(const struct readout_box *box)
 {
@@ -49,12 +54,13 @@ static void position_readout(const struct readout_box *box)
 
 static int readout_available(void)
 {
+    if (active_mode==DISP_MODES) return 0;
     /* At rest +0x3a indexes the 41 signed strings. While adjusting, the
      * native formatter uses the pending dial value and the selected step. */
     if (BYTE(SNAPSHOT)!=ADJUST_EV && BYTE(SNAPSHOT+0x3a)>40) return 0;
     /* Keep the native meter until the GUI has allocated the text slot. */
     if (!WORD(EV_TEXT+0x24) || !WORD(TEXT_BUFFERS+12*BYTE(EV_TEXT+0x2c))) return 0;
-    return disp_exposure_page();
+    return disp_exposure_page(active_mode);
 }
 
 static int readout_visible(void)
@@ -85,8 +91,8 @@ static void layout_widget(u32 widget)
             painted[target]=0;
         }
         if (BYTE(SNAPSHOT)!=ADJUST_EV && readout_visible()) BYTE(EV_TEXT+1)=1;
-    } else if (widget==METER_WIDGET && BYTE(METER_DESCRIPTOR)) {
-        /* The same strip also reports manual metering and bracketing.
+    } else if (widget==METER_WIDGET && active_mode==DISP_PHOTO && BYTE(METER_DESCRIPTOR)) {
+        /* The photo strip also reports manual metering and bracketing.
          * Suppress only the segments that repeat the compensation value. */
         u32 meter=BYTE(SNAPSHOT+0x35);
         if (meter==METER_BRACKETING || (meter!=METER_COMPENSATION && BYTE(SNAPSHOT)!=ADJUST_EV)) return;
@@ -97,7 +103,7 @@ static void layout_widget(u32 widget)
 
 static void submit_ev(u32 kind,u32 widget,u32 item,const char *text,u32 style)
 {
-    if (layout_hook!=Z72_INLINE_READY || kind!=13 || widget!=DISP_EV_WIDGET || item!=2) {
+    if (active_mode==DISP_MODES || kind!=13 || widget!=DISP_EV_WIDGET || item!=2) {
         CALL(0x10523b8du,void,u32,u32,u32,const char *,u32)(kind,widget,item,text,style);
         return;
     }
@@ -116,22 +122,32 @@ static void submit_ev(u32 kind,u32 widget,u32 item,const char *text,u32 style)
     label[n++]='v';
     label[n]=0;
     u32 layout=CALL(0x10620b9du,u32,void)();
-    const struct readout_box *box=layout==0 ? &lcd : layout==2 ? &evf : &evf_reduced;
+    const struct readout_box *box=layout==0 ? &lcd[active_mode] : layout==2 ? &evf[active_mode] : &evf_reduced;
     CALL(0x10523b8du,void,u32,u32,u32,const char *,u32)(COMPACT_FONT,widget,item,label,style);
     position_readout(box);
     painted[layout==0 ? DISP_LCD : DISP_EVF]=box;
 }
 
-void disp_exposure_install(void)
+static void install(void)
 {
-    if (layout_hook!=Z72_INLINE_BUSY || text_hook==Z72_INLINE_MISMATCH) return;
+    if (text_hook==Z72_INLINE_MISMATCH) return;
     if (WORD(0x10949b30u+4*DISP_EV_WIDGET)!=0x105243cdu || WORD(0x10949b30u+4*METER_WIDGET)!=0x10526039u ||
         WORD(0x1094aa24u+4*DISP_EV_WIDGET)!=EV_DESCRIPTOR || WORD(EV_DESCRIPTOR+0x2c)!=EV_CONTROLS ||
         BYTE(EV_DESCRIPTOR+0x28)!=3 || WORD(0x1094aa24u+4*METER_WIDGET)!=METER_DESCRIPTOR ||
         WORD(METER_DESCRIPTOR+0x2c)!=METER_CONTROLS || BYTE(METER_DESCRIPTOR+0x28)!=METER_LAYERS) return;
     if (text_hook==Z72_INLINE_BUSY) text_hook=z72_inline_call_install(&text_site,(u32)submit_ev);
-    if (text_hook==Z72_INLINE_READY) {
+    if (text_hook==Z72_INLINE_READY)
         layout_hook=z72_inline_call_install(&layout_site,(u32)layout_widget);
-        if (layout_hook==Z72_INLINE_READY) CALL(0x10554cf9u,void,void)();
-    }
+}
+
+void disp_exposure_update(void)
+{
+    enum disp_mode mode=WORD(0xb25519b8u);
+    if (mode>=DISP_MODES || !disp_exposure_enabled(mode)) mode=DISP_MODES;
+    if (mode!=DISP_MODES && layout_hook==Z72_INLINE_BUSY) install();
+    if (layout_hook!=Z72_INLINE_READY || mode==active_mode) return;
+    /* Rebuild both widgets on a toggle even if the dial hasn't moved.
+     * Keep the clear pass installed to erase the last painted position. */
+    active_mode=mode;
+    CALL(0x10554cf9u,void,void)();
 }

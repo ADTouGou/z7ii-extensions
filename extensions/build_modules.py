@@ -99,9 +99,11 @@ FEATURES = {
     "z72_shoulder_countdown": ("shoulder_countdown/countdown.c",),
     "z72_pixel_shift": ("pixel_shift/capture.c", "pixel_shift/menu.c", "pixel_shift/nef.c", "pixel_shift/settings.c"),
     "z72_pre_capture": ("pre_capture/capture.c", "pre_capture/menu.c"),
-    "z72_custom_disp": ("custom_disp/cycle.c", "custom_disp/exposure.c", "custom_disp/menu.c", "custom_disp/settings.c"),
+    "z72_custom_disp": ("custom_disp/cycle.c", "custom_disp/menu.c", "custom_disp/settings.c"),
     # The EVF Setup row shares the display editor and live hooks with z72_custom_disp.
     "z72_custom_evf": (),
+    "z72_photo_ev_display": ("custom_disp/exposure.c", "custom_disp/exposure_menu.c"),
+    "z72_movie_ev_display": (),  # Shares the compensation widgets and switch page.
     "z72_lcd_playback": ("lcd_hold/display.c", "lcd_hold/menu.c"),
     "z72_lcd_menus": (),  # Shares the monitor selector and ON/OFF page with z72_lcd_playback.
     "z72_photo_highlights": ("photo_highlights/display.c", "photo_highlights/menu.c", "photo_highlights/settings.c"),
