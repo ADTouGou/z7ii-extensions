@@ -2,7 +2,7 @@
 
 ## 中文
 
-1. 在照片模式选择 **AF-S** 或 **AF-C**。通过 i 菜单或「照片拍摄菜单 → AF 区域模式」选择 **自动区域 AF（鸟）** 或 **宽区域 AF（鸟）**。
+1. 在照片模式选择 **AF-S** 或 **AF-C**。打开 **i 菜单 → [AF 区域模式](photo-af-area.md)**，上排选自动区域或宽区域 S、L、C1、C2，下排选鸟类，按 OK 确认。
 2. 自动区域会在取景画面内搜索鸟类。宽区域只在红色区域框内搜索。要独立调节宽高，在「照片拍摄菜单 → 自定义宽区域 AF」中配置 C1 或 C2，将「主体识别」设为「鸟类」，再调节「对焦区域大小」。
 3. 取景时出现黄色识别框，按 **AF-ON** 对鸟类目标对焦。AF-S 单次对焦，AF-C 连续对焦。也可以在 f2「自定义控制」里将鸟类 AF 区域分配给现有的 AF 区域快捷键。
 
@@ -12,7 +12,7 @@
 
 ## English
 
-1. In photo mode, select **AF-S** or **AF-C**. Choose **Auto-area AF (birds)** or **Wide-area AF (birds)** from the i menu or **Photo shooting menu → AF-area mode**.
+1. In photo mode, select **AF-S** or **AF-C**. Open **i menu → [AF-area mode](photo-af-area.md#english)**. Select Auto-area or Wide-area S, L, C1 or C2 in the top row, select Birds in the bottom row and press OK.
 2. Auto-area AF searches the live view for birds. Wide-area AF searches within the red area. To set the width and height independently, open **Photo Shooting Menu → Custom wide-area AF**, choose C1 or C2, set **Subject detection** to **Birds**, and adjust **Focus area size**.
 3. The yellow detection box appears in live view. Press **AF-ON** to focus on the detected bird. AF-S focuses once and AF-C focuses continuously. You can also assign the bird AF areas to the existing AF-area shortcuts under f2 **Custom controls**.
 
@@ -23,6 +23,28 @@ The dedicated bird AF area is saved in `EXTENSIONS/BIRDDEV.CFG` on the module ca
 ## 训练 / Training
 
 鸟身、鸟头、小鸟与鸟眼的公开数据训练流程，包含小目标缩放合成与定点回放。 Public-data training for bird bodies, heads, small birds, and eyes. [训练指南 / Training guide](af-model-training.md)
+
+## v0.45.0
+
+[PR #58](https://github.com/JKWTCN/z7ii-extensions/pull/58) 改进了鸟头跟随和眼点定位，无需额外开启。完整检测找到鸟头后，下一帧会先在预测位置附近查找鸟头和眼睛。置信度不足时，同一帧立即恢复完整检测。局部检测成功后，下一帧仍会做完整检测，避免长时间沿用旧位置。
+
+局部图像通过双线性插值缩放至 48 × 48 像素。切换识别模式、改变搜索区域或副核收到的两帧采集时间相隔超过 150 ms 时，模块会重置跟随状态。
+
+After a full detection locates the bird’s head, Bird AF checks the predicted head and eye region first on the next frame. Low confidence triggers a full search on that same frame. A successful local check is always followed by a full search on the next frame. No extra setting is needed.
+
+The detector uses bilinear interpolation to resize the crop to 48 × 48 pixels. Tracking resets when the detection mode or search region changes, or when the capture timestamps of successive frames sent to the second processor are more than 150 ms apart.
+
+### 正式参数与实机记录 / Release settings and camera results
+
+| 调度参数 / Scheduling interval | v0.45.0 |
+| --- | ---: |
+| 常规采集 / Regular capture | 65 ms |
+| 鸟类搜索 / Bird search | 32 ms |
+| 主核轮询副核结果 / Companion reply polling | 5 ms |
+
+Z 7 II 实机验证通过。采用上述参数时，305 次副核请求平均往返 31.16 ms，最长 55 ms，未记录超时或主核回退。向相机 AF 提交了 83 次眼点。调度间隔和往返耗时都不能直接表示镜头合焦时间，实际清晰度请放大照片检查。
+
+Verified on a Z 7 II. With these settings, 305 companion requests averaged 31.16 ms per round trip and peaked at 55 ms. There were no timeouts or local fallbacks. The module submitted 83 eye points to camera AF. Lens focus time and image sharpness require separate checks.
 
 ## v0.43.0
 

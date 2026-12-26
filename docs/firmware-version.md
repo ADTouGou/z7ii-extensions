@@ -94,9 +94,9 @@ The `[aircraft_af_perf]` and `[vehicle_af_perf]` sections report main-processor 
 
 Counters accumulate across exports during the same session. Subtract the previous `peer_runs` and `peer_hits` values to measure an interval. Each hit means the secondary processor returned a candidate box. These counters cannot measure focus accuracy.
 
-从 v0.43.0 起，`[bird_eye]` 以 `model=bird_twostage` 标识两阶段模型。`peer_*` 记录主副核往返，`local_*` 记录主核本地推理，单位均为毫秒。`eye_submitted` 记录提交给相机 AF 的眼点次数。 [鸟类 AF](bird-af.md#v0430)
+`[bird_eye]` 的 `model=bird_twostage` 表示鸟类两阶段模型。`peer_*` 和 `local_*` 的耗时分别表示副核往返和主核本地推理，单位为毫秒。`applied` 记录带有效眼点的检测结果，`eye_submitted` 记录提交给相机 AF 的眼点次数。两者在不同环节计数。v0.45.0 没有单独统计快速路径的触发次数。 [鸟类 AF 实机记录](bird-af.md#v0450)
 
-Starting with v0.43.0, `[bird_eye]` identifies the two-stage model as `model=bird_twostage`. `peer_*` reports companion request round trips and `local_*` reports main-processor inference, both in milliseconds. `eye_submitted` counts eye points submitted to camera AF. [Bird AF](bird-af.md#v0430)
+In `[bird_eye]`, `model=bird_twostage` identifies the two-stage bird detector. The `peer_*` and `local_*` durations measure companion round trips and main-processor inference in milliseconds. `applied` counts detections with a valid eye point. `eye_submitted` counts eye points written to camera AF at a later stage. v0.45.0 does not count fast-path uses separately. [Bird AF camera results](bird-af.md#v0450)
 
 v0.45.0 的 `[pet_af]` 使用 `model=gen4_twostage_s1v8_s2v8`，`mode=on/off` 表示导出时的增强开关。原厂已有候选时，`native_faces` 增加，跳过本次补检。`slave_*` 和 `peer_*` 的耗时分别表示副核推理和主副核往返，单位为微秒。
 

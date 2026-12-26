@@ -69,6 +69,9 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 
 ### 自动对焦 / Autofocus
 
+- **鸟类 AF** 锁定鸟头后，下一帧优先检查预测位置附近的鸟头和眼睛。置信度不足时，同一帧恢复完整搜索。鸟眼局部图像改用双线性插值。已在 Z 7 II 上验证，保留原有采集和轮询间隔。 [鸟类 AF](docs/bird-af.md#v0450) · [PR #58](https://github.com/JKWTCN/z7ii-extensions/pull/58)
+- After a head lock, **Bird AF** checks the predicted head and eye region first on the next frame. If confidence is low, it runs a full search on that frame. The eye crop now uses bilinear interpolation. Verified on a Z 7 II with the existing capture and polling intervals. [Bird AF](docs/bird-af.md#v0450) · [PR #58](https://github.com/JKWTCN/z7ii-extensions/pull/58)
+
 - 照片 i 菜单的 [AF 区域模式](docs/photo-af-area.md) 改为上排选区域、下排选主体，支持横竖拍、触摸和双拨盘。宽区域 S 新增主体识别，C1／C2 可直接更换主体并保留各自的尺寸。
 - The [photo AF-area picker](docs/photo-af-area.md#english) now has separate rows for areas and subjects, with touch and dual-dial controls in landscape and portrait. Wide-area S gains subject detection. Changing the subject for C1 or C2 preserves its dimensions.
 
