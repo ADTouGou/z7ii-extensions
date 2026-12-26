@@ -60,6 +60,9 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 
 ### 自动对焦 / Autofocus
 
+- [飞机 AF](docs/aircraft-af.md#v0450) 和 [车辆 AF](docs/vehicle-af.md#v0450) 升级为全幅 S4 双尺度模型。每个模型在同一帧上用 P3 和 P4 两种尺度查找不同大小的目标，宽区域 AF 仍只选取中心位于区域内的目标。两项均已在 Z 7 II 上验证。 [PR #63](https://github.com/JKWTCN/z7ii-extensions/pull/63) · [PR #64](https://github.com/JKWTCN/z7ii-extensions/pull/64)
+- [Aircraft AF](docs/aircraft-af.md#v0450) and [Vehicle AF](docs/vehicle-af.md#v0450) now use full-frame S4 models. Each model searches the same frame at two scales (P3 and P4) for subjects of different sizes. Wide-area AF still requires the subject center to fall inside the selected area. Both modes were verified on a Z 7 II. [PR #63](https://github.com/JKWTCN/z7ii-extensions/pull/63) · [PR #64](https://github.com/JKWTCN/z7ii-extensions/pull/64)
+
 - **增强人脸识别**改为按帧唤醒主 E6 的识别任务，空闲时等待事件。已通过 Z 7 II 实机验证。 [增强人脸识别](docs/enhanced-face-detection.md#按帧唤醒--wake-on-frame-arrival)
 - **Enhanced Face Detection** wakes its main EXPEED 6 worker when a frame is ready and waits for an event while idle. Verified on a Z 7 II. [Enhanced Face Detection](docs/enhanced-face-detection.md#按帧唤醒--wake-on-frame-arrival)
 
@@ -67,6 +70,9 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 
 - 开源鸟类与人物两阶段 AF 训练工具，支持数据准备、分阶段训练、量化微调和定点权重导出。 [鸟类 AF](tools/bird_twostage/README.md) · [人物 AF](tools/people_twostage/README.md) · [PR #65](https://github.com/JKWTCN/z7ii-extensions/pull/65)
 - Published tools for preparing datasets, training both AF stages, fine-tuning with quantization and exporting fixed-point weights. [Bird AF](tools/bird_twostage/README.md) · [People AF](tools/people_twostage/README.md) · [PR #65](https://github.com/JKWTCN/z7ii-extensions/pull/65)
+
+- 同步公开飞机和车辆 AF 的数据准备、训练、量化微调、门限校准和 Q9 权重导出工具。 [飞机](tools/aircraft_af/README.md) · [车辆](tools/vehicle_detector/README.md)
+- Published the [Aircraft AF](tools/aircraft_af/README.md) and [Vehicle AF](tools/vehicle_detector/README.md) tools for data preparation, training, quantization-aware fine-tuning, threshold calibration and Q9 weight export.
 
 ## v0.44.0
 

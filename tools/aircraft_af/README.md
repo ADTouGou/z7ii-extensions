@@ -43,10 +43,10 @@ $run = 'artifacts/aircraft-s4-dual'
 
 ## 构建固件校验
 
-使用 LLVM 20 编译成对固件模块并验证：
+使用 LLVM 20 编译主、副核功能镜像。请选择尚不存在的输出文件。实机加载前，请按[发布仓库的卡载模块构建步骤](https://github.com/JKWTCN/z7ii-extensions/blob/main/README.md#卡载模块)将镜像打包成配套的四个 BIN 文件。
 
 ```powershell
-& $python -B extensions/build_modules.py --output artifacts/Z72APP.BIN --slave-output artifacts/Z72SLV.BIN
+& $python -B extensions/build_modules.py --output artifacts/release-modules/Z72APP.BIN --slave-output artifacts/release-modules/Z72SLV.BIN
 ```
 
-交付权重已完成 Host C11 逐位一致校验与 Unicorn Cortex-A7/A9 仿真一致校验；机内实测耗时与连续对焦表现需上机验证。
+交付权重已完成 Host C11 逐位一致校验与 Unicorn Cortex-A7/A9 仿真一致校验。v0.45.0 已在 Z 7II（1.70-r5、15 MiB 副核）上验证飞机识别。副核完成 899 次推理，平均耗时 42.25 ms，主副核平均往返 50.57 ms，未发生超时或主核回退。

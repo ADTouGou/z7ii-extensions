@@ -78,9 +78,13 @@ The `state` field in `[shoulder_countdown]` reports whether the exposure countdo
 
 In `[control_panel_battery]`, `mode` records the switch and `state` records runtime status. `active` means the hooks are installed. `unsupported host` applies to hosts other than `1.70-r5`. `percent` is the panel reading, capped at 99, with 0 for an unavailable reading. `shown` records the last submitted number, with 0 for a frame without a number and 4294967295 for a pending or dropped frame. `no_room_now` is 1 when Nikon's last frame had no room for the digits. [Control panel battery %](control-panel-battery.md#english)
 
-飞机与车辆的 `[aircraft_af_perf]` 和 `[vehicle_af_perf]` 把主 E6 推理、副 E6 推理及往返耗时分别记录为 `local_*`、`slave_*` 和 `peer_*`，单位为微秒。鸟类和人物继续使用 `[bird_eye]` 与 `[people_af]`。[飞机实机计时](aircraft-af.md#v0410) · [车辆实机计时](vehicle-af.md#v0410)
+飞机与车辆的 `[aircraft_af_perf]` 和 `[vehicle_af_perf]` 把主 E6 推理、副 E6 推理及往返耗时分别记录为 `local_*`、`slave_*` 和 `peer_*`，单位为微秒。鸟类和人物继续使用 `[bird_eye]` 与 `[people_af]`。[飞机实机计时](aircraft-af.md#v0450) · [车辆实机计时](vehicle-af.md#v0450)
 
-The `[aircraft_af_perf]` and `[vehicle_af_perf]` sections report main-processor inference, second-processor inference and complete round trips as `local_*`, `slave_*` and `peer_*`, in microseconds. Bird and People AF retain `[bird_eye]` and `[people_af]`. [Aircraft timing](aircraft-af.md#v0410) · [Vehicle timing](vehicle-af.md#v0410)
+The `[aircraft_af_perf]` and `[vehicle_af_perf]` sections report main-processor inference, second-processor inference and complete round trips as `local_*`, `slave_*` and `peer_*`, in microseconds. Bird and People AF retain `[bird_eye]` and `[people_af]`. [Aircraft timing](aircraft-af.md#v0450) · [Vehicle timing](vehicle-af.md#v0450)
+
+同一次开机内多次导出的计数会累计。比较两次导出时，分别对 `peer_runs` 和 `peer_hits` 取差值。`peer_hits` 统计副核返回候选框的次数，无法据此计算实际合焦率。
+
+Counters accumulate across exports during the same session. Subtract the previous `peer_runs` and `peer_hits` values to measure an interval. Each hit means the secondary processor returned a candidate box. These counters cannot measure focus accuracy.
 
 从 v0.43.0 起，`[bird_eye]` 以 `model=bird_twostage` 标识两阶段模型。`peer_*` 记录主副核往返，`local_*` 记录主核本地推理，单位均为毫秒。`eye_submitted` 记录提交给相机 AF 的眼点次数。 [鸟类 AF](bird-af.md#v0430)
 

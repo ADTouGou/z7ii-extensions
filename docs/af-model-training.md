@@ -19,12 +19,12 @@ The build commands in the training guides produce the two feature images. To tes
 
 ## 环境 / Environment
 
-使用 Python 3.12 和适合你的设备的 PyTorch。全帧鸟类检测、缩放微调和人物眼点训练使用 CUDA。鸟类视频预处理需要 PATH 中的 `7z`。定点回放需要 LLVM Clang，车辆的 ARM 一致性检查还需要 Unicorn。
+使用 Python 3.12 和适合你的设备的 PyTorch。全帧鸟类检测、缩放微调和人物眼点训练使用 CUDA。鸟类视频预处理需要 PATH 中的 `7z`。定点回放需要 LLVM Clang。
 
-Use Python 3.12 and a PyTorch build for your device. Full-frame bird detection, scale fine-tuning, and human eye training require CUDA. Put `7z` on PATH for bird video preparation and LLVM Clang on PATH for fixed-point replay. Vehicle ARM parity also uses Unicorn. [PyTorch installation](https://pytorch.org/get-started/locally/)
+Use Python 3.12 and a PyTorch build for your device. Full-frame bird detection, scale fine-tuning, and human eye training require CUDA. Put `7z` on PATH for bird video preparation and LLVM Clang on PATH for fixed-point replay. [PyTorch installation](https://pytorch.org/get-started/locally/)
 
 ```powershell
-python -m pip install numpy opencv-python scipy unicorn
+python -m pip install numpy opencv-python scipy pyyaml
 ```
 
 ## 数据集 / Datasets
@@ -72,7 +72,16 @@ python -B "$t/validate_eye.py" "$data/CUB_200_2011" "$run/eye" --joint "$run/sca
 
 ## 飞机与车辆 / Aircraft and vehicles
 
-飞机使用 FGVC-Aircraft、KI4Flight 和 MBAOD。车辆使用 CompCars、Stanford Cars 和 MBAOD。训练说明列出数据准备、增强、权重导出及 Q9 定点回放命令。 Both workflows include data preparation, augmentation, weight export, and Q9 replay. [飞机训练 / Aircraft](../tools/aircraft_af/README.md) · [车辆训练 / Vehicles](../tools/vehicle_detector/README.md)
+v0.45.0 的飞机和车辆 AF 分别使用独立的全幅 S4 模型。两者都从 384×256 灰度帧生成 P3（48×32）和 P4（24×16）两组候选框，在所选 AF 区域内比较校准后的分数。训练时先用浮点权重，再做量化感知微调。导出前分别校准 P4 分数偏移和检出门限。
+
+In v0.45.0, Aircraft and Vehicle AF use separate full-frame S4 models. Each model evaluates a 384×256 grayscale frame on two grids, P3 (48×32) and P4 (24×16), and compares calibrated scores within the selected AF area. Each pipeline trains in floating point, fine-tunes with quantization and calibrates the P4 score offset and detection threshold.
+
+- **飞机 / Aircraft** — FGVC-Aircraft、KI4Flight、MBAOD。 [数据与命令 / Training and export](../tools/aircraft_af/README.md) · [PR #63](https://github.com/JKWTCN/z7ii-extensions/pull/63)
+- **车辆 / Vehicles** — CompCars、Stanford Cars、MBAOD。 [数据与命令 / Training and export](../tools/vehicle_detector/README.md) · [PR #64](https://github.com/JKWTCN/z7ii-extensions/pull/64)
+
+两套工具的 `export.py` 示例会覆盖对应插件的 Q9 权重头文件。要保留随附权重，请将 `--out` 指向实验目录。
+
+The `export.py` examples overwrite the plugin’s Q9 weight header. To keep the bundled weights, point `--out` to a file in your experiment directory.
 
 ## 宠物（猫狗）/ Pets (cats and dogs)
 
