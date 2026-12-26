@@ -105,6 +105,8 @@ FEATURES = {
     "z72_custom_disp": ("custom_disp/cycle.c", "custom_disp/menu.c", "custom_disp/settings.c"),
     # The EVF Setup row shares the display editor and live hooks with z72_custom_disp.
     "z72_custom_evf": (),
+    "z72_photo_ev_display": ("custom_disp/exposure.c", "custom_disp/exposure_menu.c"),
+    "z72_movie_ev_display": (),  # Shares the compensation widgets and switch page.
     "z72_lcd_playback": ("lcd_hold/display.c", "lcd_hold/menu.c"),
     "z72_lcd_menus": (),  # Shares the monitor selector and ON/OFF page with z72_lcd_playback.
     "z72_photo_highlights": ("photo_highlights/display.c", "photo_highlights/menu.c", "photo_highlights/settings.c"),
@@ -158,6 +160,7 @@ FEATURES = {
     "z72_battery_percent": ("battery_percent/menu.c", "battery_percent/display.c"),
     "z72_control_panel_battery": ("control_panel_battery/menu.c", "control_panel_battery/panel.c"),
     "z72_photo_orientation": ("photo_orientation/photo_file.c", "photo_orientation/peer_write.c"),
+    "z72_self_timer_lamp": ("self_timer_lamp/lamp.c",),
     # Fires through the trap focus release engine; watches subject AF recognition jobs.
     "z72_auto_capture": ("auto_capture/capture.c", "auto_capture/settings.c", "auto_capture/menu.c"),
     # Opt-in completion of missing Exif lens brands in photos.

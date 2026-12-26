@@ -51,6 +51,11 @@ void full_load_release(void)
     extension_settings_load_record(&release_settings,saved_release,SAVED_RELEASE_WORDS,valid_saved_release);
 }
 
+int full_burst_suspended(void)
+{
+    return saved_release[SAVED_BURST]!=0;
+}
+
 u32 full_grain_enabled(void)
 {
     return __atomic_load_n(&grain_enabled,__ATOMIC_ACQUIRE);
