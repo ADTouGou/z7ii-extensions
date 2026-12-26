@@ -25,8 +25,8 @@ def stage_companion(files):
         raise ValueError('Invalid published slave image')
     size, image, bss = struct.unpack_from('<III', payload, 12)
     staging_bytes = (len(payload)+63) & ~63
-    if size != len(payload) or image+bss+staging_bytes > 8 << 20:
-        raise ValueError('Published slave image and file staging must fit in 8 MiB')
+    if size != len(payload) or image+bss+staging_bytes > 15 << 20:
+        raise ValueError('Published slave image and file staging must fit in 15 MiB')
     loader, report = build(ROOT / 'host/card_slave.c', ROOT / 'host/slave_loader.c', slave=True)
     files['Z72SMAIN.BIN'] = payload
     files['Z72SLV.BIN'] = loader

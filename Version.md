@@ -22,8 +22,8 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 
 ### 卡载模块 / Card modules
 
-- 标准卡载包改用主副核独立内存。主模块使用 16 MiB，副模块使用 8 MiB，原厂内存池容量保持原样。已安装 `1.70-r5` 的机身更新同一张卡上的四个 BIN 即可。 [安装说明](docs/card-installation.md)
-- The standard card package uses dedicated memory for both processors, with 16 MiB for the main module and 8 MiB for the secondary module. Factory memory pool capacities stay the same. Cameras already on `1.70-r5` only need the four BIN files updated together on the same card. [Installation guide](docs/card-installation.md#english)
+- 标准卡载包改用主副核独立内存。主侧独立区为 16 MiB，副侧独立区扩展到 15 MiB，原厂内存池容量保持原样。已安装 `1.70-r5` 的机身更新同一张卡上的四个 BIN 即可。 [安装说明](docs/card-installation.md)
+- The standard card package uses dedicated memory for both processors, with a 16 MiB main window and a 15 MiB secondary window. Factory memory pool capacities stay the same. Cameras already on `1.70-r5` only need the four BIN files updated together on the same card. [Installation guide](docs/card-installation.md#english)
 
 ### 照片功能 / Photo features
 
