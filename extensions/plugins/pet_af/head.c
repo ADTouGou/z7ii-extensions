@@ -45,8 +45,8 @@ int z72_pet_af_infer(const unsigned char *image, const struct z72_subject_af_roi
 {
     struct pet_ts_result res;
     int accepted = pet_ts_run(image, roi, &pet_ts_default_gates, &res);
-    int s1_pass = (res.s1_head_q9 >= pet_ts_default_gates.s1_small_roi_q9);
     int eye_ran = (res.s2_eye_l_q9 > -32000 || res.s2_eye_r_q9 > -32000);
+    int s1_pass = eye_ran || (res.s1_head_q9 >= pet_ts_default_gates.s1_head_roi_q9);
 
     if (!accepted) {
         pet_report_work(res.s1_head_q9, res.joint_q9, res.s2_eye_l_q9, res.s2_eye_r_q9,

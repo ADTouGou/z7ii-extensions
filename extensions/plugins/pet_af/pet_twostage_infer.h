@@ -31,24 +31,26 @@ enum {
 };
 
 struct pet_ts_gates {
-    int32_t s1_head_roi_q9;   /* Minimum S1 head score to trigger tight 48x48 S2 ROI */
-    int32_t s1_small_roi_q9;  /* Minimum S1 small-head score fallback */
-    int32_t joint_w1_q8;      /* Joint weight on S1 head Q9 */
-    int32_t joint_w2_q8;      /* Joint weight on S2 mean-eye Q9 */
-    int32_t joint_gate_q9;    /* Final S1+S2 joint display/AF threshold */
-    int32_t s2_eye_lock_q9;   /* Enter dual-eye lock threshold */
-    int32_t s2_eye_hold_q9;   /* Hold dual-eye lock hysteresis threshold */
+    int32_t s1_head_roi_q9;     /* Minimum S1 head score to trigger tight 48x48 S2 ROI */
+    int32_t s1_small_roi_q9;    /* Minimum S1 small-head score fallback */
+    int32_t joint_w1_q8;        /* Joint weight on S1 head Q9 */
+    int32_t joint_w2_q8;        /* Joint weight on S2 mean-eye Q9 */
+    int32_t joint_gate_q9;      /* Final S1+S2 joint display/AF threshold */
+    int32_t s2_eye_lock_q9;     /* Enter dual-eye lock threshold */
+    int32_t s2_eye_hold_q9;     /* Hold dual-eye lock hysteresis threshold */
+    int32_t s2_eye_head_dist_q8;/* Max eye-to-head-center distance as Q8 ratio of head_side (243 ~= 0.95x) */
 };
 
-/* Calibrated from Gen4 S1 v7 full-frame parity (VAL med=-140.5, -400=68.5%, COCO p95=-229.4) & S2 v7. */
+/* Calibrated from Gen4 S1 v7/v8 Q9 sweep (head=-400, small=+100 -> COCO s_only FPR 4.2-4.4%). */
 static const struct pet_ts_gates pet_ts_default_gates = {
-    -400,  /* s1_head_roi_q9 (was -900 on v6 ROI; v7 full-frame sits ~380 LSB higher) */
-    -500,  /* s1_small_roi_q9 (fallback only when head misses) */
+    -400,  /* s1_head_roi_q9 (was -900 on v6 ROI; v7/v8 full-frame sits ~380 LSB higher) */
+     100,  /* s1_small_roi_q9 (was -500 which leaked 45% COCO; +100 aligns with bird_twostage +150) */
      140,  /* joint_w1_q8 */
      116,  /* joint_w2_q8 */
     -140,  /* joint_gate_q9 (was -260 in r3) */
      280,  /* s2_eye_lock_q9 (enter lock, guarded by min inter-eye distance) */
-     180   /* s2_eye_hold_q9 (Schmitt hysteresis hold threshold to prevent twitching) */
+     180,  /* s2_eye_hold_q9 (Schmitt hysteresis hold threshold to prevent twitching) */
+     243   /* s2_eye_head_dist_q8 (max eye-to-head-center distance ~= 0.95 * head_side) */
 };
 
 struct pet_ts_result {
@@ -450,7 +452,13 @@ static inline int pet_ts_run(const uint8_t *frame,
         dy = res->eye_ly - res->eye_ry;
         d2 = dx * dx + dy * dy;
     }
-    int eye_geom_ok = (d2 >= min_d2);
+    /* Also require both eyes within s2_eye_head_dist_q8 (Q8 ratio of head_side) of head center. */
+    int32_t max_eh = (res->head_side * g->s2_eye_head_dist_q8) >> 8;
+    int32_t max_eh_d2 = max_eh * max_eh;
+    int32_t lhx = res->eye_lx - res->head_x, lhy = res->eye_ly - res->head_y;
+    int32_t rhx = res->eye_rx - res->head_x, rhy = res->eye_ry - res->head_y;
+    int eye_in_head = (lhx * lhx + lhy * lhy <= max_eh_d2) && (rhx * rhx + rhy * rhy <= max_eh_d2);
+    int eye_geom_ok = (d2 >= min_d2) && eye_in_head;
     int32_t mean_eye_q9 = (el_q9 + er_q9) >> 1;
 
     res->s2_eye_l_q9 = el_q9;
