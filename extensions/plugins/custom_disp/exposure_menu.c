@@ -123,11 +123,11 @@ static const unsigned short *movie_help(u32 language,u32 offset)
 }
 
 static const struct z72_feature_setup photo_setup={
-    .group=Z72_PHOTO_GROUP,.labels={u"Exposure comp. display",u"曝光补偿数值显示",u"曝光補償數值顯示"},
+    .group=Z72_PHOTO_GROUP,.labels={u"Simple exposure comp display",u"简易曝光补偿显示",u"簡易曝光補償顯示"},
     .open=ev_open_photo,.value=photo_status,.prepare=prepare_photo
 };
 static const struct z72_feature_setup movie_setup={
-    .group=Z72_MOVIE_BOTTOM_GROUP,.labels={u"Exposure comp. display",u"曝光补偿数值显示",u"曝光補償數值顯示"},
+    .group=Z72_MOVIE_BOTTOM_GROUP,.labels={u"Simple exposure comp display",u"简易曝光补偿显示",u"簡易曝光補償顯示"},
     .label_count=2,.label=movie_help,.help=1,
     .open=ev_open_movie,.value=movie_status,.prepare=prepare_movie
 };

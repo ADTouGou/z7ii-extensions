@@ -35,11 +35,15 @@ The global battery percentage setting also applies to movie LCD standby and reco
 
 全局电量百分比开关也适用于视频 LCD 的待机和录制。自定义 DISP 预设仅适用于照片模式。
 
-## Exposure compensation display
+## Simple exposure comp display
 
-Choose **Exposure comp. display → On** in the **Photo Shooting Menu**, the **Movie Shooting Menu**, or both. The two switches default to **Off**. Each applies to both the monitor and viewfinder. Turning a switch off restores Nikon’s display for that mode.
+Choose **Simple exposure comp display → On** in the **Photo Shooting Menu**, the **Movie Shooting Menu**, or both. The two switches default to **Off**. Each applies to both the monitor and viewfinder.
 
-在「照片拍摄菜单」或「视频拍摄菜单」中选择「曝光补偿数值显示 → 开启」。两个开关相互独立，默认均关闭，各自同时适用于后屏和取景器。关闭后，相应模式恢复原厂显示。
+在「照片拍摄菜单」或「视频拍摄菜单」中选择「简易曝光补偿显示 → 开启」。两个开关相互独立，默认均关闭，各自同时适用于后屏和取景器。
+
+Turning the photo switch **Off** restores Nikon’s original right-hand multi-bar scale at nonzero compensation. Turning the movie switch **Off** restores Nikon’s movie display, which shows only the ± icon at nonzero compensation after you release the button.
+
+关闭照片开关后，曝光补偿不为零时恢复右侧的原厂多格标尺。关闭视频开关后恢复原厂视频显示，补偿不为零时松开按钮仅保留 ± 图标。
 
 The value beside the ± icon updates as you turn the dial, for example `+0.3Ev` or `-0.7Ev`. At zero, the icon and `0.0Ev` stay visible after you release the button. Look to the left of the **i** button on the landscape LCD, below the status icons in portrait, or above the ISO row in the viewfinder.
 
@@ -102,7 +106,7 @@ The module reads the settings directory on the card that loaded `Z72APP.BIN` (`E
 
 The two exposure compensation display switches share `EVDISP.CFG`. Changing them leaves the DISP presets intact.
 
-照片和视频的曝光补偿数值显示开关保存在 `EVDISP.CFG` 中，修改时不影响 DISP 预设。
+照片和视频的「简易曝光补偿显示」开关保存在 `EVDISP.CFG` 中，修改时不影响 DISP 预设。
 
 ## Verification / 验证
 

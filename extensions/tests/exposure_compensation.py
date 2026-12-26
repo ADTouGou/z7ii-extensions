@@ -10,7 +10,7 @@ import sys
 
 from unicorn import Uc, UC_ARCH_ARM, UC_HOOK_CODE, UC_MODE_THUMB
 from unicorn.arm_const import (UC_CPU_ARM_CORTEX_A15, UC_ARM_REG_LR, UC_ARM_REG_PC,
-                               UC_ARM_REG_R0, UC_ARM_REG_R1, UC_ARM_REG_SP)
+                               UC_ARM_REG_R0, UC_ARM_REG_R1, UC_ARM_REG_R2, UC_ARM_REG_SP)
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from extensions import build_modules
@@ -43,9 +43,10 @@ def replay(firmware):
     def symbol(name):
         return MODULE + info['symbols'][name]
 
-    def call(address, r0=0, r1=0):
+    def call(address, r0=0, r1=0, r2=0):
         cpu.reg_write(UC_ARM_REG_R0, r0)
         cpu.reg_write(UC_ARM_REG_R1, r1)
+        cpu.reg_write(UC_ARM_REG_R2, r2)
         cpu.reg_write(UC_ARM_REG_SP, STOP - 16)
         cpu.reg_write(UC_ARM_REG_LR, STOP + 1)
         cpu.emu_start(address | 1, STOP, count=250000)
@@ -131,8 +132,12 @@ def replay(firmware):
                 break
 
     rows = []
-    for root, name in [(photo, 'ev_open_photo'), (movie, 'ev_open_movie')]:
-        opener = symbol(name)
+    for root, mode in [(photo, 'photo'), (movie, 'movie')]:
+        feature = list(build_modules.FEATURES).index(f'z72_{mode}_ev_display')
+        title = call(symbol('z72_feature_setup_label'), feature, 1, 0)
+        expected = 'Simple exposure comp display\0'.encode('utf-16le')
+        assert cpu.mem_read(title, len(expected)) == expected
+        opener = symbol(f'ev_open_{mode}')
         index, = [i for i in range(read(root+20, 2)) if ok(root, i) == opener]
         rows.append((read(root+12)+28*index, opener))
     assert read(rows[1][0]+4) == read(rows[1][0])+1  # Movie help text
@@ -172,6 +177,10 @@ def replay(firmware):
         # Only the LCD draws the extra outline. A visible type 6 node is a clear.
         return bool(read(icon+0x28)) and read(icon+4, 2) == 4 and read(icon+8) == 0x129b
 
+    def meter_segments():
+        return [(i, read(obj+8)) for i, obj in enumerate(objects[METER])
+                if read(obj+0x28) and read(obj+4, 2) != 6]
+
     def frame(index, meter, op=0, dial=0, step=0, movie_dial=0):
         for offset, value in [(0x3a, index), (0x35, meter), (0x39, 37), (0, op),
                               (0x14c, dial & 255), (0x14d, movie_dial & 255), (0xd8, step)]:
@@ -182,7 +191,7 @@ def replay(firmware):
         call(0x105232bc)  # Submit dirty widgets
         call(0x10554dda)  # Reset dirty bits and advance the previous snapshot
         cpu.mem_write(SNAPSHOT + 0x384, bytes(cpu.mem_read(SNAPSHOT, 0x384)))
-        bars = any(read(obj+0x28) and read(obj+4, 2) != 6 for obj in objects[METER])
+        bars = bool(meter_segments())
         label = None
         if read(text+0x28) and read(text+4, 2) == 2:
             label = bytes(cpu.mem_read(TEXT, 8)).split(b'\0')[0].decode('ascii')
@@ -204,16 +213,26 @@ def replay(firmware):
         write(0xb181da91, value >> 1, 1)
         write(0xb180854c, value >> 2, 1)
 
-    # Edit the inactive mode too. A write failure must leave both rows unchanged.
+    # Capture the unmodified icon position and individual scale segments
+    # before installing either EV hook.
+    layouts = [(1, 0, 548, 138), (4, 0, 892, 868), (4, 1, 892, 782)]
+    samples = [(17, -4, '-0.7Ev'), (21, 2, '+0.3Ev')]
+    stock = {}
     assert settings() == 0
     set_output(1)
     call(symbol('disp_load_settings'))
     switch_mode(1)
     assert frame(21, 2) == (None, False) and icon_visible()
     switch_mode(0)
-    call(0x10554cf8)  # Stock live view reopens on a mode switch
-    assert frame(21, 2) == (None, True) and icon_visible()
+    for output, reduced, _, _ in reversed(layouts):
+        set_output(output)
+        call(0x10554cf8)
+        for index, dial, _ in samples:
+            assert frame(index, 2, dial=dial) == (None, True) and icon_visible()
+            stock[output, reduced, index] = read(icon+16, 8), meter_segments()
     assert read(0x105232a2) == 0xfe11f7ff and read(0x105291a4) == 0xfcf2f7fa
+
+    # Edit the inactive mode too. A write failure must leave both rows unchanged.
     writable = False
     toggle(1, True, 0)
     assert saved == -1
@@ -228,7 +247,7 @@ def replay(firmware):
     toggle(1, True, 3)
     print('PASS photo and movie menu actions, status, failed save and reload')
 
-    for output, reduced, x, y in [(1, 0, 548, 138), (4, 0, 892, 868), (4, 1, 892, 782)]:
+    for output, reduced, x, y in layouts:
         set_output(output)
         groups = None
         call(symbol('disp_load_settings'))
@@ -236,6 +255,18 @@ def replay(firmware):
         before_live()
         call(symbol('focal_after_live'))
         call(0x10554cf8)  # Invalidate the previous snapshot on a display change
+        # Switching Off must restore the entire stock multi-bar display
+        # immediately, with no dial movement and the movie option still On.
+        for index, dial, expected in samples:
+            assert frame(index, 2, dial=dial) == (expected, False)
+            toggle(0, False, 2)
+            before_live()
+            assert frame(index, 2, dial=dial) == (None, True) and icon_visible()
+            assert (read(icon+16, 8), meter_segments()) == stock[output, reduced, index]
+            toggle(0, True, 3)
+            before_live()
+            assert frame(index, 2, dial=dial) == (expected, False)
+
         for index in range(41):
             # Nikon interleaves thirds and halves around index 20 (zero).
             unit, part = divmod(abs(index-20), 4)
@@ -310,7 +341,7 @@ def replay(firmware):
                 assert frame(21, 2, op) == expected, (output, reduced, groups, op)
                 assert frame(20, 0, op) == ('0.0Ev' if visible else None, False)
                 assert icon_visible() == visible
-    print('PASS independent toggles, LCD, both EVF layouts, custom DISP, zero, movie dial and metering')
+    print('PASS stock multi-bar fallback, independent toggles, LCD, both EVF layouts, custom DISP and movie dial')
 
 
 if __name__ == '__main__':
