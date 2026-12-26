@@ -57,8 +57,8 @@ Two rows were added to the merge **Output format** page, after the four legacy f
   - **card read**: `MERGE_FILE_ERROR` (a NEF that cannot be found, opened or read) shows
     "Memory card read error" instead of the generic "Merge failed";
   - **leaving the progress screen cancels the merge** (`merge_stop_requested`, `job.c`: any
-    other menu page, playback or shooting). The line under the percentage, formerly "Please
-    stay on this screen", now says "Leaving this screen cancels".
+    other menu page, playback or shooting). A "Cancel" button under the percentage
+    does the same with OK or a tap.
   - No battery pre-flight. The snapshot that `battery_percent` reads (`0x103f9a2b`) could be
     reused without new addresses, but there is no measured basis for a threshold (merge
     energy on the camera is unknown), the zh labels would need 电/電, which the stock face
@@ -91,7 +91,7 @@ Two rows were added to the merge **Output format** page, after the four legacy f
   | Not enough memory | 内存不足 | 記憶體不足 | `ftp_upload/menu.c` ("4 MiB 内存不足") |
   | Memory card read error | 存储卡读取错误 | 記憶卡讀取錯誤 | `ftp_upload/menu.c`, same text |
   | Shooting settings differ | 照片拍摄设定不同 | 相片拍攝設定不同 | this menu, `custom_disp` (拍摄信息), `ftp_upload` (网络设定, 同名) |
-  | Leaving this screen cancels | 退出此页后停止合成 | 離開此畫面後停止合成 | this menu, `tracking_reacquire` (后/後), `movie_raw` (停止录制) |
+  | Cancel | 取消 | 取消 | this menu (正在取消) |
 
 ## Files
 
@@ -102,7 +102,7 @@ Two rows were added to the merge **Output format** page, after the four legacy f
 | `extensions/plugins/pixel_merge/metadata.h` | The tag reader is shared (`merge_read_tags`, same rules; non-ASCII tags may have count × size = the table size, so LensSpecification's 4 rationals fit). Six extra tags (0x10e, 0x13b, 0x8298, 0xA431, 0xA432, 0xA435) are read with the first frame into the module-static `merge_extra[6]` (390 bytes of BSS, not on the stack), spaces trimmed. The legacy TIFF/JPEG/DNG writers never see them. Series check: `merge_read_series` reads the five series fields of frames 1.. into the module-static `merge_series_scratch` (1,112 bytes of BSS), `merge_same_series` compares them with frame 0. |
 | `extensions/plugins/pixel_merge/pixel_merge.h` | `MERGE_DNG_FAST`, `MERGE_DNG_ADAPTIVE` added before `MERGE_FORMAT_END`. `MERGE_ALIGN_ERROR` (0x112) and `MERGE_SERIES_ERROR` (0x113) appended to the status codes, `MERGE_CA_NOT_USED` to the CA status. `merge_write_image` has a `*used` output; `merge_status` has `used` and `frames`. |
 | `extensions/plugins/pixel_merge/job.c` | The worker stores `used` and the set size for the result screen; both reset in `merge_output`. `merge_stop_requested` documents that leaving the progress screen cancels. |
-| `extensions/plugins/pixel_merge/menu.c` | Format labels: two labels × 3 languages, two actions, `formats[]`/`actions[]` with a static assert, six-row layout. Alignment status: two labels × 3 languages appended after them, chosen from `result` / `used` / `frames`; `used/N` on the second line. Robustness: three labels × 3 languages appended (memory, card read, series), the "stay" line reworded. |
+| `extensions/plugins/pixel_merge/menu.c` | Format labels: two labels × 3 languages, two actions, `formats[]`/`actions[]` with a static assert, six-row layout. Alignment status: two labels × 3 languages appended after them, chosen from `result` / `used` / `frames`; `used/N` on the second line. Robustness: three labels × 3 languages appended (memory, card read, series). The percentage and set names are resource text (`z72_menu_dynamic_text`), because these pages do not draw the native text slots. The progress page has a "Cancel" button. Each format has a `?` help page. |
 | `extensions/build_modules.py` | `pixel_merge/core/ps_{common,align,merge,dng,lens}.c` added to `z72_pixel_merge`. |
 | `tools/z7ii_pixelshift/scripts/camera_glue_harness/` | **New.** Host harness (`run.sh`, `harness.c`, `harness.h`, `tailhash.c`) used for the checks below. Not part of ctest. `HARNESS_HEADER_OUT=path` saves the DNG header; `harness dng N NEF` runs the legacy DNG writer; `harness ALG N NEF NEF_1 ...` reads frames 1.. from other NEFs. `run.sh` ends with the robustness checks (`ROBUST_CHECK=0` skips them; `exif_patch.py` writes the changed-Exif copies) and the alignment status check (`ALIGN_CHECK=0` skips it). |
 | `extensions/plugins/pixel_merge/core/` | The shared core (DESIGN.md). `ps_params` has `motion_pairs` (default 1) and `local_motion` (default 0) in former padding; `sizeof(ps_params)` stays 64 and no other offset moves. The glue sets neither. `ps_lens.{h,c}` (MIT) and the generated table `ps_lens_db.h` (**CC BY-SA 3.0**, Lensfun-derived); `ps_dng.{h,c}` has optional lens and serial fields ([LENS_METADATA.md](LENS_METADATA.md)). |
@@ -437,9 +437,8 @@ finishes exactly like the desktop tool. They say nothing about image quality.
 
 - Anything on hardware, except that one merge from the six-row page (layout `0x1187c550`) has
   finished on a camera and shown its label:
-  - the other labels, including the alignment status, memory, card read and series labels, the
-    reworded "Leaving this screen cancels" line (longer than the old one in all three
-    languages) and the `used/N` second line;
+  - the other labels, including the alignment status, memory, card read and series labels, and the
+    `used/N` second line;
   - task stack headroom inside the firmware calls (the module part is bounded by
     `check_stack.sh`; each firmware call is assumed to need at most 2,048 B);
   - the pool 0 and pool 1 queries in menu/playback state and the heap actually free there

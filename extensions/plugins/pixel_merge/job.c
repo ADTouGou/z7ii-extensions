@@ -45,8 +45,7 @@ static void progress(unsigned percent)
 }
 
 /* Leaving the progress screen (any other menu page, playback or shooting) cancels the
- * merge like the cancel button: the worker stops and deletes the temporary file. The
- * progress screen says so (menu.c MERGE_STAY). */
+ * merge like the Cancel button: the worker stops and deletes the temporary file. */
 int merge_stop_requested(void)
 {
     return LOAD(job.cancel) || z72_photo_powering_off() || !merge_menu_current();

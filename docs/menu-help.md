@@ -8,6 +8,8 @@
 
 照片拍摄菜单中支持帮助的项目有[陷阱对焦](trap-focus.md)、[预拍摄](jpeg-pre-capture.md)、[像素变化拍摄](pixel-shift.md)、[构图辅助](composition-reference.md)、[星光视图](starlight-view.md)和[自拍指示灯](self-timer-lamp.md)。设定菜单中的[播放时保持 LCD 显示和菜单中保持 LCD 显示](lcd-hold.md)也支持帮助。
 
+[机内合成](pixel-shift.md#机内合成)的「输出格式」页中，每种格式都有单独的帮助。
+
 ## 菜单右侧数值
 
 预拍摄时间、像素变化拍摄的张数和间隔、构图辅助的不透明度、自定义 DISP 的网格和静音快门声音的音量等，会用原厂样式的图片显示当前值。预拍摄子菜单中的 `1.0 s` 在右侧显示为 `1s`。选择页仍显示完整选项名称。
@@ -31,6 +33,8 @@
 In the Photo Shooting Menu or Setup Menu, highlight an extension row showing a `?` icon and press the camera’s `?` button. Use the up and down controls to scroll. Help is available in Simplified Chinese, Traditional Chinese, and English. Other menu languages show English help.
 
 The Photo Shooting Menu has help for [Trap focus](trap-focus.md#english), [Pre-capture](jpeg-pre-capture.md), [Pixel shift shooting](pixel-shift.md#english), [Composition reference](composition-reference.md#english), [Starlight view](starlight-view.md#english), and [Self-timer lamp](self-timer-lamp.md#english). The Setup Menu has help for [Keep playback on LCD and Keep menus on LCD](lcd-hold.md#english).
+
+On the **Output format** page of [In-camera merge](pixel-shift.md#in-camera-merge), each format has its own help.
 
 ### Menu values
 
