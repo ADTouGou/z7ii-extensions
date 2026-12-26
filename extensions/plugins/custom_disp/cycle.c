@@ -85,8 +85,11 @@ static z72_u32 live_context(enum disp_mode mode)
     z72_u32 output=z72_settled_output();
     if (mode==DISP_PHOTO && output==Z72_LCD_OUTPUT && disp_information_visible()) return output;
     z72_u32 op=DISP_BYTE(0xb202be70u),state=DISP_BYTE(0xb202c017u);
+    /* In movie live view the highlighted AF controls still leave the
+     * exposure row visible. Keep the EV readout through that transition. */
+    int movie_af=mode==DISP_MOVIE && op==0x0b;
     if (DISP_BYTE(0xb1821b18u) || DISP_WORD(0xb202f728u)!=0xb1821b1cu ||
-        (op!=0 && op!=2 && op!=5) || DISP_BYTE(0xb202c016u) ||
+        (op!=0 && op!=2 && op!=5 && !movie_af) || DISP_BYTE(0xb202c016u) ||
         (mode==DISP_MOVIE ? state>3 : state!=0)) return 0;
     return output;
 }

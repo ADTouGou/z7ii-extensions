@@ -19,6 +19,7 @@ from tools.build_slave import thumb_branch
 
 MODULE, STOP, SNAPSHOT = 0x20000000, 0x30010000, 0xb202be70
 EV, METER = 14, 31
+AF_ADJUST = 0x0b  # Highlighted focus mode and AF-area controls
 TEXT = 0xb3100000
 
 
@@ -293,12 +294,14 @@ def replay(firmware):
 
         for state in range(4):  # Movie standby and recording
             switch_mode(1, state)
-            assert frame(20, 0) == ('0.0Ev', False) and icon_visible()
             # The stock movie layout always uses the full EVF.
             mx, my = (548, 160) if output == 1 else (994, 868)
-            assert read(icon+16) == mx | (my << 16)
-            assert frame(21, 2) == ('+0.3Ev', False)
-            assert frame(17, 1) == ('-0.7Ev', False)  # No photo strip in movie mode
+            # Enter, hold and leave AF adjustment without moving the EV dial.
+            for index, meter, expected in [(20, 0, '0.0Ev'), (21, 2, '+0.3Ev'), (17, 1, '-0.7Ev')]:
+                for op in (0, AF_ADJUST, AF_ADJUST, 0):
+                    assert frame(index, meter, op) == (expected, False), (output, state, index, op)
+                    assert icon_visible() and read(icon+16) == mx | (my << 16)
+                    assert read(text+16) == (mx+30) | (my << 16)
             for step, increment in enumerate((2, 3)):
                 for dial in range(-18, 19, increment):
                     expected = f'{dial/6:+.1f}Ev' if dial else '0.0Ev'
@@ -308,8 +311,9 @@ def replay(firmware):
         assert frame(21, 2) == ('+0.3Ev', False)
         toggle(1, False, 1)
         switch_mode(1)
-        assert frame(21, 2) == (None, False) and icon_visible()
-        assert frame(20, 0) == (None, False) and not icon_visible()
+        for op in (0, AF_ADJUST):
+            assert frame(21, 2, op) == (None, False) and icon_visible()
+            assert frame(20, 0, op) == (None, False) and not icon_visible()
         assert frame(20, 2, 2, 2, 0, -4)[0] == '-0.7'
         switch_mode(0)
         assert frame(20, 0) == ('0.0Ev', False) and icon_visible()
@@ -341,7 +345,7 @@ def replay(firmware):
                 assert frame(21, 2, op) == expected, (output, reduced, groups, op)
                 assert frame(20, 0, op) == ('0.0Ev' if visible else None, False)
                 assert icon_visible() == visible
-    print('PASS stock multi-bar fallback, independent toggles, LCD, both EVF layouts, custom DISP and movie dial')
+    print('PASS stock multi-bar fallback, independent toggles, LCD, both EVF layouts, custom DISP, movie AF and EV dial')
 
 
 if __name__ == '__main__':
