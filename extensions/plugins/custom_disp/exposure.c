@@ -10,7 +10,7 @@ typedef z72_u32 u32;
 #define CALL(a,r,...) ((r (*)(__VA_ARGS__))(a))
 
 enum {
-    SNAPSHOT=0xb202be70u, EV_WIDGET=14, EV_DESCRIPTOR=0xb181e7dcu, EV_CONTROLS=0xb181e74cu,
+    SNAPSHOT=0xb202be70u, EV_DESCRIPTOR=0xb181e7dcu, EV_CONTROLS=0xb181e74cu,
     METER_WIDGET=31, METER_DESCRIPTOR=0xb181f84cu, METER_CONTROLS=0xb2bb3608u,
     METER_LAYERS=63, CONTROL_SIZE=48, EV_TEXT=EV_CONTROLS+2*CONTROL_SIZE,
     ADJUST_EV=2, METER_COMPENSATION=2, METER_BRACKETING=3, COMPACT_FONT=19,
@@ -20,7 +20,7 @@ enum {
 /* C 1.70 first clears dirty widgets, then submits their visible contents.
  * Keep both passes in the native draw batch, including during AF. */
 static const struct z72_inline_site layout_site={
-    .site=0x105232a2u,.original=0xfe11f7ffu,.continuation=0x2c401c64u,.island=0x100ffcf0u
+    .site=0x105232a2u,.original=0xfe11f7ffu,.continuation=0x2c401c64u,.island=0x100ffd00u
 };
 static const struct z72_inline_site text_site={
     .site=0x105291a4u,.original=0xfcf2f7fau,.continuation=0xf892bd38u,.island=0x100ffcf8u
@@ -55,13 +55,13 @@ static int readout_visible(void)
     if (BYTE(SNAPSHOT)!=ADJUST_EV && BYTE(SNAPSHOT+0x3a)>40) return 0;
     /* Keep the native meter until the GUI has allocated the text slot. */
     if (!WORD(EV_TEXT+0x24) || !WORD(TEXT_BUFFERS+12*BYTE(EV_TEXT+0x2c))) return 0;
-    return disp_details_visible();
+    return disp_exposure_page();
 }
 
 static void layout_widget(u32 widget)
 {
     CALL(0x10522ec9u,void,u32)(widget);
-    if (widget==EV_WIDGET) {
+    if (widget==DISP_EV_WIDGET) {
         /* Nikon reuses the same objects for both outputs. Clear the last
          * position on this surface even when the new value is zero. */
         u32 scene=BYTE(DISPLAY_SCENE);
@@ -84,7 +84,7 @@ static void layout_widget(u32 widget)
 
 static void submit_ev(u32 kind,u32 widget,u32 item,const char *text,u32 style)
 {
-    if (layout_hook!=Z72_INLINE_READY || kind!=13 || widget!=EV_WIDGET || item!=2) {
+    if (layout_hook!=Z72_INLINE_READY || kind!=13 || widget!=DISP_EV_WIDGET || item!=2) {
         CALL(0x10523b8du,void,u32,u32,u32,const char *,u32)(kind,widget,item,text,style);
         return;
     }
@@ -112,8 +112,8 @@ static void submit_ev(u32 kind,u32 widget,u32 item,const char *text,u32 style)
 void disp_exposure_install(void)
 {
     if (layout_hook!=Z72_INLINE_BUSY || text_hook==Z72_INLINE_MISMATCH) return;
-    if (WORD(0x10949b30u+4*EV_WIDGET)!=0x105243cdu || WORD(0x10949b30u+4*METER_WIDGET)!=0x10526039u ||
-        WORD(0x1094aa24u+4*EV_WIDGET)!=EV_DESCRIPTOR || WORD(EV_DESCRIPTOR+0x2c)!=EV_CONTROLS ||
+    if (WORD(0x10949b30u+4*DISP_EV_WIDGET)!=0x105243cdu || WORD(0x10949b30u+4*METER_WIDGET)!=0x10526039u ||
+        WORD(0x1094aa24u+4*DISP_EV_WIDGET)!=EV_DESCRIPTOR || WORD(EV_DESCRIPTOR+0x2c)!=EV_CONTROLS ||
         BYTE(EV_DESCRIPTOR+0x28)!=3 || WORD(0x1094aa24u+4*METER_WIDGET)!=METER_DESCRIPTOR ||
         WORD(METER_DESCRIPTOR+0x2c)!=METER_CONTROLS || BYTE(METER_DESCRIPTOR+0x28)!=METER_LAYERS) return;
     if (text_hook==Z72_INLINE_BUSY) text_hook=z72_inline_call_install(&text_site,(u32)submit_ev);

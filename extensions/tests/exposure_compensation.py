@@ -56,7 +56,7 @@ def replay(firmware):
         arg = cpu.reg_read(UC_ARM_REG_R0)
         result = 0
         if address == symbol('z72_inline_call_install') & ~1:
-            # Verify the real instructions and install the two calls in emulated RAM.
+            # Every display hook needs its own unused eight-byte branch island.
             site, original, following, island = struct.unpack('<4I', cpu.mem_read(arg, 16))
             assert read(site) == original and read(site+4) == following and not read(island, 8)
             branch, = struct.unpack('<I', thumb_branch(site, island))
@@ -68,6 +68,14 @@ def replay(firmware):
             return  # Run stock layout and painting for these two widgets only.
         elif address == 0x1063c7d4 and arg == 0x12d2:
             result = reduced
+        elif address == 0x1055213a:
+            result = 0x3b16 if output == 4 else 0x3b15  # Active photo page property
+        elif address == symbol('extension_settings_load_record') & ~1:
+            words = cpu.reg_read(UC_ARM_REG_R1)
+            write(words, 0x0f if groups is None else 0x1f)  # Native or custom DISP
+            if groups is not None:
+                write(words+4, groups)  # Display 1 on both outputs
+            result = 5
         elif address == 0x1055dc58:
             result = 1  # Meter update enabled
         cpu.reg_write(UC_ARM_REG_R0, result)
@@ -75,6 +83,8 @@ def replay(firmware):
 
     # Stub camera flags, property reads and graphics allocation. Stop before rasterization.
     for address in [symbol('z72_inline_call_install') & ~1, 0x10522ec8, 0x105232ae,
+                    symbol('extension_settings_load_record') & ~1,
+                    symbol('extension_settings_select') & ~1, 0x1055213a, 0x106355a0,
                     0x1063c7d4, 0x1055dc58, 0x1061dd6c, 0x1061f628, 0x104e6402,
                     0x1063c826, 0x1073a404]:
         cpu.hook_add(UC_HOOK_CODE, service, None, address, address)
@@ -110,12 +120,16 @@ def replay(firmware):
             label = bytes(cpu.mem_read(TEXT, 8)).split(b'\0')[0].decode('ascii')
         return label, bars
 
-    call(symbol('disp_exposure_install'))
     for output, reduced, x, y in [(1, 0, 548, 138), (4, 0, 892, 868), (4, 1, 892, 782)]:
         write(0xb181d3a4, output)
         write(0xb181b484, output)
         write(0xb181da91, output >> 1, 1)
         write(0xb180854c, output >> 2, 1)
+        groups = None
+        call(symbol('disp_load_settings'))
+        call(symbol('focal_before_live'))
+        call(symbol('disp_before_live'))
+        call(symbol('focal_after_live'))
         call(0x10554cf8)  # Invalidate the previous snapshot on a display change
         for index in range(41):
             # Nikon interleaves thirds and halves around index 20 (zero).
@@ -133,7 +147,18 @@ def replay(firmware):
         assert frame(21, 3) == ('+0.3Ev', True)  # Bracketing
         assert frame(17, 2, 5) == ('-0.7Ev', False)  # ISO button
         assert frame(20, 0) == (None, False)
-    print('PASS LCD and both EVF layouts, compensation steps, manual metering and bracketing')
+
+        # The icon belongs to Basic. Legacy ISO alone enables Basic, while
+        # the former Other information bit now only enables Detailed.
+        for groups, visible in [(0x0f, True), (0xf0, False), (0xff, True),
+                                (0, False), (0x04, True), (0x40, False)]:
+            call(symbol('disp_load_settings'))
+            for op in (0, 5, 0):
+                write(SNAPSHOT, op, 1)
+                call(symbol('disp_before_live'))
+                expected = ('+0.3Ev', False) if visible else (None, True)
+                assert frame(21, 2, op) == expected, (output, reduced, groups, op)
+    print('PASS LCD and both EVF layouts, native and custom DISP, compensation, metering and bracketing')
 
 
 if __name__ == '__main__':
