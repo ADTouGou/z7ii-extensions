@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: MIT */
 #include "full_master.h"
+#include "jpeg_preview.h"
 #include "photo_capture_state.h"
 #include "full_copy.h"
 #include "card_read.h"
@@ -581,7 +582,10 @@ void full_update_grain(void)
         start_workers();
         attempted=1;
     }
-    if(level || glow) full_master_grain_install();
+    if(level || glow) {
+        full_master_grain_install();
+        z72_film_master_preview_install();
+    }
     u32 workers=__atomic_load_n(&worker_mask,__ATOMIC_ACQUIRE);
     u32 packed=level | (full_grain_size()<<8) | (full_grain_bias()<<16) | (workers<<24) | glow;
     if(remote->grain==packed) return;

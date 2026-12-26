@@ -9,6 +9,7 @@
 #include "../photo_xpan/jpeg_crop.h"
 #endif
 #include "film_glow.h"
+#include "jpeg_preview.h"
 
 typedef uint32_t u32;
 #define WORD(a) (*(volatile u32 *)(a))
@@ -888,6 +889,12 @@ int z72_stamp_slave_snapshot(struct stamp_style *style)
 }
 #endif
 
+u32 z72_film_slave_preview_settings(void)
+{
+    z72_slave_peer_invalidate(&shared.grain,sizeof(shared.grain));
+    return __atomic_load_n(&shared.grain,__ATOMIC_ACQUIRE);
+}
+
 static u32 jpeg(u32 request,u32 a,u32 b,u32 c)
 {
     if(!__atomic_exchange_n(&processing,1,__ATOMIC_ACQUIRE)) {
@@ -900,8 +907,7 @@ static u32 jpeg(u32 request,u32 a,u32 b,u32 c)
         capture_weight=shared.control.enabled && weight<=LUT_WEIGHT_FULL &&
             __atomic_load_n(&jpeg_table,__ATOMIC_ACQUIRE) &&
             (shared.control.bytes<=WIDE_LIMIT || shared.control.bytes==RAW_BYTES) ? weight : 0;
-        z72_slave_peer_invalidate(&shared.grain,sizeof(shared.grain));
-        u32 packed=__atomic_load_n(&shared.grain,__ATOMIC_ACQUIRE);
+        u32 packed=z72_film_slave_preview_settings();
         struct glow_settings glow=glow_unpack(packed);
         u32 level=packed&255u,size=(packed>>8)&255u,bias=(packed>>16)&255u;
         if(level>FILM_GRAIN_HIGH) level=FILM_GRAIN_OFF;
@@ -937,9 +943,7 @@ void z72_jpeg_start(void)
 #ifdef Z72_PHOTO_XPAN
     shared.xpan_ready=z72_xpan_slave_prepare();
 #endif
-#ifdef Z72_DATE_STAMP
-    z72_stamp_slave_preview_install();
-#endif
+    z72_film_slave_preview_install();
     z72_slave_peer_clean(&shared,sizeof(shared));
     for (u32 i=0;i<sizeof(full_jpeg_method)/sizeof(*full_jpeg_method);++i) {
         u32 slot=full_jpeg_method[i];

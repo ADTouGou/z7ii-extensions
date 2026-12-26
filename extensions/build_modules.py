@@ -86,7 +86,7 @@ FEATURES = {
         "flexible_color/catalog.c", "flexible_color/menu.c", "flexible_color/render.c", "live_lut/isp_peer.c",
         "flexible_color/shooting_menu.c", "flexible_color/lut_menu.c", "live_lut/full_master.c",
     ),
-    "z72_film_simulation": ("flexible_color/film_menu.c", "live_lut/master_grain.c"),
+    "z72_film_simulation": ("flexible_color/film_menu.c", "live_lut/master_grain.c", "live_lut/jpeg_preview.c"),
     "z72_soft_glow": ("flexible_color/glow_menu.c",),
     "z72_starlight_view": ("starlight_view/boost.c", "starlight_view/menu.c"),
     "z72_pixel_merge": ("pixel_merge/job.c", "pixel_merge/gallery.c", "pixel_merge/menu.c", "pixel_merge/output.c",
@@ -270,13 +270,14 @@ def build_slave(*, defines=("Z72_BIRD_S4",)):
                             entries + "};\n", encoding="ascii")
         isp_sources = ()
         if "z72_flexible_color" in FEATURES:
-            isp_sources = (plugins / "live_lut/direct_isp_slave.c", plugins / "live_lut/still_jpeg.c")
+            isp_sources = (plugins / "live_lut/direct_isp_slave.c", plugins / "live_lut/still_jpeg.c",
+                           plugins / "live_lut/jpeg_preview.c")
             defines = (*defines, "Z72_ISP_SLAVE_SERVICE")
         if "z72_photo_xpan" in FEATURES:
             isp_sources += (plugins / "photo_xpan/jpeg_slave.c",)
             defines = (*defines, "Z72_PHOTO_XPAN")
         if "z72_date_stamp" in FEATURES:
-            isp_sources += (plugins / "date_stamp/render.c", plugins / "date_stamp/preview.c")
+            isp_sources += (plugins / "date_stamp/render.c",)
             defines = (*defines, "Z72_DATE_STAMP", "Z72_STAMP_SLAVE")
         if "z72_pixel_merge" in FEATURES and "z72_flexible_color" in FEATURES:
             isp_sources += tuple(plugins / f"pixel_merge/core/{name}.c" for name in
