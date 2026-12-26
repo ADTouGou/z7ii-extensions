@@ -544,6 +544,13 @@ static int connect_jpeg(void)
     return 1;
 }
 
+#ifdef Z72_SKIN_SOFTENING
+struct z72_skin_peer *full_skin_jpeg_peer(void)
+{
+    return connect_jpeg() ? &remote->skin : 0;
+}
+#endif
+
 #ifdef Z72_PHOTO_XPAN
 int full_xpan_jpeg_set(uint32_t area)
 {

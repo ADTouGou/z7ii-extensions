@@ -11,6 +11,9 @@
 #endif
 #include "film_glow.h"
 #include "jpeg_preview.h"
+#ifdef Z72_SKIN_SOFTENING
+#include "../skin_softening/skin.h"
+#endif
 
 typedef uint32_t u32;
 #define WORD(a) (*(volatile u32 *)(a))
@@ -825,7 +828,11 @@ static int grade_lut_surfaces(struct surface *surfaces,u32 count,u32 sequence,st
     return 1;
 }
 
-static enum lut_jpeg_gate grade_capture(u32 request,u32 level,u32 size,u32 bias,struct glow_settings glow)
+static enum lut_jpeg_gate grade_capture(u32 request,u32 level,u32 size,u32 bias,struct glow_settings glow
+#ifdef Z72_SKIN_SOFTENING
+                                        ,int *skin_seen
+#endif
+                                        )
 {
     if (!ram(request,0x10)) return LUT_JPEG_CONTEXT;
     u32 context=WORD(request+0xcu);
@@ -837,6 +844,16 @@ static enum lut_jpeg_gate grade_capture(u32 request,u32 level,u32 size,u32 bias,
     u32 image=WORD(context+0x408u),small=WORD(context+0x418u);
     struct surface surfaces[1u+THUMBNAILS];
     if (!ram(image,0x34) || !decode(image+0x18u,&surfaces[0])) return LUT_JPEG_SURFACE;
+#ifdef Z72_SKIN_SOFTENING
+    if (ram(request,0x4bdcu)) {
+        const struct surface *main=&surfaces[0];
+        const struct z72_skin_surface skin={(void *)main->y,(const void *)main->uv,
+            main->width,main->height,main->pitch_y,main->pitch_uv,main->cached_y,main->cached_uv};
+        *skin_seen=1;
+        z72_skin_slave_jpeg(&shared.skin,request,context,settings,&skin);
+    }
+    if (!capture_weight && !level && !glow.mode) return LUT_JPEG_GRADED;
+#endif
     u32 count=1;
     if (capture_weight && ram(small,0x68)) {
         static const unsigned char descriptions[]={0x14,0x30,0x4c};
@@ -915,11 +932,22 @@ static u32 jpeg(u32 request,u32 a,u32 b,u32 c)
         if(!level || size<FILM_GRAIN_FINE || size>FILM_GRAIN_COARSE) size=FILM_GRAIN_FINE;
         if(!level || bias<FILM_GRAIN_BIAS_MIN || bias>FILM_GRAIN_BIAS_MAX) bias=FILM_GRAIN_BIAS_DEFAULT;
         capture_workers=(capture_weight ? shared.control.workers : 0u) | (level ? (packed>>24)&3u : 0u);
+#ifdef Z72_SKIN_SOFTENING
+        int skin_seen=0;
+        const enum lut_jpeg_gate gate=grade_capture(request,level,size,bias,glow,&skin_seen);
+        if (!skin_seen && gate!=LUT_JPEG_ALREADY_SUBMITTED)
+            z72_skin_slave_skip(&shared.skin,request,SKIN_UNSUPPORTED);
+#else
         if(capture_weight || level || glow.mode) grade_capture(request,level,size,bias,glow);
+#endif
         z72_slave_peer_clean(shared.helper,sizeof(shared.helper));
         shared.busy=LUT_IDLE;
         z72_slave_peer_clean(&shared.busy,4);
         __atomic_store_n(&processing,0,__ATOMIC_RELEASE);
+#ifdef Z72_SKIN_SOFTENING
+    } else {
+        z72_skin_slave_skip(&shared.skin,request,SKIN_BUSY);
+#endif
     }
 #ifdef Z72_PHOTO_XPAN
     int use_shadow=z72_xpan_slave_crop_area()!=0;

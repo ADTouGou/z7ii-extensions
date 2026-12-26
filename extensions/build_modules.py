@@ -91,6 +91,7 @@ FEATURES = {
     ),
     "z72_film_simulation": ("flexible_color/film_menu.c", "live_lut/master_grain.c", "live_lut/jpeg_preview.c"),
     "z72_soft_glow": ("flexible_color/glow_menu.c",),
+    "z72_skin_softening": ("skin_softening/menu.c", "skin_softening/skin.c", "skin_softening/filter.c"),
     "z72_starlight_view": ("starlight_view/boost.c", "starlight_view/menu.c"),
     "z72_pixel_merge": ("pixel_merge/job.c", "pixel_merge/gallery.c", "pixel_merge/menu.c", "pixel_merge/output.c",
                         # ps_core (advanced DNG formats, see docs/advanced-pixel-shift/CAMERA_INTEGRATION.md)
@@ -234,6 +235,8 @@ def build(*, defines=("Z72_BIRD_S4",), menu_scroll_trace=False):
         defines = (*defines, "Z72_PHOTO_XPAN")
     if "z72_date_stamp" in FEATURES:
         defines = (*defines, "Z72_DATE_STAMP")
+    if "z72_skin_softening" in FEATURES:
+        defines = (*defines, "Z72_SKIN_SOFTENING")
     with tempfile.TemporaryDirectory(prefix="z72-feature-registry-") as temp:
         directory = Path(temp)
         if "z72_open_gate_playback" in FEATURES:
@@ -314,6 +317,9 @@ def build_slave(*, defines=("Z72_BIRD_S4",)):
         if "z72_date_stamp" in FEATURES:
             isp_sources += (plugins / "date_stamp/render.c",)
             defines = (*defines, "Z72_DATE_STAMP", "Z72_STAMP_SLAVE")
+        if "z72_skin_softening" in FEATURES:
+            isp_sources += (plugins / "skin_softening/filter.c", plugins / "skin_softening/slave.c")
+            defines = (*defines, "Z72_SKIN_SOFTENING")
         if "z72_pixel_merge" in FEATURES and "z72_flexible_color" in FEATURES:
             isp_sources += tuple(plugins / f"pixel_merge/core/{name}.c" for name in
                                  ("ps_common", "ps_align", "ps_merge"))

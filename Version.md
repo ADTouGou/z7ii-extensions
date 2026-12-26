@@ -27,6 +27,9 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 
 ### 照片功能 / Photo features
 
+- 新增「照片拍摄菜单 → **皮肤柔和**」，可选关闭、低、标准、高。主、副 E6 均可在 JPEG 编码前按本次曝光的脸框进行局部柔化，支持连拍。 [皮肤柔和](docs/skin-softening.md)
+- Added **Skin softening** to the Photo Shooting Menu with Off, Low, Standard and High settings. Both EXPEED 6 processors can soften skin before JPEG encoding using face boxes from the current exposure, including during continuous shooting. [Skin softening](docs/skin-softening.md#english)
+
 - **释放模式记忆**。AUTO、P、S、A、M 共用一份设置，开机时恢复单张、连拍档位或自拍及延迟。修复了在 M 档从高速连拍（延长）切到自拍后，重启又回到连拍的问题。 [释放模式](docs/user-settings.md#释放模式) · [PR #51](https://github.com/JKWTCN/z7ii-extensions/pull/51)
 - **Release mode memory** restores the last single-frame, continuous or self-timer setting and timer delay across AUTO, P, S, A and M. In M, switching from Continuous H (extended) to Self-timer now survives a restart. [Release mode](docs/user-settings.md#release-mode) · [PR #51](https://github.com/JKWTCN/z7ii-extensions/pull/51)
 

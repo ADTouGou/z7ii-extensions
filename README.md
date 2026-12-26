@@ -84,6 +84,7 @@ macOS 用户可在本机[构建 Z7II Tools 和五个独立命令行工具](tools
 | [照片 3D LUT](docs/3d-lut.md)                  | 用 [Windows 转换器](releases/cube-to-lut.exe) 生成同名文件对，放入加载卡的 `LUT/`。L01–L16 支持 ISP 取景预览、256³ JPEG 直出、基础照片风格选择及强度调节 |
 | [胶片模拟](docs/film-simulation.md)            | 原厂优化校准和 3D LUT 的 JPEG 均可添加胶片颗粒，可调强度、粗细和中间调偏向                                                                                  |
 | [柔光](docs/soft-glow.md)                      | 可独立为 JPEG 添加黑柔或白柔，强度分弱、中、强三档                                                                                                          |
+| [皮肤柔和](docs/skin-softening.md) | 按本次曝光的脸框局部柔化 JPEG 主图，可选关闭、低、标准、高 |
 | [风味灵活颜色](docs/flexible-color.md)         | 在照片 i 菜单中预览加载卡上的 NP3 预设，使用独立的 B 插槽，开机恢复上次选择                                                                                 |
 | [静音拍摄快门声音](docs/shutter-sound.md)      | 从加载卡读取自定义 WAV，支持试听、五档音量和连拍播放设置                                                                                                    |
 
