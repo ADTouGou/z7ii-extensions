@@ -814,6 +814,23 @@ an M1 with `JOBS=4`) is the default; `FULL=1` runs 216 merges (about 25 min with
 (no NEF). As a ctest: `cmake -DZ7PS_CARD_FAULTS=ON`, then `ctest -R card_faults`. Results:
 CAMERA_INTEGRATION.md, "Card and power faults".
 
+### Both processors on the host
+
+With `HARNESS_DUAL=1`, `build.sh` also builds `dual_sim`: the code of both processors, with the
+helper task of each one as a thread and separate memory for the slave. `dual/compare.py` merges
+the same NEFs with `card_sim` and `dual_sim` and compares the complete output files:
+
+```sh
+cd tools/z7ii_pixelshift/scripts/card_fault_harness
+HARNESS_CARD_ONLY=1 HARNESS_DUAL=1 ./build.sh BUILD
+python3 dual/compare.py BUILD NEF... [--faults] [--formats dng tif nefx jpeg fast adaptive]
+```
+
+Give 4, 8, 16 or 32 NEFs in burst order. `--reference` takes the `card_sim` of an earlier
+checkout, and `--faults` adds a cancel, a missing helper, little memory, and a slave that
+fails or answers late. For NEFX and JPEG the model also writes back dirty lines of the slave's
+cache late. It does not model the master's cache, the speed of the camera or its scheduler.
+
 ## Test data
 
 There are no real pixel-shift NEF series for the Z 7II, so test data is synthesised
