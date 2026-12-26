@@ -10,6 +10,12 @@ v0.44.0 使用两阶段定点人物模型。原厂没有给出脸框时，第一
 
 Z 7 II 实机日志记录 353 次人物补检，平均 51 ms、峰值 120 ms，其中副核返回 13 次有效候选。扩展写入 4 帧头框和 12 帧眼框。背身误眼、暗光与画面边缘的表现仍需单独观察。
 
+## 按帧唤醒 / Wake on frame arrival
+
+增强人脸识别的主 E6 工作任务在合格帧进入处理队列后唤醒，空闲时阻塞等待。事件创建失败或等待出错时，任务恢复定时检查。基于 v0.44.0 的 Z 7 II 实机验收包记录了 326 次唤醒，最长一次等待 16.084 秒，轮询回退为 0 次。
+
+The main EXPEED 6 worker for Enhanced Face Detection wakes when an eligible frame is queued and blocks while idle. It falls back to timed checks if event creation or waiting fails. A Z 7 II test build based on v0.44.0 recorded 326 wakes, a longest wait of 16.084 seconds, and zero polling fallbacks.
+
 ## 历史模型（v0.43.0 及以前）
 
 相机优先使用原厂结果。原厂没有给出脸框时，联合模型查找人头和人脸，优先采用可用的头框。主 E6 上的独立人眼模型保留原厂已有的眼框，只提交仍与当前画面匹配的近期结果。
