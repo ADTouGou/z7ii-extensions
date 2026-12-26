@@ -18,6 +18,10 @@ Starting with v0.42.0, the second EXPEED 6's shared worker waits for requests wh
 
 In the Setup Menu, select **Export log** below **Custom firmware version**. The result appears on the right. Each successful export creates a new `Z72DGnnn.LOG` in the same settings folder on the module card with version, startup timing, focus-area box diagnostics, and movie diagnostics.
 
+v0.45.0 的[机内合成](pixel-shift.md#机内合成)仅在内存中保留最近一次任务的统计。若要保存，请在待机或下一次合成前手动导出。查看 `[pixel_merge]` 中的 `format`（格式）、`frames`（张数）、`elapsed_ms`（总耗时，毫秒）、`result`（结果）和 `output_path`（输出路径）。合成结束不会自动生成日志。
+
+In v0.45.0, [in-camera merge](pixel-shift.md#in-camera-merge) keeps the latest statistics in memory. To save them, export manually before standby or the next merge. The `[pixel_merge]` section includes the format, frame count, elapsed time in milliseconds, result and output path. Finishing a merge does not create a log automatically.
+
 从 v0.39.0 起，导出时还会检查两颗 EXPEED 6 已保存的异常记录。若相机无响应，请在重新开机后尽早导出。当前组合使用 `1.70-r5`，主、副模块从同一卡加载，副模块在启动时读取记录。 [标准包安装](quick-start.md#复制模块)
 
 Starting with v0.39.0, **Export log** also checks for saved crash reports from both EXPEED 6 processors. If the camera freezes, export as soon as you can after restarting. The current package runs on `1.70-r5` and loads both modules from the same card. The second processor reads its report at startup. [Standard package installation](quick-start.md#copy-the-module)

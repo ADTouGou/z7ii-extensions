@@ -42,6 +42,12 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 - **取景区域**开启「图片裁切」后，JPG 和 NEF 的内嵌缩略图及大小预览也按所选画幅裁切，机内回放使用相同构图。NEF 保留原始 RAW 像素和可撤销的 XMP 裁切。 [取景区域](docs/viewfinder-area.md)
 - With **Image crop** enabled, JPG and NEF thumbnails and both embedded previews follow the selected viewfinder framing in camera playback. NEF retains the original RAW pixels and a reversible XMP crop. [Viewfinder area](docs/viewfinder-area.md#english)
 
+- **机内合成**利用双 EXPEED 6 的更多核心加快处理，减少重复读卡。修复可能导致 JPEG 和 NEFX 局部损坏的缓存问题，并修正自适应 DNG 的配准数据同步。 [机内合成](docs/pixel-shift.md#机内合成) · [PR #57](https://github.com/JKWTCN/z7ii-extensions/pull/57)
+- **In-camera merge** uses additional cores on both EXPEED 6 processors and reduces repeated card reads. Fixed cache handling that could corrupt parts of JPEG and NEFX files, and corrected alignment data synchronization for adaptive DNG. [In-camera merge](docs/pixel-shift.md#in-camera-merge) · [PR #57](https://github.com/JKWTCN/z7ii-extensions/pull/57)
+
+- 照片组列表可完整显示文件名中的下划线。六种输出格式均可按 `?` 查看帮助，合成时显示百分比，可按 OK 或点按「取消」。合成结束后仅在手动选择「导出日志」时写入诊断文件。 [操作与实测](docs/pixel-shift.md#v0450) · [PR #66](https://github.com/JKWTCN/z7ii-extensions/pull/66)
+- Series names now display underscores correctly. Press `?` for help on any of the six formats. The progress screen shows a percentage and supports cancellation by pressing OK or tapping **Cancel**. Use **Export log** to save diagnostics manually. [Controls and camera test](docs/pixel-shift.md#v0450) · [PR #66](https://github.com/JKWTCN/z7ii-extensions/pull/66)
+
 ### 拍摄显示 / Shooting display
 
 - **照片 f2 自定义控制**总览中的长按钮名称和功能说明会在左栏自动换行。切换到短文字时会清除上一个选项的两行文字，避免右侧图标留下残字。已通过 Z 7 II 实机验证。 [照片 f2 按钮自定义](docs/f2-custom-controls.md) · [PR #53](https://github.com/JKWTCN/z7ii-extensions/pull/53)

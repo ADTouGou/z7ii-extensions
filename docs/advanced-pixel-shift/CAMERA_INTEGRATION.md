@@ -11,6 +11,23 @@ the host harness below describe checks with firmware calls replaced by stubs.
 References to the early emulator and prior-art notes and the desktop benchmark report
 (`RESULTS.md`) point to the original [PR #38](https://github.com/JKWTCN/z7ii-extensions/pull/38/files).
 
+## v0.45.0 on the Z 7II
+
+[PR #57](https://github.com/JKWTCN/z7ii-extensions/pull/57) lets each EXPEED 6 use a second
+core for merge work. The secondary processor cleans the entire strip it touched before the
+buffer is reused. Cleaning only the encoded length could leave dirty lines that later
+overwrote JPEG or NEFX data. The alignment data for adaptive DNG also has a cache fix.
+
+[PR #66](https://github.com/JKWTCN/z7ii-extensions/pull/66) adds help for each format, a
+percentage and a Cancel button. The series picker uses the stock Latin face at 24 pixels
+for filenames in every language. The underscore in `DSC_8943 (4)` was verified on camera.
+
+A four-frame JPEG completed in 30.706 s on the 15 MiB companion build, with 5,504 output
+rows and zero fallback bands. This is one on-camera run. To inspect a run, use **Setup Menu → Export log**
+before standby or another merge. The worker keeps the latest result and
+timings in memory. Only the manual command writes `Z72DGnnn.LOG`, including the
+`[pixel_merge]` section, on the module card.
+
 ## Menu and output
 
 Two rows were added to the merge **Output format** page, after the four legacy formats:
@@ -77,7 +94,7 @@ Two rows were added to the merge **Output format** page, after the four legacy f
   UI surface on unverified menu structures, for no gain over picking the row at merge time.
 - With six rows, the page uses layout `0x1187c550`. This is the layout upstream uses for its
   six-row "Start delay" page (`pixel_shift/menu.c`, `pages[DELAY]`); the four-row layout was
-  `0x1187c530`. **Unverified on hardware for this page.**
+  `0x1187c530`.
 - The format labels are ASCII in all three languages (en, zh-Hans, zh-Hant). The two alignment
   status labels are translated like the other result labels (照片未对齐，未保存 / 已保存，有照片未对齐;
   相片未對位，未儲存 / 已儲存，有相片未對位) and use only characters that the upstream labels of
@@ -433,11 +450,10 @@ The end-to-end inputs are the same NEF repeated 4 or 16 times, because no real p
 series is available. These runs check that the camera glue reads, sizes, streams and
 finishes exactly like the desktop tool. They say nothing about image quality.
 
-## Not verified
+## Limits of the original advanced DNG checks
 
-- Anything on hardware, except that one merge from the six-row page (layout `0x1187c550`) has
-  finished on a camera and shown its label:
-  - the other labels, including the alignment status, memory, card read and series labels, and the
+- The original hardware checks left several items open
+  - the alignment status, memory, card read and series labels, and the
     `used/N` second line;
   - task stack headroom inside the firmware calls (the module part is bounded by
     `check_stack.sh`; each firmware call is assumed to need at most 2,048 B);
@@ -451,8 +467,8 @@ finishes exactly like the desktop tool. They say nothing about image quality.
   - The camera is much slower. The legacy 4-frame TIF already takes about 74 s there
     (project figure).
   - ps_core's per-sample work (2×2 or 3×3 window, robustness and tensor in adaptive) is
-    several times the legacy work, so expect minutes to tens of minutes. The "Leaving this
-    screen cancels" line and the standby refresh logic (`menu_watcher`) apply.
+    several times the legacy work, so expect minutes to tens of minutes. Stay on the progress
+    screen to let the merge finish. `menu_watcher` refreshes the standby timer.
 - I/O amplification on the card: 2.1× (packed) to 2.9× (lossless) at band 64, versus about
   1× for legacy. A row cache in the glue, or larger bands, would reduce it, but either costs
   memory.
