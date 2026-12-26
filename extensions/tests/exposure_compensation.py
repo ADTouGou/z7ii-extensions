@@ -102,7 +102,11 @@ def replay(firmware):
             write(read(descriptor + 0x2c) + layer*48 + 0x24, obj)
             write(obj + 0x48, 0xb202ce28)
             write(obj + 0x2c, 1)
-    icon, outline, text = objects[EV]
+    outline, icon, text = objects[EV]
+
+    def icon_visible():
+        # Only the LCD draws the extra outline. A visible type 6 node is a clear.
+        return bool(read(icon+0x28)) and read(icon+4, 2) == 4 and read(icon+8) == 0x129b
 
     def frame(index, meter, op=0, dial=0, step=0):
         for offset, value in [(0x3a, index), (0x35, meter), (0x39, 37), (0, op),
@@ -134,9 +138,10 @@ def replay(firmware):
         for index in range(41):
             # Nikon interleaves thirds and halves around index 20 (zero).
             unit, part = divmod(abs(index-20), 4)
-            sign = '-' if index < 20 else '+'
-            expected = f"{sign}{unit}.{'0357'[part]}Ev" if index != 20 else None
-            assert frame(index, 2 if expected else 0) == (expected, False)
+            sign = '-' if index < 20 else '+' if index > 20 else ''
+            expected = f"{sign}{unit}.{'0357'[part]}Ev"
+            assert frame(index, 2 if index != 20 else 0) == (expected, False)
+            assert icon_visible()
             assert read(icon+16) == read(outline+16) == x | (y << 16)
             assert read(text+16, 2) == read(icon+20, 2) + 4
         for step, increment in enumerate((2, 3)):  # Pending dial value in sixths
@@ -146,7 +151,23 @@ def replay(firmware):
         assert frame(17, 1) == ('-0.7Ev', True)  # Manual meter
         assert frame(21, 3) == ('+0.3Ev', True)  # Bracketing
         assert frame(17, 2, 5) == ('-0.7Ev', False)  # ISO button
-        assert frame(20, 0) == (None, False)
+        # Return the dial to zero, release the button and leave it at rest.
+        assert frame(21, 2, 2, 0) == ('0.0Ev', False)
+        for _ in range(2):
+            assert frame(20, 0) == ('0.0Ev', False)
+            assert icon_visible()
+        assert frame(20, 1) == ('0.0Ev', True)  # Manual scale stays independent
+
+        # Movie standby and recording keep the native scale and no Ev suffix.
+        for movie in (1, 0):
+            write(0xb25519b8, movie)
+            write(SNAPSHOT+0x40, movie, 1)
+            for state in range(4 if movie else 1):
+                write(SNAPSHOT+0x1a7, state, 1)
+                call(0x10554cf8)
+                assert frame(20, 0)[0] == (None if movie else '0.0Ev')
+                assert icon_visible() == (not movie)
+                assert frame(21, 2) == ((None, True) if movie else ('+0.3Ev', False))
 
         # The icon belongs to Basic. Legacy ISO alone enables Basic, while
         # the former Other information bit now only enables Detailed.
@@ -158,7 +179,9 @@ def replay(firmware):
                 call(symbol('disp_before_live'))
                 expected = ('+0.3Ev', False) if visible else (None, True)
                 assert frame(21, 2, op) == expected, (output, reduced, groups, op)
-    print('PASS LCD and both EVF layouts, native and custom DISP, compensation, metering and bracketing')
+                assert frame(20, 0, op) == ('0.0Ev' if visible else None, False)
+                assert icon_visible() == visible
+    print('PASS LCD and both EVF layouts, native and custom DISP, zero, movie handoff, metering and bracketing')
 
 
 if __name__ == '__main__':

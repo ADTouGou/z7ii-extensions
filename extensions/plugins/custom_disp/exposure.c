@@ -13,7 +13,7 @@ enum {
     SNAPSHOT=0xb202be70u, EV_DESCRIPTOR=0xb181e7dcu, EV_CONTROLS=0xb181e74cu,
     METER_WIDGET=31, METER_DESCRIPTOR=0xb181f84cu, METER_CONTROLS=0xb2bb3608u,
     METER_LAYERS=63, CONTROL_SIZE=48, EV_TEXT=EV_CONTROLS+2*CONTROL_SIZE,
-    ADJUST_EV=2, METER_COMPENSATION=2, METER_BRACKETING=3, COMPACT_FONT=19,
+    ADJUST_EV=2, ZERO_EV=20, METER_COMPENSATION=2, METER_BRACKETING=3, COMPACT_FONT=19,
     DISPLAY_SCENE=0xb181da91u, LCD_SCENE=0, EVF_SCENE=2, TEXT_BUFFERS=0xb20287b8u
 };
 
@@ -47,9 +47,8 @@ static void position_readout(const struct readout_box *box)
     }
 }
 
-static int readout_visible(void)
+static int readout_available(void)
 {
-    if (!BYTE(EV_CONTROLS+1) || !BYTE(EV_CONTROLS+CONTROL_SIZE+1)) return 0;
     /* At rest +0x3a indexes the 41 signed strings. While adjusting, the
      * native formatter uses the pending dial value and the selected step. */
     if (BYTE(SNAPSHOT)!=ADJUST_EV && BYTE(SNAPSHOT+0x3a)>40) return 0;
@@ -58,12 +57,26 @@ static int readout_visible(void)
     return disp_exposure_page();
 }
 
+static int readout_visible(void)
+{
+    return BYTE(EV_CONTROLS+1) && BYTE(EV_CONTROLS+CONTROL_SIZE+1) && readout_available();
+}
+
 static void layout_widget(u32 widget)
 {
+    /* C 1.70 hides both icon layers at index 20 when the button is up.
+     * Restore just that case before layout applies the page and AF masks.
+     * Keep the producer's separate flag 8 and widget exclusions intact. */
+    if (widget==DISP_EV_WIDGET && BYTE(EV_TEXT) && BYTE(SNAPSHOT)!=ADJUST_EV &&
+        BYTE(SNAPSHOT+0x3a)==ZERO_EV && readout_available() &&
+        !CALL(0x1061dd6du,u32,u32)(8) && !CALL(0x1055503bu,u32,u32)(widget)) {
+        BYTE(EV_CONTROLS+1)=1;
+        BYTE(EV_CONTROLS+CONTROL_SIZE+1)=1;
+    }
     CALL(0x10522ec9u,void,u32)(widget);
     if (widget==DISP_EV_WIDGET) {
         /* Nikon reuses the same objects for both outputs. Clear the last
-         * position on this surface even when the new value is zero. */
+         * position on this surface even when the new page hides the icon. */
         u32 scene=BYTE(DISPLAY_SCENE);
         if (scene!=LCD_SCENE && scene!=EVF_SCENE) return;
         enum disp_target target=scene==EVF_SCENE ? DISP_EVF : DISP_LCD;

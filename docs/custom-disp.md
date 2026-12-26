@@ -46,9 +46,9 @@ Each page has two independent switches. To keep the bottom row with metering and
 | Basic shooting info / 基本拍摄信息 | Shooting mode (P/A/S/M), metering, shutter speed, aperture, ISO, remaining shot count with brackets and related exposure indicators / 拍摄模式、测光、快门速度、光圈、ISO、带括号的剩余可拍摄张数及相关曝光指示 |
 | Detailed shooting info / 详细拍摄信息 | Focus mode, AF-area mode, release mode, Active D-Lighting, white balance, image settings, shutter type, vibration reduction and focal length when enabled / 对焦模式、AF 区域模式、释放模式、动态 D-Lighting、白平衡、图像设置、快门类型、减震及已启用的焦距显示 |
 
-On the native detailed photo page, exposure compensation appears beside the ± icon as `+0.3Ev` or `-0.7Ev`. On custom pages, **Basic shooting info** controls both the icon and the value. The pair sits to the left of the **i** button on the landscape LCD, below the status icons in portrait, and above ISO in the viewfinder. At zero, `0.0Ev` appears only while adjusting compensation. The right-hand scale still shows manual metering and bracketing.
+On the native detailed photo page, exposure compensation appears beside the ± icon as `+0.3Ev`, `0.0Ev` or `-0.7Ev`. The icon and value stay visible at zero after you release the button. On custom pages, **Basic shooting info** controls both. The pair sits to the left of the **i** button on the landscape LCD, below the status icons in portrait, and above ISO in the viewfinder. The right-hand scale still shows manual metering and bracketing. Movie mode keeps the native display.
 
-在原厂照片实时取景的详细显示页，± 图标旁以 `+0.3Ev`、`-0.7Ev` 等数值显示曝光补偿。自定义页面的「基本拍摄信息」同时控制图标和数值。横拍时两者位于后屏 **i** 按钮左侧，竖拍时位于状态图标下方，在取景器中位于 ISO 上方。补偿为零时，仅在调整期间显示 `0.0Ev`。右侧标尺仍用于手动测光和包围曝光。
+在原厂照片实时取景的详细显示页，± 图标旁以 `+0.3Ev`、`0.0Ev`、`-0.7Ev` 等数值显示曝光补偿。补偿归零后，松开按钮仍显示图标和 `0.0Ev`。自定义页面的「基本拍摄信息」同时控制图标和数值。横拍时两者位于后屏 **i** 按钮左侧，竖拍时位于状态图标下方，在取景器中位于 ISO 上方。右侧标尺仍用于手动测光和包围曝光，视频模式沿用原厂显示。
 
 With **Virtual horizon** and **Detailed shooting info** enabled together, the white balance symbol follows the regular display update on both the monitor and viewfinder.
 
