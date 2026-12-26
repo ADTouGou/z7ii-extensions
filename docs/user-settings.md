@@ -52,6 +52,13 @@ The top-level `RELEASE.CFG` on the module card includes the delay of 2, 5, 10, o
 
 ## 版本更新 / Version history
 
+### v0.45.0
+
+- 普通档开机时恢复上次选择的释放模式及自拍延迟。已在 Z 7 II 的 M 档验证，从高速连拍（延长）切到自拍后，关机再开机仍为自拍。手动改回单张或连拍后，下次开机使用新选择。 [PR #51](https://github.com/JKWTCN/z7ii-extensions/pull/51)
+- Regular modes now recall the selected release mode and self-timer delay at startup. On a Z 7 II in M, Self-timer stayed selected after switching from Continuous H (extended) and restarting. Selecting single-frame or continuous shooting saves that choice for the next startup.
+- [自拍指示灯](self-timer-lamp.md)可随 U1、U2、U3 分别保存。 [PR #50](https://github.com/JKWTCN/z7ii-extensions/pull/50)
+- U1, U2 and U3 can each store a separate [Self-timer lamp](self-timer-lamp.md#english) setting.
+
 ### v0.39.0
 
 - U1、U2、U3 现在可以分别保存和恢复[主体识别 AF 防遮挡](subject-af-shield.md)的开关状态。

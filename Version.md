@@ -27,6 +27,12 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 
 ### 照片功能 / Photo features
 
+- **释放模式记忆**。AUTO、P、S、A、M 共用一份设置，开机时恢复单张、连拍档位或自拍及延迟。修复了在 M 档从高速连拍（延长）切到自拍后，重启又回到连拍的问题。 [释放模式](docs/user-settings.md#释放模式) · [PR #51](https://github.com/JKWTCN/z7ii-extensions/pull/51)
+- **Release mode memory** restores the last single-frame, continuous or self-timer setting and timer delay across AUTO, P, S, A and M. In M, switching from Continuous H (extended) to Self-timer now survives a restart. [Release mode](docs/user-settings.md#release-mode) · [PR #51](https://github.com/JKWTCN/z7ii-extensions/pull/51)
+
+- 新增「照片拍摄菜单 → **自拍指示灯**」，默认启用。选择「禁用」后，前绿灯在自拍倒计时和多张自拍间隔内保持熄灭。AF 辅助照明、防红眼和自拍提示音仍可单独使用。 [自拍指示灯](docs/self-timer-lamp.md) · [PR #50](https://github.com/JKWTCN/z7ii-extensions/pull/50)
+- **Photo Shooting Menu → Self-timer lamp** defaults to Enable. Choose Disable to keep the front lamp dark during the countdown and between shots. AF assist, red-eye reduction and the self-timer beep remain available. [Self-timer lamp](docs/self-timer-lamp.md#english) · [PR #50](https://github.com/JKWTCN/z7ii-extensions/pull/50)
+
 - **胶片颗粒**同步到 JPG 的缩略图、小预览和大预览，包括 NEF+JPEG 中的 JPG。预览中的颗粒粗细和强度随尺寸缩放，减少放大回放时的观感落差。 [胶片模拟](docs/film-simulation.md)
 - **Film grain** now appears in JPEG thumbnails and both embedded previews, including the JPEG in NEF+JPEG capture. Grain size and strength scale with preview dimensions for a smoother transition when zooming in during playback. [Film simulation](docs/film-simulation.md#english)
 
@@ -35,6 +41,11 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 
 - **取景区域**开启「图片裁切」后，JPG 和 NEF 的内嵌缩略图及大小预览也按所选画幅裁切，机内回放使用相同构图。NEF 保留原始 RAW 像素和可撤销的 XMP 裁切。 [取景区域](docs/viewfinder-area.md)
 - With **Image crop** enabled, JPG and NEF thumbnails and both embedded previews follow the selected viewfinder framing in camera playback. NEF retains the original RAW pixels and a reversible XMP crop. [Viewfinder area](docs/viewfinder-area.md#english)
+
+### 拍摄显示 / Shooting display
+
+- 新增「**简易曝光补偿显示**」。照片和视频拍摄菜单可分别开启，默认均关闭。开启后，后屏和取景器在 ± 图标旁显示补偿值，归零松键后仍显示 `0.0Ev`。 [显示设置](docs/custom-disp.md#simple-exposure-comp-display) · [PR #52](https://github.com/JKWTCN/z7ii-extensions/pull/52)
+- **Simple exposure comp display** has separate switches in the Photo and Movie Shooting Menus, both off by default. When enabled, the monitor and viewfinder show the value beside the ± icon. At zero, `0.0Ev` stays visible after you release the button. [Display settings](docs/custom-disp.md#simple-exposure-comp-display) · [PR #52](https://github.com/JKWTCN/z7ii-extensions/pull/52)
 
 ### 播放与传输 / Playback and transfer
 

@@ -158,6 +158,11 @@ Local checks execute native visibility and input instructions, including 153 leg
 
 ## 版本更新 / Version history
 
+### v0.45.0
+
+- 新增[简易曝光补偿显示](#simple-exposure-comp-display)，照片和视频可分别开启。开关已通过 Z 7 II 实机验证。 [PR #52](https://github.com/JKWTCN/z7ii-extensions/pull/52)
+- Added separate photo and movie switches for [Simple exposure comp display](#simple-exposure-comp-display). Verified on a Z 7 II.
+
 ### v0.33.2
 
 - 修复照片后屏自定义 DISP 开启水平仪时，切换到「静音拍摄」后静音图标消失的问题。静音图标跟随当前预设的「其他信息」开关。

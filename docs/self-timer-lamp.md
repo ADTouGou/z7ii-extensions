@@ -15,7 +15,7 @@
 
 设置保存在模块加载卡的 `SELFLAMP.CFG` 中，可随 [U1、U2、U3](user-settings.md) 分别保存。倒计时开始后更改设置，将在下次倒计时时生效。选中该项目后，按机身的 `?` 键可查看帮助。
 
-已在 C 1.70 模拟器中验证 2、5、10 和 20 秒延迟、取消自拍和多张自拍。指示灯的实际表现仍需在 Z 7II 机身上确认。
+v0.45.0 新增的自拍指示灯开关已通过 Z 7 II 实机验证。C 1.70 模拟器回放还覆盖了 2、5、10 和 20 秒延迟、取消自拍和多张自拍。
 
 ## English
 
@@ -27,6 +27,6 @@ The module saves the setting in `SELFLAMP.CFG` on the card it loaded from. [U1, 
 
 ### Checks
 
-The C 1.70 emulator replay covered delays of 2, 5, 10, and 20 seconds, cancellation, and multi-shot sequences. Physical lamp behavior still needs confirmation on a Z 7II.
+The self-timer lamp switch introduced in v0.45.0 was verified on a Z 7 II. The C 1.70 emulator replay also covered delays of 2, 5, 10, and 20 seconds, cancellation and multi-shot sequences.
 
 To check the lamp alone, use manual focus with flash off. Compare ON and OFF at 2 s and 10 s, then repeat with multiple shots. Check that the camera takes the same number of photos at the same intervals. Cancel a countdown and confirm that the next shot works normally.

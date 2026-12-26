@@ -94,6 +94,8 @@ def replay(firmware):
             if groups is not None:
                 write(words+4, groups)  # Display 1 on both outputs
             result = 5
+        elif address == 0x1063a7a6:
+            result = 1  # The native GUI accepted the child page.
         elif address == 0x1055dc58:
             result = 1  # Meter update enabled
         cpu.reg_write(UC_ARM_REG_R0, result)
@@ -103,7 +105,7 @@ def replay(firmware):
     for address in [symbol('z72_inline_call_install') & ~1, 0x10522ec8, 0x105232ae,
                     symbol('extension_settings_load_record') & ~1,
                     symbol('extension_settings_select') & ~1, symbol('extension_settings_save') & ~1,
-                    0x1063ab74, 0x1055213a, 0x106355a0,
+                    0x1063a7a6, 0x10635a8a, 0x1055213a, 0x106355a0,
                     0x1063c7d4, 0x1055dc58, 0x1061dd6c, 0x1061f628, 0x104e6402,
                     0x1063c826, 0x1073a404]:
         cpu.hook_add(UC_HOOK_CODE, service, None, address, address)

@@ -38,7 +38,9 @@ class Camera:
         self.image = bytes(image)
         self.card = {}
 
-    def call(self, name):
+    def call(self, name, r0=0, r1=0):
+        self.cpu.reg_write(UC_ARM_REG_R0, r0)
+        self.cpu.reg_write(UC_ARM_REG_R1, r1)
         self.cpu.reg_write(UC_ARM_REG_SP, STOP - 16)
         self.cpu.reg_write(UC_ARM_REG_LR, STOP + 1)
         self.cpu.emu_start(self.symbols[name], STOP, count=100000)
@@ -84,6 +86,9 @@ class Camera:
             return 0
 
         services = {
+            0x10603c7e: lambda *_: 1,  # Menu has committed the selected properties.
+            0x1063c7e0: lambda key, value: int(set_property(key, value) == 0),
+            self.symbols['z72_inline_call_install']: lambda *_: 1,
             0x1063c7d4: lambda *_: self.dial,
             0x1062e59c: lambda *_: self.now,
             0x1022cfa6: lambda *_: 0,
@@ -187,6 +192,42 @@ def main():
     camera.update()
     assert not camera.writes
     print('PASS 64 startup combinations, legacy records, U slots, busy capture and write retry')
+
+    # C 1.70 leaves CH+ in the release properties while property 8 selects
+    # the self-timer. A native clear exposes CH+ without a dial operation.
+    camera.card = {0: struct.pack('<I', 0x104)}
+    camera.boot(3)
+    camera.call('install_release_hooks')
+    camera.update()
+    assert BURSTS[2].items() <= camera.properties.items()
+    camera.properties.update(TIMERS[0])
+    camera.call('confirm_release')
+    camera.update()
+    assert camera.card[0] == struct.pack('<I', 0x105)
+    camera.properties[TIMER] = 0
+    camera.update()
+    assert camera.card[0] == struct.pack('<I', 0x105) and camera.writes == 1
+    camera.boot(3)
+    camera.call('install_release_hooks')
+    camera.properties.update(BURSTS[2])
+    camera.update()
+    assert TIMERS[0].items() <= camera.properties.items()
+    camera.properties[TIMER] = 0
+    camera.update()
+    assert TIMERS[0].items() <= camera.properties.items() and not camera.writes
+    camera.call('dial_release', TIMER, 0)
+    camera.update()
+    assert camera.card[0] == struct.pack('<I', 0x104)
+    camera.properties.update(TIMERS[3])
+    camera.call('confirm_release')
+    camera.properties[TIMER] = 0
+    camera.update()
+    assert camera.card[0] == struct.pack('<I', 0x108)
+    camera.properties.update(SINGLE)
+    camera.call('confirm_release')
+    camera.update()
+    assert camera.card[0] == struct.pack('<I', 0x101)
+    print('PASS H+ timer persistence, late reset and explicit dial/menu cancellation')
 
 
 if __name__ == '__main__':
