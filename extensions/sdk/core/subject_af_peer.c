@@ -9,7 +9,7 @@ typedef z72_u32 u32;
 
 /* The subject worker accepts snapshots up to 125 ms old and its tracking
  * handoff rejects results older than 650 ms. Leave room for that handoff. */
-enum { PEER_WAIT_MS=500, PEER_POLL_MS=5, PEER_WAKE_ATTEMPTS=3 };
+enum { PEER_WAIT_MS=500, PEER_POLL_MS=2, PEER_WAKE_ATTEMPTS=3 };
 enum peer_result { PEER_LOCAL,PEER_MISS,PEER_HIT,PEER_TIMEOUT,PEER_CANCELLED };
 static struct z72_subject_af_mailbox *mailbox;
 static int host_r5,peer_wake_supported;
