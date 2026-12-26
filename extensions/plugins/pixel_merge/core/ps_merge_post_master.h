@@ -45,6 +45,7 @@ int merge_post_wait(struct merge_post_peer *peer)
                     }
                     if (peer->buffer->reply.rows) MG_PEER_ADD(bands,1);
                     MG_PEER_ADD(rows,peer->buffer->reply.rows);
+                    MG_PEER_ADD(helper_steps,peer->buffer->reply.helped);
                     MG_PEER_ADD(post_rows,peer->buffer->reply.rows);
                     MG_PEER_ADD(post_us,peer->control->reply.elapsed_us);
                 }

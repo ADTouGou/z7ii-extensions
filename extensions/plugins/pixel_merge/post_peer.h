@@ -8,7 +8,7 @@
 
 enum { MERGE_POST_INIT=1, MERGE_POST_PROBE, MERGE_POST_BAND, MERGE_POST_FINISH,
        MERGE_POST_INPUT, MERGE_POST_LINK, MERGE_POST_MAX_BYTES=16u<<20,
-       MERGE_POST_INPUTS=2, MERGE_POST_RAW_BYTES=MERGE_ROWS*NX_RAW_WIDTH*2u };
+       MERGE_POST_INPUTS=4, MERGE_POST_STREAMS=2, MERGE_POST_RAW_BYTES=MERGE_ROWS*NX_RAW_WIDTH*2u };
 
 struct merge_post_batch {
     _Alignas(64) struct merge_alignment alignment[MERGE_POST_INPUTS];
@@ -33,7 +33,7 @@ struct merge_post_buffer {
         uint32_t inbox,nonce;  /* master address for the result, or 0; see merge_post_tail */
     } request;
     _Alignas(64) struct {
-        unsigned bytes,rows,preview_rows,pushed;
+        unsigned bytes,rows,preview_rows,pushed,helped;
     } reply;
     _Alignas(64) volatile struct {
         uint32_t sequence,frame,offset,bytes;
@@ -91,7 +91,7 @@ struct merge_post_peer {
     unsigned char *inbox[2];
     void *inbox_owner;
     uint32_t inbox_address[2];
-    unsigned inbox_bytes,inbox_next;
+    unsigned inbox_bytes,inbox_next,bank;
 };
 
 int merge_post_open(struct merge_post_peer *peer,const struct merge_post_config *config,int (*cancelled)(void));
