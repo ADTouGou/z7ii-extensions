@@ -127,7 +127,7 @@ FEATURES = {
     "z72_af_area_shortcut": ("af_area_shortcut/input.c", "af_area_shortcut/menu.c", "af_area_shortcut/settings.c"),
     "z72_f2_controls": ("f2_controls/controls.c", "f2_controls/native_input.c", "f2_controls/native_menu.c"),
     "z72_photo_xpan": ("photo_xpan/xpan.c", "photo_xpan/menu.c", "photo_xpan/jpeg.c",
-                       "photo_xpan/jpeg_playback.c", "photo_xpan/nef_xmp.c"),
+                       "photo_xpan/jpeg_playback.c", "photo_xpan/nef_xmp.c", "photo_xpan/preview_crop.c"),
     # Uses the JPEG hooks shared by Film simulation, Flexible Color, and photo XPAN.
     "z72_date_stamp": ("date_stamp/menu.c", "date_stamp/style.c", "date_stamp/render.c",
                        "date_stamp/preview.c", "date_stamp/color_picker.c"),
@@ -306,7 +306,7 @@ def build_slave(*, defines=("Z72_BIRD_S4",)):
                            plugins / "live_lut/jpeg_preview.c")
             defines = (*defines, "Z72_ISP_SLAVE_SERVICE")
         if "z72_photo_xpan" in FEATURES:
-            isp_sources += (plugins / "photo_xpan/jpeg_slave.c",)
+            isp_sources += (plugins / "photo_xpan/jpeg_slave.c", plugins / "photo_xpan/preview_crop.c")
             defines = (*defines, "Z72_PHOTO_XPAN")
         if "z72_date_stamp" in FEATURES:
             isp_sources += (plugins / "date_stamp/render.c",)

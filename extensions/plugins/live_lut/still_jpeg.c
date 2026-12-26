@@ -7,6 +7,7 @@
 #include "full_copy.h"
 #ifdef Z72_PHOTO_XPAN
 #include "../photo_xpan/jpeg_crop.h"
+#include "../photo_xpan/preview_crop.h"
 #endif
 #include "film_glow.h"
 #include "jpeg_preview.h"
@@ -926,7 +927,7 @@ static u32 jpeg(u32 request,u32 a,u32 b,u32 c)
     struct stamp_style stamp;
     use_shadow|=z72_stamp_slave_snapshot(&stamp);
 #endif
-    if (shared.xpan_ready && use_shadow)
+    if ((shared.xpan_ready&LUT_XPAN_JPEG_READY) && use_shadow)
         return z72_xpan_slave_encode(request,a,b,c);
 #endif
     return CALL(NATIVE_JPEG,u32,u32,u32,u32,u32)(request,a,b,c);
@@ -941,9 +942,12 @@ void z72_jpeg_start(void)
             WORD(slot+12u)!=0x1012dc21u) return;
     }
 #ifdef Z72_PHOTO_XPAN
-    shared.xpan_ready=z72_xpan_slave_prepare();
-#endif
+    if (z72_xpan_slave_prepare()) shared.xpan_ready=LUT_XPAN_JPEG_READY;
+    if (z72_film_slave_preview_install() && z72_xpan_rgb_preview_install() && z72_xpan_nef_preview_install())
+        shared.xpan_ready|=LUT_XPAN_PREVIEWS_READY;
+#else
     z72_film_slave_preview_install();
+#endif
     z72_slave_peer_clean(&shared,sizeof(shared));
     for (u32 i=0;i<sizeof(full_jpeg_method)/sizeof(*full_jpeg_method);++i) {
         u32 slot=full_jpeg_method[i];

@@ -54,6 +54,8 @@ static inline int lut_job_valid(uint32_t width,uint32_t rows,int chroma)
 struct lut_worker_state { _Alignas(64) uint32_t value; };
 
 
+enum { LUT_XPAN_JPEG_READY=1, LUT_XPAN_PREVIEWS_READY=2 };
+
 struct lut_peer {
     /* The main E6 writes the header and table, only while consumers are idle. */
     _Alignas(64) struct {

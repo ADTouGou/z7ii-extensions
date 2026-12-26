@@ -544,7 +544,7 @@ int full_xpan_jpeg_set(uint32_t area)
 {
     if (!connect_jpeg()) return 0;
     z72_slave_peer_invalidate(&remote->xpan_ready,sizeof(remote->xpan_ready));
-    if (!remote->xpan_ready) return 0;
+    if (remote->xpan_ready!=(LUT_XPAN_JPEG_READY|LUT_XPAN_PREVIEWS_READY)) return 0;
     __atomic_store_n(&remote->xpan_area,area,__ATOMIC_RELEASE);
     z72_slave_peer_clean(&remote->xpan_area,sizeof(remote->xpan_area));
     return 1;
@@ -556,7 +556,7 @@ int z72_stamp_remote_ready(void)
 {
     if (!connect_jpeg()) return 0;
     z72_slave_peer_invalidate(&remote->xpan_ready,sizeof(remote->xpan_ready));
-    return remote->xpan_ready!=0;
+    return (remote->xpan_ready&LUT_XPAN_JPEG_READY)!=0;
 }
 
 void z72_stamp_remote_publish(const struct stamp_style *style)

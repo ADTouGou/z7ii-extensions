@@ -5,6 +5,9 @@
 #include "full_copy.h"
 #include "../../sdk/abi/slave_peer.h"
 #include "../photo_xpan/jpeg_crop.h"
+#ifdef Z72_PHOTO_XPAN
+#include "../photo_xpan/preview_crop.h"
+#endif
 
 typedef uint32_t u32;
 typedef unsigned char byte;
@@ -150,22 +153,33 @@ static void grade_grain_row(byte *row,u32 width,struct film_grain grain,u32 weig
     copy_pixels(row,grain_buffer,width);
 }
 
-static __attribute__((used)) u32 encode_preview(u32 request,u32 owner)
+static u32 submit_preview(u32 request,u32 owner)
 {
     u32 (*native)(u32)=(void *)ENCODE;
+#ifdef Z72_PHOTO_XPAN
+    return z72_xpan_encode_preview(request,owner,native);
+#else
+    (void)owner;
+    return native(request);
+#endif
+}
+
+static __attribute__((used)) u32 encode_preview(u32 request,u32 owner)
+{
     u32 packed=settings(),level=packed&255u;
     struct glow_settings glow=glow_unpack(packed);
     if (level>FILM_GRAIN_HIGH) level=0;
-    if (!level && !glow.mode) return native(request);
+    if (!level && !glow.mode) return submit_preview(request,owner);
 
     struct z72_xpan_nv16 s;
     int cached=preview_luma(request,owner,&s);
-    if (cached<0) return native(request);
+    if (cached<0) return submit_preview(request,owner);
     u32 size=(packed>>8)&255u,bias=(packed>>16)&255u;
     if (size<FILM_GRAIN_FINE || size>FILM_GRAIN_COARSE) size=FILM_GRAIN_FINE;
     if (bias<FILM_GRAIN_BIAS_MIN || bias>FILM_GRAIN_BIAS_MAX) bias=FILM_GRAIN_BIAS_DEFAULT;
     u32 grain_weight=level ? preview_grain_weight(owner,s.width,&size) : 0;
-    if ((!grain_weight && !glow.mode) || __atomic_exchange_n(&busy,1,__ATOMIC_ACQUIRE)) return native(request);
+    if ((!grain_weight && !glow.mode) || __atomic_exchange_n(&busy,1,__ATOMIC_ACQUIRE))
+        return submit_preview(request,owner);
     /* The JPEG and NEF destinations share source planes. Keep a CPU-only
      * backup until the synchronous encoder has consumed the JPG pixels. */
     u32 stride=(s.width+31u)&~31u;
@@ -174,7 +188,7 @@ static __attribute__((used)) u32 encode_preview(u32 request,u32 owner)
     if (!backup) backup=alloc(stride*s.height,1);
     if (!backup) {
         __atomic_store_n(&busy,0,__ATOMIC_RELEASE);
-        return native(request);
+        return submit_preview(request,owner);
     }
     byte *pixels=(void *)s.y;
     for (u32 y=0;y<s.height;++y) {
@@ -198,7 +212,7 @@ static __attribute__((used)) u32 encode_preview(u32 request,u32 owner)
         }
     }
     __asm__ volatile("dsb sy" ::: "memory");
-    u32 result=native(request);
+    u32 result=submit_preview(request,owner);
     for (u32 y=0;y<s.height;++y) {
         byte *row=pixels+y*s.pitch_y;
         if (cached) z72_slave_peer_invalidate(row,s.width);
@@ -218,7 +232,7 @@ static __attribute__((naked)) void encode_preview_entry(void)
 }
 
 #ifndef Z72_ISP_SLAVE_SERVICE
-void z72_film_master_preview_install(void)
+int z72_film_master_preview_install(void)
 {
     static const struct z72_inline_site sites[]={
         {0x102c7ce0u,0xfb3ff7ebu,0x141cf8d4u,0x100ffbe8u},
@@ -228,6 +242,7 @@ void z72_film_master_preview_install(void)
     static enum z72_inline_result hooks[3];
     for (u32 i=0;i<3;++i)
         if (hooks[i]==Z72_INLINE_BUSY) hooks[i]=z72_inline_call_install(&sites[i],(u32)encode_preview_entry);
+    return hooks[0]==Z72_INLINE_READY && hooks[1]==Z72_INLINE_READY && hooks[2]==Z72_INLINE_READY;
 }
 #else
 enum {
@@ -256,8 +271,12 @@ static u32 encode_action(u32 request)
 {
     u32 (*native)(u32)=(void *)(NATIVE_ACTION|1u);
     u32 packed=settings();
+    int effects=(packed&255u) || glow_unpack(packed).mode;
+#ifdef Z72_PHOTO_XPAN
+    effects|=z72_xpan_slave_crop_area()!=0;
+#endif
     if (!__atomic_load_n(&shadow_ready,__ATOMIC_ACQUIRE) ||
-        (!(packed&255u) && !glow_unpack(packed).mode) || !context(request,0x10))
+        !effects || !context(request,0x10))
         return native(request);
     u32 owner=WORD(request+0xc);
     if (!context(owner,0x420) || !context(WORD(owner+0x418),0x68)) return native(request);
@@ -283,7 +302,7 @@ static u32 preview(u32 request)
     return encode_action(request);
 }
 
-void z72_film_slave_preview_install(void)
+int z72_film_slave_preview_install(void)
 {
     static const struct { u32 slot,next; } routes[]={
         {0xc1931dc4u,0x1012ec85u},{0xc1933fc0u,0x1012e2c9u},
@@ -291,7 +310,7 @@ void z72_film_slave_preview_install(void)
     for (u32 i=0;i<sizeof(routes)/sizeof(*routes);++i) {
         const volatile u32 *slot=(const void *)routes[i].slot;
         if (slot[-3]!=0x1012dd71u || slot[-2] || slot[-1] ||
-            slot[0]!=(NATIVE_ACTION|1u) || slot[3]!=routes[i].next) return;
+            slot[0]!=(NATIVE_ACTION|1u) || slot[3]!=routes[i].next) return 0;
     }
     if (WORD(0x1012e424u)==QUANT_TABLE &&
         !copy_code(shadow,THUMB_ACTION,ACTION_BYTES,0xb66fd90cu)) {
@@ -313,5 +332,6 @@ void z72_film_slave_preview_install(void)
         __atomic_store_n(slot,(u32)preview,__ATOMIC_RELEASE);
         z72_slave_peer_clean(slot,sizeof(*slot));
     }
+    return __atomic_load_n(&shadow_ready,__ATOMIC_ACQUIRE)!=0;
 }
 #endif

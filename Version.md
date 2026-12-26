@@ -33,6 +33,9 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 - **柔光**同步到 JPG 的缩略图、小预览和大预览，包括 NEF+JPEG 中的 JPG。黑柔和白柔的光晕半径随预览尺寸缩放。 [柔光](docs/soft-glow.md)
 - **Soft glow** now applies Black mist and White mist to JPEG thumbnails and both embedded previews, including the JPEG in NEF+JPEG capture. The glow radius scales with preview size. [Soft glow](docs/soft-glow.md#english)
 
+- **取景区域**开启「图片裁切」后，JPG 和 NEF 的内嵌缩略图及大小预览也按所选画幅裁切，机内回放使用相同构图。NEF 保留原始 RAW 像素和可撤销的 XMP 裁切。 [取景区域](docs/viewfinder-area.md)
+- With **Image crop** enabled, JPG and NEF thumbnails and both embedded previews follow the selected viewfinder framing in camera playback. NEF retains the original RAW pixels and a reversible XMP crop. [Viewfinder area](docs/viewfinder-area.md#english)
+
 ### 播放与传输 / Playback and transfer
 
 - 新增**安卓互传**。回放 i 菜单可发送单张 JPEG，设定菜单可批量选择最多 16 张。兼容的安卓手机可通过系统互传确认并接收原图。接收端仅测试了小米 14 Pro（HyperOS 4.0.2.0），功能文档含同图实测对比。 [安卓互传](docs/android-transfer.md)
