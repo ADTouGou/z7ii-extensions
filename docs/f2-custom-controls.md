@@ -67,6 +67,11 @@ Starting with v0.33.1, you can keep your photo f2 assignments and turn on [Exten
 
 ## 版本更新 / Version history
 
+### v0.45.0
+
+- 照片 f2 总览的长文字可在左栏分两行显示。已在 Z 7 II 上验证切换长短文字时的重绘，ARM 回放覆盖 36 种语言。 [PR #53](https://github.com/JKWTCN/z7ii-extensions/pull/53)
+- Long labels in the photo f2 overview can now use two lines. Redrawing long and short labels was verified on a Z 7 II. ARM replay covered 36 languages.
+
 ### v0.44.0
 
 - 「切换对焦旋向（长按）」支持照片 f2 中可分配按下动作的全部 13 个机身按键，涵盖 5 个原厂按键和 8 个扩展按键。删除键、播放键和释放模式键已通过 Z 7 II 实机验证。 [#33](https://github.com/JKWTCN/z7ii-extensions/issues/33)

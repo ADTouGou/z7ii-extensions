@@ -4,6 +4,19 @@
 
 Train AF candidate models using datasets you download yourself. Run the commands from the repository root, arrange the datasets for your chosen task as shown below, and replace `path/to/datasets` with your data directory. Use a fresh output directory under `artifacts/` for each experiment.
 
+## v0.45.0 鸟类和人物两阶段 AF / Two-stage bird and people AF
+
+两套工具均按「准备数据 → 训练第一阶段 → 训练第二阶段 → 导出定点权重」运行。导出命令会写入对应插件的权重头文件。仅试验导出时，可将 `--out-dir` 指向实验目录。 [PR #65](https://github.com/JKWTCN/z7ii-extensions/pull/65)
+
+Both pipelines prepare data, train the two stages in order, then export fixed-point weights. The examples write C headers into the plugin directories. To inspect an export separately, point `--out-dir` to your experiment directory.
+
+- **鸟类 / Birds** — 使用 CUB-200-2011 和至少一组跨域负样本。第一阶段定位鸟身、鸟头和小鸟，第二阶段细化鸟头与眼点。 [数据与命令 / Training and export](../tools/bird_twostage/README.md)
+- **人物 / People** — 使用 WIDER FACE、RetinaFace 标注、CrowdHuman 和跨域负样本。两阶段流程从 `CrowdHuman/Images/` 读取解压后的图片。 [数据与命令 / Training and export](../tools/people_twostage/README.md)
+
+两套工具 README 末尾的编译命令生成主、副功能镜像。要在 Z 7 II 上试用新权重，请按[卡载模块构建步骤](../README.md#卡载模块)生成完整的四文件组合。
+
+The build commands in the training guides produce the two feature images. To test new weights on a Z 7 II, follow the [card module build steps](../README.en.md#card-modules) to package all four BIN files.
+
 ## 环境 / Environment
 
 使用 Python 3.12 和适合你的设备的 PyTorch。全帧鸟类检测、缩放微调和人物眼点训练使用 CUDA。鸟类视频预处理需要 PATH 中的 `7z`。定点回放需要 LLVM Clang，车辆的 ARM 一致性检查还需要 Unicorn。

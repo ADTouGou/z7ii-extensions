@@ -44,6 +44,12 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 
 ### 拍摄显示 / Shooting display
 
+- **照片 f2 自定义控制**总览中的长按钮名称和功能说明会在左栏自动换行。切换到短文字时会清除上一个选项的两行文字，避免右侧图标留下残字。已通过 Z 7 II 实机验证。 [照片 f2 按钮自定义](docs/f2-custom-controls.md) · [PR #53](https://github.com/JKWTCN/z7ii-extensions/pull/53)
+- In the **photo f2 Custom controls** overview, long button names and assignments wrap within the left column. Switching to a shorter label clears both lines and keeps the icons on the right legible. Verified on a Z 7 II. [Photo f2 Custom controls](docs/f2-custom-controls.md#english) · [PR #53](https://github.com/JKWTCN/z7ii-extensions/pull/53)
+
+- **照片和视频 i 菜单**在后屏和电子取景器中都能随相机转动。启用「自动旋转信息显示」后，可在菜单打开时切换横竖拍，选中项保持高亮，方向键和后屏触控位置随布局调整。已通过 Z 7 II 实机验证。 [竖拍界面](docs/portrait-ui.md) · [PR #60](https://github.com/JKWTCN/z7ii-extensions/pull/60)
+- With **Auto rotate info** enabled, the **photo and movie i menus** rotate while open on the monitor and in the viewfinder. The selected item stays highlighted, and directional controls and monitor touch targets follow the layout. Verified on a Z 7 II. [Portrait display](docs/portrait-ui.md) · [PR #60](https://github.com/JKWTCN/z7ii-extensions/pull/60)
+
 - 新增「**简易曝光补偿显示**」。照片和视频拍摄菜单可分别开启，默认均关闭。开启后，后屏和取景器在 ± 图标旁显示补偿值，归零松键后仍显示 `0.0Ev`。 [显示设置](docs/custom-disp.md#simple-exposure-comp-display) · [PR #52](https://github.com/JKWTCN/z7ii-extensions/pull/52)
 - **Simple exposure comp display** has separate switches in the Photo and Movie Shooting Menus, both off by default. When enabled, the monitor and viewfinder show the value beside the ± icon. At zero, `0.0Ev` stays visible after you release the button. [Display settings](docs/custom-disp.md#simple-exposure-comp-display) · [PR #52](https://github.com/JKWTCN/z7ii-extensions/pull/52)
 
@@ -56,6 +62,11 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 
 - **增强人脸识别**改为按帧唤醒主 E6 的识别任务，空闲时等待事件。已通过 Z 7 II 实机验证。 [增强人脸识别](docs/enhanced-face-detection.md#按帧唤醒--wake-on-frame-arrival)
 - **Enhanced Face Detection** wakes its main EXPEED 6 worker when a frame is ready and waits for an event while idle. Verified on a Z 7 II. [Enhanced Face Detection](docs/enhanced-face-detection.md#按帧唤醒--wake-on-frame-arrival)
+
+### 开发工具 / Developer tools
+
+- 开源鸟类与人物两阶段 AF 训练工具，支持数据准备、分阶段训练、量化微调和定点权重导出。 [鸟类 AF](tools/bird_twostage/README.md) · [人物 AF](tools/people_twostage/README.md) · [PR #65](https://github.com/JKWTCN/z7ii-extensions/pull/65)
+- Published tools for preparing datasets, training both AF stages, fine-tuning with quantization and exporting fixed-point weights. [Bird AF](tools/bird_twostage/README.md) · [People AF](tools/people_twostage/README.md) · [PR #65](https://github.com/JKWTCN/z7ii-extensions/pull/65)
 
 ## v0.44.0
 

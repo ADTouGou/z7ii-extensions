@@ -56,9 +56,9 @@ Starting with v0.39.1, pressing Right at the end of a row moves to the first ite
 
 ## i-menu settings / i 菜单设置页
 
-**White balance**, **Set Picture Control** and **MB-N11 info** open in the same orientation as the i menu and follow the camera as you turn it. This works in photo and movie mode on the rear screen and in the EVF. **View memory card info** follows the same behavior in photo mode. These four screens have passed ARM emulation and still need verification on a Z 7II.
+**White balance**, **Set Picture Control** and **MB-N11 info** open in the same orientation as the i menu and follow the camera as you turn it. This works in photo and movie mode on the rear screen and in the EVF. **View memory card info** follows the same behavior in photo mode. ARM replay covered all four screens.
 
-在照片和视频模式下，从后屏或电子取景器的 i 菜单打开「白平衡」「设定优化校准」和「MB-N11 信息」时，设置页与 i 菜单朝向一致，打开后也会随相机转动。照片模式的「查看存储卡信息」同样支持旋转。这四个页面已通过 ARM 模拟测试，仍待 Z 7II 实机验证。
+在照片和视频模式下，从后屏或电子取景器的 i 菜单打开「白平衡」「设定优化校准」和「MB-N11 信息」时，设置页与 i 菜单朝向一致，打开后也会随相机转动。照片模式的「查看存储卡信息」同样支持旋转。这四个页面已通过 ARM 模拟测试。
 
 ![Flash mode settings in portrait orientation](images/z7ii-portrait-flash-settings.png)
 
@@ -71,6 +71,11 @@ Starting with v0.39.1, pressing Right at the end of a row moves to the first ite
 ![Hardware-verified portrait movie display with upright WIDE, audio meters, and OK hint / 已实机验证的视频竖拍画面，WIDE、音频电平和 OK 提示均已转正](images/z7ii-portrait-video.jpg)
 
 ## 版本更新 / Version history
+
+### v0.45.0
+
+- 照片和视频 i 菜单打开后可在后屏和取景器中随相机方向切换布局，方向键和后屏触控位置随之调整。已通过 Z 7 II 实机验证。 [PR #60](https://github.com/JKWTCN/z7ii-extensions/pull/60)
+- Open photo and movie i menus now rotate on the monitor and in the viewfinder. Directional controls and monitor touch targets follow the new layout. Verified on a Z 7 II.
 
 ### v0.39.1
 
