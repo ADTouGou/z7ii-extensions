@@ -68,7 +68,7 @@ static z72_u32 dispatch_i_update(void)
 {
     const z72_u32 mode=WORD(0xb25519b8u);
     /* A pending movie setting change already rebuilds the root. Let the
-     * next LCD frame retry any turn once the new widgets are in place. */
+     * next display frame retry any turn once the new widgets are in place. */
     if (__atomic_exchange_n(&movie_root_refresh,0u,__ATOMIC_ACQ_REL) &&
         mode==1u && clients[1] && root_visible())
         return clients[1]->event(2u);

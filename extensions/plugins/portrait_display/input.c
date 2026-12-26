@@ -57,16 +57,16 @@ static u32 rotate_setting_direction(u32 direction,u32 layout)
 static u32 photo_setting_direction(u32 direction)
 {
     u32 layout=menu_orientation();
-    if (is_rotated(layout) && (WORD(DISPLAY_OUTPUTS)&7u)==1 && current_page()==SETTING)
+    if (is_rotated(layout) && current_page()==SETTING)
         return rotate_setting_direction(direction,layout);
     return direction;
 }
 
-static u32 changed_menu_layout(void)
+static u32 changed_menu_layout(u32 output)
 {
-    if (!WORD(MENU_POOL) || WORD(SHOOTING_MODE)>1) return 0;
+    if (!output || !WORD(MENU_POOL) || WORD(SHOOTING_MODE)>1) return 0;
     u32 layout=menu_orientation();
-    if (!layout || z72_settled_output()!=Z72_LCD_OUTPUT) return 0;
+    if (!layout || z72_settled_output()!=output) return 0;
     enum page page=current_page();
     if ((!grid_page(page) && page!=SETTING) || BYTE(I_MENU_STATE)>2 ||
         WORD(MENU_REBUILDING) || WORD(MENU_INITIAL_PAINT) || WORD(MENU_PRESSED_TILE)) return 0;
@@ -77,26 +77,28 @@ static u32 changed_menu_layout(void)
 }
 
 /* The i app replaces the regular live GUI callback. An idle grid can go
- * without a paint, so wake GuiMnu from the LCD frame observer on a turn.
+ * without a paint, so wake GuiMnu from the active display's frame observer.
  * Only the GUI task may rebuild widgets. Bound retries if it is busy. */
 void portrait_menu_frame(u32 route,u32 frame)
 {
     (void)frame;
-    static u32 last_request;
-    if (route || !changed_menu_layout()) return;
+    static u32 last_request[2];
+    u32 output=route==0 ? Z72_LCD_OUTPUT : route==2 ? Z72_EVF_OUTPUT : 0;
+    if (!changed_menu_layout(output)) return;
     u32 now=CALL(0x1062e59du,u32,void)();
-    if (last_request && now-last_request<100u) return;
-    last_request=now;
+    u32 *last=&last_request[route==2];
+    if (*last && now-*last<100u) return;
+    *last=now;
     z72_i_menu_request_update();
 }
 
 static u32 repaint_layout;
 
-u32 take_menu_rotation(void)
+u32 take_menu_rotation(u32 output)
 {
-    if (!__atomic_load_n(&repaint_layout,__ATOMIC_ACQUIRE) || !WORD(MENU_REBUILDING) ||
-        z72_settled_output()!=Z72_LCD_OUTPUT) return 0;
-    return __atomic_exchange_n(&repaint_layout,0,__ATOMIC_ACQ_REL);
+    u32 pending=__atomic_load_n(&repaint_layout,__ATOMIC_ACQUIRE);
+    if ((pending>>8)!=output || !WORD(MENU_REBUILDING) || z72_settled_output()!=output) return 0;
+    return __atomic_exchange_n(&repaint_layout,0,__ATOMIC_ACQ_REL)&0xffu;
 }
 
 void portrait_menu_update(void)
@@ -104,11 +106,12 @@ void portrait_menu_update(void)
     static enum z72_inline_result frame_hook;
     if (!rotation_enabled()) return;
     if (frame_hook==Z72_INLINE_BUSY) frame_hook=z72_live_frame_install();
-    u32 next=changed_menu_layout();
+    u32 output=WORD(DISPLAY_OUTPUTS)&7u;
+    u32 next=changed_menu_layout(output);
     if (!next || z72_display_work_pending()) return;
     /* Event 2 paints synchronously. If the camera defers or switches
-     * output, leave input on the old layout until an LCD paint succeeds. */
-    __atomic_store_n(&repaint_layout,next,__ATOMIC_RELEASE);
+     * output, leave input on the old layout until that display paints. */
+    __atomic_store_n(&repaint_layout,(output<<8)|next,__ATOMIC_RELEASE);
     z72_i_menu_rebuild();
     __atomic_store_n(&repaint_layout,0,__ATOMIC_RELEASE);
 }
@@ -223,7 +226,7 @@ static u32 portrait_nav(u32 direction)
     u32 (*stock)(u32)=CALL(WORD(NAV_TABLE+8*mode),u32,u32);
     enum page page=current_page();
     u32 layout=menu_orientation();
-    if (!is_rotated(layout) || direction>=4 || (WORD(DISPLAY_OUTPUTS)&7u)!=1)
+    if (!is_rotated(layout) || direction>=4)
         return stock(direction);
     if (page==SETTING) return stock(rotate_setting_direction(direction,layout));
     if (layout==UPSIDE_DOWN && grid_page(page)) return stock(direction^1u);

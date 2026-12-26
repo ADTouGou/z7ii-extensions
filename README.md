@@ -101,7 +101,7 @@ macOS 用户可在本机[构建 Z7II Tools 和五个独立命令行工具](tools
 | [曝光图表与水平仪](docs/histogram-horizon.md)       | 照片取景和视频待机、录制可选直方图或亮度波形图。照片水平仪页支持图表同显                                                                      |
 | [水平仪样式](docs/virtual-horizon.md)               | 设定菜单可选中央 Type A、边缘标尺 Type B 和原厂 Type C，右侧显示当前样式                                                                      |
 | [取景网格](docs/framing-grid.md)                    | 关闭、2×2、3×3、4×4、黄金分割，支持保存设置                                                                                                |
-| [后屏竖拍界面](docs/portrait-ui.md)                 | 照片／视频拍摄信息、音频电平、i 菜单和直方图随相机方向转正                                                                                    |
+| [竖拍界面](docs/portrait-ui.md)                     | 照片和视频 i 菜单在后屏和取景器中随相机方向转正，后屏拍摄信息、音频电平和直方图也会旋转                                                       |
 | [自定义 DISP 页面](docs/custom-disp.md) | 后屏和取景器各有四个可自定义的照片页面，可分别开关基本和详细拍摄信息。后屏还支持原厂参数信息页。 |
 | [焦距显示](docs/focal-length.md) | 手动变焦镜头的实时焦距（需电子通信），自定义照片页面中归入详细拍摄信息 |
 | [手动对焦距离](docs/focus-distance.md)              | 跟随原厂距离条显示米数或 `∞`，支持 MF、AF-S、AF-C 转环和后屏竖拍                                                                           |

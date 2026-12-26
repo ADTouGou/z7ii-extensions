@@ -9,7 +9,8 @@ import sys
 
 from unicorn import Uc, UC_ARCH_ARM, UC_HOOK_CODE, UC_MODE_THUMB
 from unicorn.arm_const import (UC_CPU_ARM_CORTEX_A15, UC_ARM_REG_LR, UC_ARM_REG_PC,
-                               UC_ARM_REG_R0, UC_ARM_REG_R1, UC_ARM_REG_SP)
+                               UC_ARM_REG_R0, UC_ARM_REG_R1, UC_ARM_REG_R2, UC_ARM_REG_R3,
+                               UC_ARM_REG_SP)
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from extensions import build_modules
@@ -19,10 +20,12 @@ MODULE, STOP = 0x20000000, 0x30010000
 APP, ROOTS, MENU, STATE = 0xb1821b18, 0xb202f728, 0xb1821a08, 0xb1821964
 OUTPUT, MODE, TARGET = 0xb181d3a4, 0xb25519b8, 0xb1808bec
 MESSAGE, RECT, TOUCH = 0xb3000000, 0xb3000040, 0xb3000080
+REGISTRY, OSD = 0xb3002000, 0xb181d384
+IMAGE, DESC, FONT, ORIGIN = 0xb3000200, 0xb3000300, 0xb3010000, 0xb3000400
 LANDSCAPE, LEFT, RIGHT, INVERTED = 4, 1, 2, 3
 
 
-def replay(firmware, packed, info, *, movie):
+def replay(firmware, packed, info, *, movie, evf):
     cpu = Uc(UC_ARCH_ARM, UC_MODE_THUMB)
     cpu.ctl_set_cpu_model(UC_CPU_ARM_CORTEX_A15)
     for address, size in [(BASE, (len(firmware)+4095) & ~4095), (MODULE, 12 << 20),
@@ -55,9 +58,11 @@ def replay(firmware, packed, info, *, movie):
 
     wakes, clears, paints, taps, rebuilds = [], [], [], [], []
     movie_events, directions = [], []
+    images, matrices = [], []
     stock_nav = read(0x123be178) & ~1
     now, busy, blocked, enabled = 1000, 0, 0, 1
     frame_callback = None
+    switch_during_rebuild = False
 
     def service(cpu, address, size, _):
         nonlocal frame_callback
@@ -100,13 +105,40 @@ def replay(firmware, packed, info, *, movie):
             # its first synchronous graphics request instead of hardware.
             assert read(STATE+0x24) == 1
             rebuilds.append(read(STATE, 2))
+            if switch_during_rebuild:
+                select_display(not evf)
+                write(sensor, INVERTED, 1)
+                cpu.mem_write(RECT, stock_rect(0x116be3dc if evf else 0x116be3e4, not evf))
             cpu.reg_write(UC_ARM_REG_R0, MESSAGE)
             cpu.reg_write(UC_ARM_REG_PC, symbol('portrait_draw'))
             return
         elif address == 0x105a95f2:
             clears.append(struct.unpack('<4I', cpu.mem_read(arg, 16)))
         elif address == 0x1054ba98:
-            paints.append(struct.unpack('<4I', cpu.mem_read(read(arg+20), 16)))
+            command, payload = read(arg+16), read(arg+20)
+            if command == 0x42010019:
+                images.append(struct.unpack('<25I', cpu.mem_read(payload, 100)))
+            elif command == 0x42010034:
+                # Invoke the scoped font painter with a null bounds argument.
+                sp = cpu.reg_read(UC_ARM_REG_SP)-8
+                write(sp, 0)
+                write(sp+4, cpu.reg_read(UC_ARM_REG_LR))
+                cpu.reg_write(UC_ARM_REG_SP, sp)
+                cpu.reg_write(UC_ARM_REG_LR, STOP+0x101)
+                cpu.reg_write(UC_ARM_REG_R0, FONT)
+                cpu.reg_write(UC_ARM_REG_R1, 0)
+                cpu.reg_write(UC_ARM_REG_R2, ORIGIN)
+                cpu.reg_write(UC_ARM_REG_R3, 0)
+                cpu.reg_write(UC_ARM_REG_PC, read(read(FONT+0x45b4)+0x1c))
+                return
+            else:
+                paints.append(struct.unpack('<4I', cpu.mem_read(payload, 16)))
+        elif address == STOP+0x100:
+            sp = cpu.reg_read(UC_ARM_REG_SP)
+            cpu.reg_write(UC_ARM_REG_LR, read(sp+4))
+            cpu.reg_write(UC_ARM_REG_SP, sp+8)
+        elif address == 0x10781afc:
+            matrices.append(struct.unpack('<7i', cpu.mem_read(arg+0x34, 28)))
         elif address == 0x1053d634:
             taps.append(struct.unpack('<hh', cpu.mem_read(arg+0x12, 4)))
         cpu.reg_write(UC_ARM_REG_R0, result)
@@ -121,7 +153,7 @@ def replay(firmware, packed, info, *, movie):
                  0x105c13cc, 0x105c0a18, 0x105c180e, 0x106355ea, 0x105c111c, 0x10613a3c,
                  0x1060d03e, 0x1052833c, 0x105c07a2, 0x105c0d68, 0x1055257e, 0x1058b30a,
                  0x105c1bda, 0x105218ba, 0x105a95f2, 0x1054ba98, 0x105a8b16, 0x1053d634,
-                 0x1060263a, 0x1063c7d4]:
+                 0x1060263a, 0x1063c7d4, 0x10781afc, 0x106b5be2, STOP+0x100]:
         address = symbol(name) & ~1
         cpu.hook_add(UC_HOOK_CODE, service, None, address, address)
 
@@ -137,15 +169,81 @@ def replay(firmware, packed, info, *, movie):
     write(APP, 3, 1)
     write(STATE, root)
     write(STATE+4, 0xb3001000)
-    write(OUTPUT, 1)
-    write(0xb181b484, 1)
-    write(0xb180854c, 0, 1)
-    write(TARGET, 2, 1)
+
+    def select_display(finder):
+        output = 4 if finder else 1
+        write(OUTPUT, output)
+        write(0xb181b484, output)
+        write(0xb181da91, 2 if finder else 0, 1)
+        write(0xb180854c, int(finder), 1)
+        # Exercise the stock graphics task's current-slot lookup. The
+        # scratch target has the same size but a different buffer.
+        w, h = (1280, 960) if finder else (720, 480)
+        write(OSD, 0xbd200000)
+        write(TARGET+4, REGISTRY)
+        for target in (1, 2):
+            slot = REGISTRY+24*target
+            write(slot, read(OSD) if target == 2 else 0xbe200000)
+            write(slot+8, target, 1)
+            write(slot+10, w, 2)
+            write(slot+12, h, 2)
+        write(TARGET, 2, 1)
+
+    def stock_rect(address, finder):
+        x, y, right, bottom = struct.unpack('<4h', cpu.mem_read(address, 8))
+        return struct.pack('<4I', x, (960 if finder else 480)-bottom, right-x, bottom-y)
+
+    def finder_widgets(direction):
+        # A 96x32 icon in the first tile uses top-left image coordinates.
+        write(MESSAGE+16, 0x42010019)
+        write(MESSAGE+20, IMAGE)
+        write(IMAGE, 1)
+        write(IMAGE+20, 96 | 32 << 16)
+        write(IMAGE+24, 292 | 770 << 16)
+        assert call('portrait_draw', MESSAGE)
+        icon = images.pop()
+        x, y, angle = {LEFT: (238, 252, 270), RIGHT: (1010, 612, 90), INVERTED: (892, 158, 180)}[direction]
+        w, h = (96, 32) if direction == INVERTED else (32, 96)
+        assert (icon[6], icon[7], icon[16]) == (x | y << 16, (x+w) | (y+h) << 16, angle)
+
+        # Text uses a bottom-left baseline. Supply the firmware's finder
+        # title box, and check the font matrix and its restoration.
+        write(MESSAGE+12, 0x106b5be3)
+        write(MESSAGE+16, 0x42010034)
+        write(MESSAGE+20, RECT)
+        write(RECT, DESC)
+        write(0xb1808c1c, FONT)
+        write(FONT+0x45b4, 0x120687d4)
+        write(DESC+0x94, FONT)
+        write(DESC+0xac, 80 | 40 << 16)
+        x, y, right, bottom = struct.unpack('<4H', cpu.mem_read(0x116be374, 8))
+        cpu.mem_write(DESC+0x5e, struct.pack('<4H', x, 960-bottom, right, 960-y))
+        matrix = struct.pack('<7i', 65536, 0, 600 << 16, 0, 65536, 220 << 16, 0)
+        cpu.mem_write(FONT+0x34, matrix)
+        assert call('portrait_draw', MESSAGE)
+        expected = {LEFT: (0, 1, 300, -1, 0, 520, 0), RIGHT: (0, -1, 980, 1, 0, 440, 0),
+                    INVERTED: (-1, 0, 680, 0, -1, 740, 0)}[direction]
+        assert matrices.pop() == tuple(n*65536 for n in expected)
+        assert read(FONT+0x45b4) == 0x120687d4 and cpu.mem_read(FONT+0x34, 28) == matrix
+        cpu.mem_write(MESSAGE+12, struct.pack('<3I', 0x105a8b17, 0x42010013, RECT))
+        if direction != INVERTED:
+            cpu.mem_write(RECT, struct.pack('<4I', 522, 20, 478, 40))
+            assert call('portrait_draw', MESSAGE)
+            assert paints.pop() == ((18, 120, 40, 478) if direction == LEFT else (1222, 362, 40, 478))
+            assert clears.pop() == (4 if direction == LEFT else 1210, 120, 66, 720)
+        cpu.mem_write(RECT, backdrop)
+
+    select_display(evf)
+    route = 2 if evf else 0
+    finder_clear = {LANDSCAPE: (280, 6, 720, 484), LEFT: (4, 120, 726, 720),
+                    RIGHT: (550, 120, 726, 720), INVERTED: (280, 470, 720, 480)}
+    left_grid = (71, 240, 219, 480) if evf else (61, 0, 219, 480)
+    right_grid = (990, 240, 219, 480) if evf else (440, 0, 219, 480)
     write(0xb1807f08, 1)  # Select the firmware's byte-valued orientation source.
     sensor = 0xb1cf7a08
     write(sensor, 0, 1)
     cpu.mem_write(MESSAGE, struct.pack('<7I', 0, 0, 0, 0x105a8b17, 0x42010013, RECT, 0))
-    backdrop = struct.pack('<4I', 0, 54, 720, 146)
+    backdrop = stock_rect(0x116be3e4 if evf else 0x116be3dc, evf)
     cpu.mem_write(RECT, backdrop)
     assert not call('portrait_draw', MESSAGE)  # Stock 6x2 grid.
     call(read(MENU+12))
@@ -159,16 +257,18 @@ def replay(firmware, packed, info, *, movie):
         scene = read(STATE, 2)
         previous = call('menu_orientation')
         count = len(wakes)
-        call(frame_callback)
-        call(frame_callback)
+        call(frame_callback, 2-route)
+        assert len(wakes) == count  # The inactive stream cannot request a rotation.
+        call(frame_callback, route)
+        call(frame_callback, route)
         assert len(wakes) == count+1 and call('menu_orientation') == previous
         count = len(rebuilds)
         call(0x104e63be)  # GuiMnu dispatch to the active app's update slot.
         assert len(rebuilds) == count+1 and call('menu_orientation') == orientation
         assert rebuilds[-1] == read(STATE, 2) == scene
-        assert clears.pop() == (0, 0, 720, 480)
+        assert clears.pop() == (finder_clear[previous] if evf else (0, 0, 720, 480))
         now += 200
-        call(frame_callback)
+        call(frame_callback, route)
         call(0x104e63be)
         assert wakes[-1] == now-200 and len(rebuilds) == count+1
 
@@ -176,7 +276,7 @@ def replay(firmware, packed, info, *, movie):
         # A simultaneous frame-size refresh wins this GUI pass. The next
         # frame must still deliver the pending turn without a second refresh.
         write(sensor, LEFT, 1)
-        call(frame_callback)
+        call(frame_callback, route)
         call('z72_movie_i_refresh_root')
         assert wakes == [now, now]
         call(0x104e63be)
@@ -184,23 +284,35 @@ def replay(firmware, packed, info, *, movie):
 
     for direction in (LEFT, RIGHT):
         turn(direction)
-        assert paints.pop() == (61 if direction == LEFT else 440, 0, 219, 480)
-        # Paint all twelve tiles and tap the centre of each resulting rectangle.
+        assert paints.pop() == (left_grid if direction == LEFT else right_grid)
+        if evf:
+            finder_widgets(direction)
+        # Reflow the twelve native tile frames and tap their centres on LCD.
         write(TOUCH+9, 1, 1)
         for cell in range(12):
-            cpu.mem_write(RECT, struct.pack('<4I', 120*(cell % 6)+4, 131-73*(cell // 6), 112, 65))
+            tile = stock_rect((0x116be37c if evf else 0x116be314)+8*cell, evf)
+            cpu.mem_write(RECT, tile)
             assert call('portrait_draw', MESSAGE)
             left, bottom, width, height = paints.pop()
             row, col = divmod(cell, 4)
-            expected = (211-73*row, 364-120*col) if direction == LEFT else (444+73*row, 4+120*col)
-            assert (left, bottom) == expected and (width, height) == (65, 112)
-            x, y = left+32, 480-bottom-56
-            if direction == RIGHT:
-                y -= 1
+            pad = 4 if cell % 6 == 0 else 3
+            span = 113 if cell % 6 in (0, 5) else 114
+            u, v = 120*col+pad, 440+73*row+4-cell//6
+            if direction == LEFT:
+                expected = (left_grid[0]+659-v-66, left_grid[1]+480-u-span)
+            else:
+                expected = (right_grid[0]+v-440, right_grid[1]+u)
+            assert (left, bottom) == expected and (width, height) == (66, span)
+            if evf:
+                continue
+            # The outer frames are one pixel narrower on the outside.
+            x = left+(32 if direction == LEFT else 33)
+            y = 480-bottom-span+(60-pad) if direction == LEFT else 479-bottom-(60-pad)
             cpu.mem_write(TOUCH+0x12, struct.pack('<hh', round(x*1024/720), round(y*682/480)))
             call(read(0xb181da00), TOUCH)
             tx, ty = taps.pop()
-            assert (round(tx*720/1024), round(ty*480/682)) == (60+120*(cell % 6), 316+73*(cell // 6))
+            mapped = (round(tx*720/1024), round(ty*480/682))
+            assert mapped == (60+120*(cell % 6), 317+72*(cell // 6)), (direction, cell, mapped)
         cpu.mem_write(RECT, backdrop)
         write(0xb203250c, 12)
         write(0xb1824568, 3)
@@ -208,28 +320,44 @@ def replay(firmware, packed, info, *, movie):
         assert read(0xb2032510) == 4  # Right wraps to the next portrait row.
 
     turn(INVERTED)
-    assert paints.pop() == (0, 280, 720, 146)
+    assert paints.pop() == ((280, 750, 720, 146) if evf else (0, 280, 720, 146))
+    if evf:
+        finder_widgets(INVERTED)
     turn(LANDSCAPE)
     assert not paints and not clears
     write(APP, 4, 1)
     write(STATE, root | 2, 2)
     turn(LEFT)  # Command dial
-    assert paints.pop() == (61, 0, 219, 480)
+    assert paints.pop() == left_grid
+    if evf:
+        # Let the firmware convert the stock dial strip into EVF coordinates.
+        cpu.reg_write(UC_ARM_REG_R1, RECT)
+        assert not call(0x105434b0, 0x116cf7b0)
+        cpu.mem_write(RECT, stock_rect(RECT, True))
+        assert call('portrait_draw', MESSAGE)
+        assert paints.pop() == clears.pop() == (290, 120, 236, 720)
     if movie:
         write(STATE, 0x3301, 2)  # Frame size/frame rate
         write(0xb20327b4, 0x3f, 1)
-        write(0xb1824270+0x70, 0xb2bc6e3c)
+        write(0xb1824270+0x70, 0 if evf else 0xb2bc6e3c)
+        write(0xb1824270+0x74, 0xb2bc7454 if evf else 0)
     else:
         write(STATE, 0x1601, 2)  # AF-area mode
     # Rotate a settings tile, then send its centre and all four directions
     # through the installed touch and navigation callbacks.
-    cpu.mem_write(RECT, struct.pack('<4I', 120, 360, 120, 60))
+    cpu.mem_write(RECT, struct.pack('<4I', 400 if evf else 120, 370 if evf else 360, 120, 60))
     turn(RIGHT)
-    assert paints.pop() == (295, 80, 60, 80)
-    cpu.mem_write(TOUCH+0x12, struct.pack('<hh', round(325*1024/720), round(359*682/480)))
+    if evf:
+        assert clears.pop() == (290, 120, 236, 720)  # Old dial strip on exit.
+    assert paints.pop() == ((850, 240, 60, 120) if evf else (295, 80, 60, 80))
+    point = (round(325*1024/720), round(359*682/480))
+    cpu.mem_write(TOUCH+0x12, struct.pack('<hh', *point))
     call(read(0xb181da00), TOUCH)
     tx, ty = taps.pop()
-    assert (round(tx*720/1024), round(ty*480/682)) == (181, 90)
+    if evf:
+        assert (tx, ty) == point
+    else:
+        assert (round(tx*720/1024), round(ty*480/682)) == (181, 90)
     for key in range(4):
         call(read(0xb18241e4), key)
     assert directions == [2, 3, 1, 0]
@@ -239,11 +367,11 @@ def replay(firmware, packed, info, *, movie):
     write(STATE, root, 2)
     write(sensor, 1, 1)
     count = len(rebuilds)
-    for address, value in [(OUTPUT, 4), (MODE, 2), (0xb181dabc, 1), (0xb1828174, 1),
+    for address, value in [(OUTPUT, 1 if evf else 4), (MODE, 2), (0xb181dabc, 1), (0xb1828174, 1),
                            (STATE+0x30, 1), (STATE+4, 0), (sensor, 4), (APP, 0)]:
         old = read(address)
         write(address, value)
-        call(frame_callback)
+        call(frame_callback, route)
         call(read(MENU+0x1c))
         assert len(rebuilds) == count and wakes[-1] != now
         write(address, old)
@@ -252,45 +380,69 @@ def replay(firmware, packed, info, *, movie):
         assert len(rebuilds) == count and not clears
     busy, blocked, enabled = 0, 0, 1
     # The user turns back before the GUI receives the notification.
-    call(frame_callback)
+    call(frame_callback, route)
     assert wakes[-1] == now
     write(sensor, RIGHT, 1)
     call(0x104e63be)
     assert len(rebuilds) == count and not clears
     write(sensor, LEFT, 1)
-    # A rebuild that never reaches the LCD must not change input mapping.
+    # A rebuild that only reaches a scratch surface must not change input mapping.
     write(TARGET, 1, 1)
     call(0x104e63be)
     write(TARGET, 2, 1)
     assert len(rebuilds) == count+1 and not clears
     assert call('portrait_draw', MESSAGE) and call('menu_orientation') == RIGHT
-    assert paints.pop() == (440, 0, 219, 480)
-    # The native EVF pass and early LCD switch retain the previous layout.
-    write(OUTPUT, 4)
-    write(0xb181b484, 4)
-    write(0xb181da91, 2, 1)
-    write(0xb180854c, 1, 1)
-    assert not call('portrait_draw', MESSAGE)
-    write(OUTPUT, 1)
+    assert paints.pop() == right_grid
+    # The eye sensor can change the requested display before the GUI
+    # switches. Do not carry a key map over before the new surface paints.
+    write(OUTPUT, 1 if evf else 4)
+    assert not call('menu_orientation')
+    assert not call('portrait_draw', MESSAGE)  # Still on the previous surface.
+    call(frame_callback, 2-route)
     call(0x104e63be)
-    assert call('menu_orientation') == RIGHT and not clears
-    write(0xb181b484, 1)
-    write(0xb181da91, 0, 1)
-    write(0xb180854c, 0, 1)
+    assert not clears and len(rebuilds) == count+1
+    select_display(not evf)
+    cpu.mem_write(RECT, stock_rect(0x116be3dc if evf else 0x116be3e4, not evf))
+    assert call('portrait_draw', MESSAGE) and call('menu_orientation') == LEFT
+    assert paints.pop() == ((61, 0, 219, 480) if evf else (71, 240, 219, 480))
+    select_display(evf)
+    cpu.mem_write(RECT, backdrop)
+    write(sensor, RIGHT, 1)
+    assert call('portrait_draw', MESSAGE) and call('menu_orientation') == RIGHT
+    assert paints.pop() == right_grid
     turn(LEFT)
+    # Switch after staging RIGHT, before the first widget. The new
+    # display must use its current sensor reading and keep its own OSD.
+    write(sensor, RIGHT, 1)
+    switch_during_rebuild = True
+    call(0x104e63be)
+    switch_during_rebuild = False
+    assert not clears and call('menu_orientation') == INVERTED
+    assert paints.pop() == ((0, 280, 720, 146) if evf else (280, 750, 720, 146))
+    select_display(evf)
+    cpu.mem_write(RECT, backdrop)
     # Reopen during an indeterminate reading with portrait live info.
     call('reset_menu_layout')
     call('z72_lcd_publish_orientation', RIGHT)
     write(sensor, 4, 1)
-    assert call('portrait_draw', MESSAGE) and call('menu_orientation') == RIGHT
+    assert call('portrait_draw', MESSAGE) == int(not evf)
+    assert call('menu_orientation') == (LANDSCAPE if evf else RIGHT)
+    enabled = 0
+    write(sensor, LEFT, 1)
+    assert not call('portrait_draw', MESSAGE) and not call('menu_orientation')
+    enabled = 1
+    if evf:
+        write(APP, 0, 1)
+        assert not call('portrait_draw', MESSAGE) and not call('menu_orientation')
     if movie:
         assert movie_events == rebuilds
-    print('PASS', 'movie' if movie else 'photo',
-          'i-menu rotation, LCD redraw, touch, navigation, dial, picker and display guards')
+    print('PASS', 'EVF' if evf else 'LCD', 'movie' if movie else 'photo',
+          'i-menu rotation, redraw, touch, navigation, dial, picker and display guards')
 
 
 if __name__ == '__main__':
     firmware = extract_master(Path(sys.argv[1]).read_bytes())
     module, info = build_modules.build()
     for movie in (True, False):
-        replay(firmware, module, info, movie=movie)
+        for evf in (True, False):
+            replay(firmware, module, info, movie=movie, evf=evf)

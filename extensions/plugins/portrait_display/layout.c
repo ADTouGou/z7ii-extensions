@@ -2,15 +2,23 @@
 #include "portrait.h"
 #include "photo_status.h"
 
-/* Input shares the graphics task's last painted layout, including while
- * an i-menu rotation is waiting for a full repaint. */
-static u32 layout_orientation,adjust_orientation,external_app;
+/* Publish the display and layout together. During an eye-sensor switch
+ * the old display's key mapping must not leak onto the new display. */
+static u32 painted_menu,adjust_orientation,external_app;
 
 u32 menu_orientation(void)
 {
-    return rotation_enabled() ? __atomic_load_n(&layout_orientation,__ATOMIC_ACQUIRE) : 0;
+    u32 painted=__atomic_load_n(&painted_menu,__ATOMIC_ACQUIRE);
+    return rotation_enabled() && (painted>>8)==(WORD(DISPLAY_OUTPUTS)&7u) ? painted&0xffu : 0;
 }
-void set_menu_orientation(u32 orientation) { __atomic_store_n(&layout_orientation,orientation,__ATOMIC_RELEASE); }
+u32 last_menu_orientation(void)
+{
+    return __atomic_load_n(&painted_menu,__ATOMIC_ACQUIRE)&0xffu;
+}
+void set_menu_orientation(u32 output,u32 orientation)
+{
+    __atomic_store_n(&painted_menu,(output<<8)|orientation,__ATOMIC_RELEASE);
+}
 u32 adjustment_orientation(void) { return __atomic_load_n(&adjust_orientation,__ATOMIC_ACQUIRE); }
 void set_adjustment_orientation(u32 orientation) { __atomic_store_n(&adjust_orientation,orientation,__ATOMIC_RELEASE); }
 void set_external_app(u32 app) { __atomic_store_n(&external_app,app,__ATOMIC_RELEASE); }
@@ -18,7 +26,7 @@ void set_external_app(u32 app) { __atomic_store_n(&external_app,app,__ATOMIC_REL
 void reset_menu_layout(void)
 {
     if (__atomic_load_n(&external_app,__ATOMIC_RELAXED)) set_external_app(0);
-    if (__atomic_load_n(&layout_orientation,__ATOMIC_RELAXED)) set_menu_orientation(0);
+    if (__atomic_load_n(&painted_menu,__ATOMIC_RELAXED)) set_menu_orientation(0,0);
 }
 
 static u32 external_root(u32 app)
