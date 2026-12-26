@@ -32,9 +32,9 @@ void reset_menu_layout(void)
 static u32 external_root(u32 app)
 {
     switch (app) {
-    case 1: return PICTURE_APP;
-    case 10: return COLOR_APP;
-    case 14: return COLOR_DETAIL_APP;
+    case PICTURE_ID: return PICTURE_APP;
+    case WB_ID: return WB_APP;
+    case DEVICE_INFO_ID: return DEVICE_INFO_APP;
     default: return 0;
     }
 }

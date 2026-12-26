@@ -18,7 +18,8 @@ enum {
     EVF_MARGIN=EVF_H-EVF_Y-LCD_H, EVF_SIDE=(EVF_H-LCD_H)/2,
     PANEL_INSET=(LCD_W-LCD_H)/2, HEADER_SHIFT=GRID_TOP-OLD_TOP,
     HINT_SHIFT=FOOTER_Y-STOCK_HINT_START, PANEL_SHIFT=LCD_W-LCD_H,
-    EVF_HINT_BOTTOM=LCD_H+4+HINT_SHIFT /* Native hint clears extend four pixels below the panel. */
+    EVF_PANEL_BOTTOM=LCD_H+4, /* The WB help bar at b1823cc8 ends at y=954. */
+    EVF_HINT_BOTTOM=EVF_PANEL_BOTTOM+HINT_SHIFT
 };
 struct origin { int x,top,bottom; };
 static const struct origin lcd_origin;
@@ -49,7 +50,7 @@ static const struct panel_transform evf_setting_transform={UNIT_SCALE,-PANEL_INS
 
 static const struct panel_transform *evf_panel(enum page page,struct z72_lcd_box box,u32 hint)
 {
-    if (page==SETTING) return &evf_setting_transform;
+    if (setting_page(page)) return &evf_setting_transform;
     if (hint) return &evf_hint_transform;
     if (box.y<OLD_TOP-2 && box.y+box.h<=OLD_TOP) return &evf_header_transform;
     return 0;
@@ -95,16 +96,23 @@ static void clear_band(struct z72_lcd_box box,u32 orientation)
     CALL(OSD_CLEAR,void,const u32 *)(args);
 }
 
-static u32 menu_draw_layout(u32 output,u32 layout)
+static int panel_bottom(enum page page)
 {
-    u32 next=take_menu_rotation(output);
+    return evf_menu && page==EXTERNAL_SETTING ? EVF_PANEL_BOTTOM : LCD_H;
+}
+
+static u32 menu_draw_layout(u32 output,u32 layout,enum page page)
+{
+    u32 next=take_menu_rotation(output,page);
     if (next) {
         /* Erase only the previous menu's footprint on the larger finder. */
         footer_orientation=footer_dirty=dial_orientation=0;
-        struct z72_lcd_box old={0,0,LCD_W,LCD_H};
-        if (evf_menu && is_portrait(layout))
-            old=(struct z72_lcd_box){-PANEL_INSET,0,LCD_W,EVF_HINT_BOTTOM};
-        else if (evf_menu && layout==LANDSCAPE_LAYOUT) old.h+=4;
+        struct z72_lcd_box old={0,0,LCD_W,panel_bottom(page)};
+        if (evf_menu && is_portrait(layout)) {
+            old.x=-PANEL_INSET;
+            if (page==EXTERNAL_SETTING) old.y=PANEL_SHIFT;
+            else old.h=EVF_HINT_BOTTOM;
+        } else if (evf_menu && layout==LANDSCAPE_LAYOUT) old.h=EVF_PANEL_BOTTOM;
         clear_band(old,evf_menu && is_rotated(layout) ? layout : Z72_LCD_LANDSCAPE);
     } else {
         /* Ordinary partial paints keep the layout shared with input. */
@@ -405,7 +413,7 @@ static u32 render_text(u32 *context,void *options,const int *origin,void *metric
     height=fixed_product(height,(int)matrix[4]);
     hint=hint || (!inverted && grid_page(text_page) && y>STOCK_GRID_END);
     child_hint=child_hint || (!inverted && setting_page(text_page) && y>STOCK_GRID_END);
-    if (x<0 || x>=LCD_W || y<0 || y>LCD_H || (!child_hint &&
+    if (x<0 || x>=LCD_W || y<0 || y>panel_bottom(text_page) || (!child_hint &&
         (width<=0 || width>LCD_W || height<=0 || height>LCD_H)))
         return hint || child_hint ? 0 : render(context,options,origin,metrics,bounds);
     struct z72_lcd_box stock={x,y,width,height}, dest;
@@ -478,7 +486,8 @@ static u32 render_text(u32 *context,void *options,const int *origin,void *metric
                 text_symbol_sy=sy;
                 text_symbol_top=inverted || live_page(text_page) || evf_menu ? 0 :
                                 hint ? FOOTER_Y : dial ? DIAL_TOP : child_shift;
-                text_symbol_bottom=inverted ? LCD_H : dial ? GRID_TOP : evf_menu ? EVF_HINT_BOTTOM : LCD_W;
+                text_symbol_bottom=inverted ? panel_bottom(text_page) : dial ? GRID_TOP :
+                                   evf_menu ? EVF_HINT_BOTTOM : LCD_W;
                 provider_slot=state+0xb8;
                 WORD(provider_slot)=(u32)local_provider;
             }
@@ -595,7 +604,7 @@ u32 portrait_draw(volatile u32 *message)
     /* The native display switch can repaint the i menu before restoring
      * the live-view scene. Route menu drawing by the selected output. */
     lcd=(grid_page(scene) || setting_page(scene)) ? lcd : live_lcd;
-    if ((grid_page(scene) || scene==SETTING) && rotation_enabled()) {
+    if ((grid_page(scene) || setting_page(scene)) && rotation_enabled()) {
         if (output==Z72_EVF_OUTPUT) {
             if (WORD(SHOOTING_MODE)>1 || !menu_surface(EVF_W,EVF_H)) return 0;
             evf_menu=1;
@@ -667,8 +676,8 @@ u32 portrait_draw(volatile u32 *message)
         }
         if (!ram_words(address,words)) return 0;
     }
-    if (grid || page==SETTING) {
-        layout=menu_draw_layout(output,layout);
+    if (grid || setting_page(page)) {
+        layout=menu_draw_layout(output,layout,page);
     } else if (page==LIVE_ADJUST) {
         /* Exposure adjustments keep their opening orientation. */
         layout=adjust;
@@ -746,7 +755,8 @@ u32 portrait_draw(volatile u32 *message)
     u32 hint=!inverted && grid && onscreen(stock,LCD_W+4,LCD_H+4) && stock_hint(stock.y,stock.y+stock.h);
     u32 strip=!inverted && (hint || dial || (page==LIVE_ADJUST && stock_adjust_panel(stock)) ||
                             (image && live_page(page) && live_corner_icon(stock)));
-    if (!hint && !onscreen(stock,LCD_W+4,LCD_H)) return dial ? consume_draw(message) : 0;
+    int panel_height=panel_bottom(page);
+    if (!hint && !onscreen(stock,LCD_W+4,panel_height)) return dial ? consume_draw(message) : 0;
     if (image) {
         if (command==0x1c && (source[17] || source[18])) return strip ? consume_draw(message) : 0;
         if (!inverted && !hint && grid && stock.y>=OLD_TOP &&
@@ -769,7 +779,7 @@ u32 portrait_draw(volatile u32 *message)
             struct z72_lcd_box hud=stock;
             if (!relocate_live(&hud)) return 0;
         }
-        if (!onscreen(stock,LCD_W,LCD_H)) return 0;
+        if (!onscreen(stock,LCD_W,panel_height)) return 0;
     } else if (transform) {
         boxes[0]=stock;
         boxes[0].x+=transform->dx;

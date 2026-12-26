@@ -436,8 +436,205 @@ def replay(firmware, packed, info, *, movie, evf):
         assert not call('portrait_draw', MESSAGE) and not call('menu_orientation')
     if movie:
         assert movie_events == rebuilds
+
+    # Exercise the C 1.70 OK handler, app switch and display-change events.
+    # Substitute the camera's widget allocation and first drawing packet.
+    children = {10: call(0x105b5650), 1: call(0x1058c544), 14: call(0x106589ec)}
+    for app, address in children.items():
+        write(ROOTS+4*app, address)
+        write(address, 0x1053cf67)
+    events, keys, pickers, shortcuts = [], [], [], []
+    editor_dirty = False
+
+    def submenu_service(cpu, address, size, _):
+        nonlocal editor_dirty
+        arg = cpu.reg_read(UC_ARM_REG_R0)
+        app = read(APP, 1)
+        result = 0
+        if address == 0x1060262a:
+            write(arg+4, 0)  # Enabled tile
+        elif address == 0x10602086:
+            result = read(0xb2032c6c, 2)
+        elif address == 0x10606f1c:
+            pickers.append(arg)
+        elif address == 0x105b64c6:
+            shortcuts.append(arg)
+        elif address == 0x104e61a8:
+            write(STATE+4, 0)  # Parent releases its widget pool on close.
+        elif address == 0x104e63dc:
+            assert arg == 2 and app in children
+            events.append(app)
+            return  # Run the active app's real event handler.
+        elif address == 0x10635d04:
+            assert arg == 0xb203237c
+            editor_dirty = True
+        elif address == 0x104e619a and app == 7:
+            pass  # Split-screen zoom
+        elif address == 0x106ddf4e and not editor_dirty:
+            pass  # The WB editor skips clean widgets in its ordinary update.
+        elif address in (0x104e619a, 0x10592886, 0x106ddf4e):
+            # WB and device info reopen, Picture Control and the WB editor repaint in place.
+            assert app in children
+            editor_dirty = False
+            cpu.reg_write(UC_ARM_REG_R0, MESSAGE)
+            cpu.reg_write(UC_ARM_REG_PC, symbol('portrait_draw'))
+            return
+        elif address in (0x105b5806, 0x105915ba, 0x10658f74):
+            keys.append(arg)
+        elif address == 0x106f34bc:
+            result = 3  # Selected WB item when the event saves the cursor.
+        cpu.reg_write(UC_ARM_REG_R0, result)
+        cpu.reg_write(UC_ARM_REG_PC, cpu.reg_read(UC_ARM_REG_LR))
+
+    for name in [0x1060262a, 0x10602086, 0x10613c72, 0x10606f1c, 0x105c1214,
+                 0x10636b82, 0x1062e624, 0x105b64c6, 0x10635d04,
+                 0x1061e59c, 0x104e61a8, 0x10585992, 0x10635bcc, 0x106b8f8c, 0x104e619a,
+                 0x104e63dc, 0x104a96f8, 0x10635c6c, 0x106f34bc, 0x106f03b0,
+                 0x105b56a8, 0x105b5d4a, 0x106ddf4e, 0x10592886, 0x1058c6d8, 0x10658b52,
+                 0x105b5806, 0x105915ba, 0x10658f74, 'cloud_picture_key']:
+        address = symbol(name) & ~1
+        cpu.hook_add(UC_HOOK_CODE, submenu_service, None, address, address)
+
+    write(APP, 3, 1)
+    write(STATE, root)
+    write(0xb20327b4, 2 if movie else 1, 1)
+    write(0xb182456c if movie else 0xb1824568, 0)
+    write(0xb1823d30, 0x100012)  # WB entered from shooting.
+    # Check every assignable choice. Full MENU shortcuts and split-screen
+    # zoom leave the i overlay. All other choices use its inline picker.
+    separate = {0x13: 10, 0x14: 10, 0x15: 1, 7: 14, 0x4b: 14, 0x4c: 14}
+    choices = []
+    table, count = (read(0xb1846e20), 28) if movie else (0xb1828d78, 40)
+    for i in range(count):
+        item = read(table+20*i)
+        write(0xb2032c6c, item, 2)
+        scene = call(0x106020ec)
+        assert scene != 0x51
+        if scene in separate:
+            choices.append((item, separate[scene]))
+            continue
+        call(0x105c2192)
+        if scene in (0x32, 0x39, 0x3a, 0x47, 0x48, 0x49, 0x4a):
+            assert shortcuts.pop() == 0x20008
+        elif scene == 0x36:
+            assert read(APP, 1) == 7 and not call('menu_app_active')
+            write(APP, 3, 1)
+        else:
+            assert pickers.pop() == scene and read(APP, 1) == 3
+    assert len(choices) == (3 if movie else 4)
+
+    tile = struct.pack('<4I', 400 if evf else 120, 370 if evf else 360, 120, 60)
+    expected = {LEFT: (370, 600, 60, 120) if evf else (246, 320, 40, 80),
+                RIGHT: (850, 240, 60, 120) if evf else (434, 80, 40, 80),
+                INVERTED: (760, 530, 120, 60) if evf else (480, 60, 120, 60)}
+    def turn_submenu(app, orientation):
+        nonlocal now, blocked
+        previous = call('menu_orientation')
+        clears.clear()
+        now += 200
+        write(sensor, orientation % 4, 1)
+        write(0xb181c52c, 1)
+        call(frame_callback, route)
+        assert wakes[-1] != now
+        write(0xb181c52c, 0)
+        call(frame_callback, route)
+        assert wakes[-1] == now
+        blocked = 1
+        call(0x104e63be)
+        assert not events and not clears and call('menu_orientation') == previous
+        blocked = 0
+        call(0x104e63be)
+        assert events.pop() == read(APP, 1) == app
+        assert call('menu_orientation') == orientation
+        footprint = {LEFT: (6, 120, 484, 720), RIGHT: (790, 120, 484, 720),
+                     INVERTED: (280, 470, 720, 484), LANDSCAPE: (280, 6, 720, 484)}
+        assert clears == [footprint[previous] if evf else (0, 0, 720, 480)], clears
+        assert paints == ([] if orientation == LANDSCAPE else [expected[orientation]]), paints
+        paints.clear()
+
+    def wb_details():
+        # The eye sensor changes the surface while WB is open. Use the
+        # native WB title bounds and keep keys stock until the new paint.
+        for finder, direction in [(not evf, RIGHT), (evf, LEFT)]:
+            write(OUTPUT, 4 if finder else 1)
+            call(read(children[10]+0x14), 2)
+            assert keys.pop() == 2 and not call('menu_orientation')
+            select_display(finder)
+            write(sensor, direction, 1)
+            cpu.mem_write(RECT, stock_rect(0x118ac090 if finder else 0x118ac088, finder))
+            assert call('portrait_draw', MESSAGE) and call('menu_orientation') == direction
+            if finder:
+                assert paints.pop() == (156 if direction == LEFT else 1084, 210, 40, 540)
+            else:
+                assert paints.pop() == (104 if direction == LEFT else 590, 60, 26, 360)
+        cpu.mem_write(RECT, tile)
+        # The three lists save and restore their cursor. The two editor
+        # states keep their existing widgets when the display is unchanged.
+        write(0xb1823de4, int(evf), 1)
+        write(0xb1823df4, 1)
+        for page, direction in enumerate((RIGHT, LEFT, RIGHT, LEFT, RIGHT), 1):
+            write(0xb1823d18, page, 1)
+            turn_submenu(10, direction)
+            assert read(0xb1823d18, 1) == page
+        write(0xb1823d18, 0, 1)
+        write(0xb1823df4, 0)
+
+    for item, app in choices:
+        for opening in (LEFT, RIGHT, LANDSCAPE):
+            call('reset_menu_layout')
+            write(STATE+4, 0xb3001000)
+            write(sensor, opening % 4, 1)
+            cpu.mem_write(RECT, backdrop)
+            call('portrait_draw', MESSAGE)
+            paints.clear()
+            cpu.mem_write(RECT, tile)
+            write(0xb2032c6c, item, 2)
+            write(sensor, 4, 1)  # Indeterminate at handoff. Keep the painted grid's layout.
+            call(0x105c2192)
+            assert read(APP, 1) == app and not read(STATE+4)
+            assert call('menu_orientation') == opening
+            assert paints == ([] if opening == LANDSCAPE else [expected[opening]]), paints
+            paints.clear()
+            if app == 10 and opening == LEFT:
+                wb_details()
+            for orientation in (LEFT, RIGHT, INVERTED, LANDSCAPE):
+                if call('menu_orientation') != orientation:
+                    turn_submenu(app, orientation)
+                for key in range(2, 6):
+                    call(read(children[app]+0x14), key)
+                assert keys == {LEFT: [4, 5, 3, 2], RIGHT: [5, 4, 2, 3],
+                                INVERTED: [3, 2, 5, 4], LANDSCAPE: [2, 3, 4, 5]}[orientation]
+                keys.clear()
+                if orientation in (LEFT, RIGHT):
+                    x, y = (265, 120) if orientation == LEFT else (454, 359)
+                    point = (round(x*1024/720), round(y*682/480))
+                    cpu.mem_write(TOUCH+0x12, struct.pack('<hh', *point))
+                    call(read(0xb181da00), TOUCH)
+                    tx, ty = taps.pop()
+                    if evf:
+                        assert (tx, ty) == point
+                    else:
+                        assert (round(tx*720/1024), round(ty*480/682)) == (181, 91)
+                    if app == 10:
+                        cpu.mem_write(RECT, stock_rect(0xb1823cc8 if evf else 0xb1823c68, evf))
+                        assert call('portrait_draw', MESSAGE)
+                        if evf:
+                            assert paints.pop() == (6 if orientation == LEFT else 1234, 210, 40, 540)
+                        else:
+                            assert paints.pop() == ((10, 15, 27, 360) if orientation == LEFT else (683, 105, 27, 360))
+                        cpu.mem_write(RECT, tile)
+            if app == 10:
+                assert read(0xb1823d24) == 3  # WB cursor saved by the native event.
+            write(APP, 3, 1)
+            write(STATE+4, 0xb3001000)
+            call(read(MENU+12))
+            write(APP, app, 1)  # Direct access outside the i menu remains stock.
+            write(sensor, LEFT, 1)
+            call(0x104e63be)
+            assert not events and not call('portrait_draw', MESSAGE)
+            write(APP, 3, 1)
     print('PASS', 'EVF' if evf else 'LCD', 'movie' if movie else 'photo',
-          'i-menu rotation, redraw, touch, navigation, dial, picker and display guards')
+          'i-menu rotation, input, display guards,', count, 'choices and', len(choices), 'separate screens')
 
 
 if __name__ == '__main__':

@@ -40,9 +40,9 @@ With **Auto rotate info** enabled, open the i menu on either display and turn th
 
 启用**自动旋转信息显示**后，在后屏或电子取景器中打开 i 菜单，转动相机即可切换布局。横拍时为 6 列 2 行，向左或向右竖拍时为 4 列 3 行。原来的选中项保持高亮，方向键跟随新布局。后屏触控位置也会随菜单项移动。按住菜单项时，松手后再旋转。
 
-ARM emulation covered rotation on both displays in photo and movie mode, including the command-dial strip, the photo AF-area picker and the movie frame size/frame rate picker. EVF rotation and eye-sensor switching still need verification on a Z 7II.
+ARM emulation covered rotation on both displays in photo and movie mode, including the command-dial strip, the photo AF-area picker and the movie frame size/frame rate picker.
 
-后屏和电子取景器中的照片、视频 i 菜单旋转均已通过 ARM 模拟测试，覆盖波轮快调、照片 AF 区域模式和视频画面尺寸/帧频选择页。取景器旋转和眼感应器切换仍待 Z 7II 实机验证。
+后屏和电子取景器中的照片、视频 i 菜单旋转均已通过 ARM 模拟测试，覆盖波轮快调、照片 AF 区域模式和视频画面尺寸/帧频选择页。
 
 从 v0.39.1 起，行末按右进入下一行首项，行首按左进入上一行末项。到达菜单首尾时循环。
 
@@ -55,6 +55,10 @@ Starting with v0.39.1, pressing Right at the end of a row moves to the first ite
 ![Picture Control quick adjustment above the portrait i menu](images/z7ii-portrait-quick-adjust.png)
 
 ## i-menu settings / i 菜单设置页
+
+**White balance**, **Set Picture Control** and **MB-N11 info** open in the same orientation as the i menu and follow the camera as you turn it. This works in photo and movie mode on the rear screen and in the EVF. **View memory card info** follows the same behavior in photo mode. These four screens have passed ARM emulation and still need verification on a Z 7II.
+
+在照片和视频模式下，从后屏或电子取景器的 i 菜单打开「白平衡」「设定优化校准」和「MB-N11 信息」时，设置页与 i 菜单朝向一致，打开后也会随相机转动。照片模式的「查看存储卡信息」同样支持旋转。这四个页面已通过 ARM 模拟测试，仍待 Z 7II 实机验证。
 
 ![Flash mode settings in portrait orientation](images/z7ii-portrait-flash-settings.png)
 
