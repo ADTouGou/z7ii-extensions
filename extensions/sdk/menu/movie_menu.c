@@ -109,11 +109,7 @@ void z72_movie_menu_refresh_status(const struct z72_feature_setup *setup)
         if (!entry || entry->group!=setup->group || (setup->movie && !entry->movie)) continue;
         if (entry==setup) {
             const struct z72_feature_setup *source=setup->movie ? setup->movie : setup;
-            u32 *item=movie.rows[row];
-            if ((item[4]&8u) && source->value_text_slot) {
-                u32 slot=source->value_text_slot();
-                if (slot) z72_movie_menu_row_status(&item[5],row,slot);
-            } else z72_movie_menu_row_status(&item[5],row,source->value());
+            z72_movie_menu_row_status(&movie.rows[row][5],row,source->value());
             return;
         }
         ++row;

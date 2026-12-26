@@ -2,9 +2,9 @@
 
 ## 中文
 
-1. 在照片模式选择 **AF-S** 或 **AF-C**。打开 **i 菜单 → [AF 区域模式](photo-af-area.md)**，上排选自动区域或宽区域 S、L、C1、C2，下排选鸟类，按 OK 确认。
-2. 自动区域会在取景画面内搜索鸟类。宽区域只在红色区域框内搜索。要独立调节宽高，在「照片拍摄菜单 → 自定义宽区域 AF」中配置 C1 或 C2，将「主体识别」设为「鸟类」，再调节「对焦区域大小」。
-3. 取景时出现黄色识别框，按 **AF-ON** 对鸟类目标对焦。AF-S 单次对焦，AF-C 连续对焦。也可以在 f2「自定义控制」里将鸟类 AF 区域分配给现有的 AF 区域快捷键。
+1. 选择 **AF-S**、**AF-C** 或视频 **AF-F**。打开 **i 菜单 → [AF 区域模式](photo-af-area.md)**，上排选自动区域或宽区域 S、L、C1、C2，下排选鸟类，按 OK 确认。
+2. 自动区域会在取景画面内搜索鸟类。宽区域只在红色区域框内搜索。要独立调节宽高，在「当前拍摄菜单 → 自定义宽区域 AF」中配置 C1 或 C2，将「主体识别」设为「鸟类」，再调节「对焦区域大小」。
+3. 取景时出现黄色识别框，按 **AF-ON** 对鸟类目标对焦。AF-S 单次对焦，AF-C 连续对焦。视频 AF-F 自动连续对焦，半按快门锁定焦点。照片模式也可以在 f2「自定义控制」里将鸟类 AF 区域分配给现有的 AF 区域快捷键。
 
 鸟类 AF 先寻找鸟身和鸟头，再在鸟头附近定位眼睛。眼点置信度不足或超出对焦区域时沿用鸟头位置。识别框随取景更新，跟丢后重新搜索。目标过小、被遮挡或移出宽区域时，识别框可能消失。
 
@@ -12,9 +12,9 @@
 
 ## English
 
-1. In photo mode, select **AF-S** or **AF-C**. Open **i menu → [AF-area mode](photo-af-area.md#english)**. Select Auto-area or Wide-area S, L, C1 or C2 in the top row, select Birds in the bottom row and press OK.
-2. Auto-area AF searches the live view for birds. Wide-area AF searches within the red area. To set the width and height independently, open **Photo Shooting Menu → Custom wide-area AF**, choose C1 or C2, set **Subject detection** to **Birds**, and adjust **Focus area size**.
-3. The yellow detection box appears in live view. Press **AF-ON** to focus on the detected bird. AF-S focuses once and AF-C focuses continuously. You can also assign the bird AF areas to the existing AF-area shortcuts under f2 **Custom controls**.
+1. Select **AF-S**, **AF-C** or movie **AF-F**. Open **i menu → [AF-area mode](photo-af-area.md#english)**. Select Auto-area or Wide-area S, L, C1 or C2 in the top row, select Birds in the bottom row and press OK.
+2. Auto-area AF searches the live view for birds. Wide-area AF searches within the red area. To set the width and height independently, open **either shooting menu → Custom wide-area AF**, choose C1 or C2, set **Subject detection** to **Birds**, and adjust **Focus area size**.
+3. The yellow detection box appears in live view. Press **AF-ON** to focus on the detected bird. AF-S focuses once and AF-C focuses continuously. Movie AF-F focuses automatically and locks on a half-press. In photo mode you can also assign the bird AF areas to the existing AF-area shortcuts under f2 **Custom controls**.
 
 Bird AF finds the body and head, then looks for an eye near the head. It keeps the head position when the eye confidence is low or the eye falls outside the focus area. The box follows the target in live view, and the camera resumes searching if it loses the target. Small, obscured, or out-of-area targets may lose the box.
 

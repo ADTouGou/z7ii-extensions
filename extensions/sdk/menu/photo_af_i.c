@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MIT */
-/* C 1.70 photo AF picker. Both entry points consume a snapshot of the
+/* C 1.70 photo and movie AF picker. Both entry points consume a snapshot of the
  * currently available registered areas; the camera filters its own rows. */
 #include "photo_af.h"
 #include "photo_af_i.h"
@@ -62,7 +62,7 @@ static void af_i_copy(void *destination,const void *source,z72_u32 bytes)
     ((void (*)(void *,const void *,z72_u32))0x10360facu)(destination,source,bytes);
 }
 
-static struct af_picker picker;
+static struct af_picker af_i_picker;
 static z72_u32 subject_keys[AF_OFF];
 static z72_u32 page_scene,page_bank;
 static void af_i_build(z72_u32 variant);
@@ -98,9 +98,9 @@ static int af_i_open_picker(z72_u32 scene,z72_u32 bank,z72_u32 stock)
         if (bank) selected=index ? index+3 : AF_SINGLE;
         else selected=index<2 ? index+1+(scene==AF_I_AF_C_SCENE) : index+2;
     }
-    af_picker_open(&picker,available,selected,z72_af_subject(bank,Z72_SUBJECT_AF_WIDE),
+    af_picker_open(&af_i_picker,available,selected,z72_af_subject(bank,Z72_SUBJECT_AF_WIDE),
                    z72_af_subject(bank,Z72_SUBJECT_AF_AUTO));
-    if (!picker.subject_label) return 0;
+    if (!af_i_picker.subject_label) return 0;
     /* Keep valid resource IDs for the C 1.70 tile builder and hit testing.
      * Only the lower row uses these keys; the HUD and wheel keep their masks. */
     for (z72_u32 i=0;i<AF_OFF;++i)
@@ -121,22 +121,22 @@ static int af_i_open_picker(z72_u32 scene,z72_u32 bank,z72_u32 stock)
 
 static z72_u32 af_i_first(z72_u32 row)
 {
-    return (row ? picker.subject : picker.area)&~(AF_COLUMNS-1u);
+    return (row ? af_i_picker.subject : af_i_picker.area)&~(AF_COLUMNS-1u);
 }
 
 static z72_u32 af_i_icon(z72_u32 row,z72_u32 column)
 {
-    z72_u32 count=row ? picker.subject_count : picker.area_count;
+    z72_u32 count=row ? af_i_picker.subject_count : af_i_picker.area_count;
     if (!column || column==AF_STRIDE-1)
         return count>1 ? (column ? AF_I_RIGHT : AF_I_LEFT) : 0;
     z72_u32 index=af_i_first(row)+column-1;
     if (index>=count) return 0;
     if (row) {
-        z72_u32 i=picker.subjects[index];
-        if (i==AF_OFF) return picker.areas[picker.area]==Z72_AF_TRACKING ? 0xd7 : AF_I_OFF;
+        z72_u32 i=af_i_picker.subjects[index];
+        if (i==AF_OFF) return af_i_picker.areas[af_i_picker.area]==Z72_AF_TRACKING ? 0xd7 : AF_I_OFF;
         return subject_keys[i];
     }
-    z72_u32 id=picker.areas[index];
+    z72_u32 id=af_i_picker.areas[index];
     /* Use the i-menu masks, except for the registered dynamic S/M pair. */
     static const unsigned short stock[]={0,0x107a,0x10b3,0,0x10b9,0x10b7,0,0,0x10b1};
     if (id<=AF_AUTO && stock[id]) return stock[id];
@@ -145,14 +145,14 @@ static z72_u32 af_i_icon(z72_u32 row,z72_u32 column)
 
 static z72_u32 af_i_title(z72_u32 row)
 {
-    z72_u32 id=picker.areas[picker.area];
+    z72_u32 id=af_i_picker.areas[af_i_picker.area];
     if (!row) return z72_photo_af_name(id);
-    z72_u32 subject=af_subjects[picker.subjects[picker.subject]].subject;
-    return picker.subject_label(picker.subject_count==1 ? ~0u : subject);
+    z72_u32 subject=af_subjects[af_i_picker.subjects[af_i_picker.subject]].subject;
+    return af_i_picker.subject_label(af_i_picker.subject_count==1 ? ~0u : subject);
 }
 
 /* One synchronous RGBA tile, using the same native texture command as the
- * photo picker. No new slots in the shared live-view icon atlas. */
+ * photo af_i_picker. No new slots in the shared live-view icon atlas. */
 static void af_i_subject_draw(z72_u32 widget,z72_u32 subject,int white)
 {
     static _Alignas(64) z72_u32 pixels[32*32];
@@ -219,9 +219,9 @@ static void af_i_paint(struct af_i_page *view)
         view->icons[i][2]=icon ? icon : AF_I_OFF;
         z72_u32 index=af_i_first(row)+column-1;
         int choice=icon && column && column<AF_STRIDE-1;
-        int cursor=choice && index==(row ? picker.subject : picker.area);
-        int saved=choice && (row ? picker.subjects[index]==picker.original_subject : index==picker.original_area);
-        z72_u32 color=cursor ? (row==picker.row ? AF_I_FOCUS : AF_I_OTHER) : AF_I_BACKGROUND;
+        int cursor=choice && index==(row ? af_i_picker.subject : af_i_picker.area);
+        int saved=choice && (row ? af_i_picker.subjects[index]==af_i_picker.original_subject : index==af_i_picker.original_area);
+        z72_u32 color=cursor ? (row==af_i_picker.row ? AF_I_FOCUS : AF_I_OTHER) : AF_I_BACKGROUND;
         if (icon) CALL(0x106361cdu,void,z72_u32,z72_u32)(widget,icon);
         CALL(0x106361b7u,void,z72_u32,z72_u32)(widget,!!icon);
         WORD(widget+0xb0)=color;
@@ -334,7 +334,7 @@ static z72_u32 af_i_root_ok(void)
 static z72_u32 af_i_confirm(void)
 {
     if (z72_af_bank()!=page_bank || (z72_af_i_open() &&
-        (CALL(0x1060e05fu,z72_u32,void)() || !af_picker_apply(&picker,page_bank)))) return 0;
+        (CALL(0x1060e05fu,z72_u32,void)() || !af_picker_apply(&af_i_picker,page_bank)))) return 0;
     return CALL(0x105c2055u,z72_u32,void)();
 }
 
@@ -352,8 +352,8 @@ static z72_u32 af_i_direction(z72_u32 direction,z72_u32 native,int stick)
         (stick && CALL(0x1063c7d5u,z72_u32,z72_u32)(0x1151)==3))
         return CALL(native,z72_u32,void)();
     direction=z72_photo_i_setting_direction(direction);
-    if (direction>=2) af_picker_step(&picker,picker.row && picker.subject_count>1,direction==2);
-    else picker.row^=1;
+    if (direction>=2) af_picker_step(&af_i_picker,af_i_picker.row && af_i_picker.subject_count>1,direction==2);
+    else af_i_picker.row^=1;
     return af_i_changed();
 }
 
@@ -362,10 +362,10 @@ static z72_u32 af_i_dial(z72_u32 key)
     if (!z72_af_i_open()) return CALL(WORD(0x116d1f4cu+(key-0x41)*8),z72_u32,void)();
     if (CALL(0x1063c7d5u,z72_u32,z72_u32)(0x116b)==2) return 0;
     z72_u32 row=key>=0x43;
-    if (row && picker.subject_count==1) return 0;
+    if (row && af_i_picker.subject_count==1) return 0;
     z72_u32 steps=CALL(0x10542629u,z72_u32,void)();
     if (!steps) steps=1;
-    while (steps--) af_picker_step(&picker,row,key==0x42 || key==0x43);
+    while (steps--) af_picker_step(&af_i_picker,row,key==0x42 || key==0x43);
     return af_i_changed();
 }
 
@@ -394,7 +394,7 @@ static z72_u32 af_i_settings_touch(void)
             for (z72_u32 i=0;i<AF_TILES;++i) {
                 if (WORD(WORD(entries[i+1][0]+4))!=WORD(widget)) continue;
                 z72_u32 row=i/AF_STRIDE,column=i%AF_STRIDE;
-                if (!af_i_icon(row,column) || (row && picker.subject_count==1)) return 0;
+                if (!af_i_icon(row,column) || (row && af_i_picker.subject_count==1)) return 0;
                 if (AF_I_BYTE(touch+8)) {
                     WORD(AF_I_APP_STATE+0x30)=widget;
                     return 1;
@@ -402,11 +402,11 @@ static z72_u32 af_i_settings_touch(void)
                 z72_u32 pressed=WORD(AF_I_APP_STATE+0x30);
                 WORD(AF_I_APP_STATE+0x30)=0;
                 if (pressed!=widget || !CALL(0x106375b7u,z72_u32,z72_u32,z72_u32)(widget,touch+0x12)) return 0;
-                if (!column || column==AF_STRIDE-1) af_picker_step(&picker,row,column!=0);
+                if (!column || column==AF_STRIDE-1) af_picker_step(&af_i_picker,row,column!=0);
                 else {
                     z72_u32 index=af_i_first(row)+column-1;
-                    if (row==picker.row && index==(row ? picker.subject : picker.area)) return af_i_confirm();
-                    af_picker_choose(&picker,row,index);
+                    if (row==af_i_picker.row && index==(row ? af_i_picker.subject : af_i_picker.area)) return af_i_confirm();
+                    af_picker_choose(&af_i_picker,row,index);
                 }
                 return af_i_changed();
             }

@@ -4,13 +4,13 @@
 
 ## 简体中文
 
-在「照片拍摄菜单 → **增强动物识别**」选择「开」，即可同时启用猫和狗的补检。v0.45.0 默认关闭。关闭后仍可使用原厂动物识别。使用 `1.70-r5` 宿主，将同一套 `Z72APP.BIN`、`Z72MAIN.BIN`、`Z72SLV.BIN` 和 `Z72SMAIN.BIN` 放在同一张卡的根目录。 [安装说明](quick-start.md#复制模块)
+在照片或视频拍摄菜单的 **增强动物识别** 中选择「开」，即可同时启用猫和狗的补检。两种模式分别保存开关，默认均为关。关闭后仍可使用原厂动物识别。使用 `1.70-r5` 宿主，将同一套 `Z72APP.BIN`、`Z72MAIN.BIN`、`Z72SLV.BIN` 和 `Z72SMAIN.BIN` 放在同一张卡的根目录。 [安装说明](quick-start.md#复制模块)
 
-1. 在照片模式选择 AF-S 或 AF-C，打开 **i 菜单 → AF 区域模式**。
+1. 选择 AF-S、AF-C 或视频 AF-F，打开 **i 菜单 → AF 区域模式**。
 2. 上排选择自动区域或宽区域 S、L、C1、C2，下排选择「动物」，按 OK 确认。 [区域选择](photo-af-area.md)
-3. 半按快门或按 AF-ON 对焦。原厂候选优先。没有候选时，副 E6 的 Gen4 V8 模型先定位头部，再检查双眼。锁定双眼时取两眼中点附近作为候选位置。主 E6 要求相同取景区域内的两次有效检测在 180 ms 内位置和大小相近，再平滑候选框并用当前画面复核。 [PR #61](https://github.com/JKWTCN/z7ii-extensions/pull/61)
+3. AF-S 和 AF-C 可半按快门或按 AF-ON 对焦。视频 AF-F 自动对焦，半按快门锁定焦点。原厂候选优先。没有候选时，副 E6 的 Gen4 V8 模型先定位头部，再检查双眼。锁定双眼时取两眼中点附近作为候选位置。主 E6 要求相同取景区域内的两次有效检测在 180 ms 内位置和大小相近，再平滑候选框并用当前画面复核。 [PR #61](https://github.com/JKWTCN/z7ii-extensions/pull/61)
 
-开关保存在模块加载卡的 `EXTENSIONS/PETMODE.CFG`，FAT32 使用 `Z72EXT/PETMODE.CFG`。升级时原「猫」「狗」均读作「开」，原「关」保持关闭。若需降级后恢复原物种选择，请在重新保存开关前备份该文件。
+照片使用 `PETMODE.CFG`，视频使用 `PETMOV.CFG`。两者保存在模块加载卡的 `EXTENSIONS` 目录，FAT32 使用 `Z72EXT`。升级时原「猫」「狗」均读作「开」，原「关」保持关闭。若需降级后恢复原物种选择，请在重新保存开关前备份该文件。
 
 ### v0.45.0 实机记录
 
@@ -68,13 +68,13 @@ Z 7 II 实机确认了副核推理与往返计时，295 次完成的请求中返
 
 ## English
 
-Choose **Photo Shooting Menu → Enhanced animal detection → On** to enable supplementary detection for both cats and dogs. The default is Off. Nikon animal detection remains available when the enhancement is off. Use host `1.70-r5` and copy `Z72APP.BIN`, `Z72MAIN.BIN`, `Z72SLV.BIN` and `Z72SMAIN.BIN` from the same package to the root of one card. [Installation guide](quick-start.md#copy-the-module)
+Choose **Enhanced animal detection → On** in the Photo or Movie Shooting Menu to enable supplementary detection for both cats and dogs. Each mode has its own switch. Both default to Off. Nikon animal detection remains available when the enhancement is off. Use host `1.70-r5` and copy `Z72APP.BIN`, `Z72MAIN.BIN`, `Z72SLV.BIN` and `Z72SMAIN.BIN` from the same package to the root of one card. [Installation guide](quick-start.md#copy-the-module)
 
-1. In photo mode, select AF-S or AF-C and open **i menu → AF-area mode**.
+1. Select AF-S, AF-C or movie AF-F and open **i menu → AF-area mode**.
 2. Select Auto-area or Wide-area S, L, C1 or C2 in the top row. Select Animals in the bottom row and press OK. [AF-area selection](photo-af-area.md#english)
-3. Half-press the shutter-release button or press AF-ON. Nikon candidates take priority. When there are none, the Gen4 V8 model on the second EXPEED 6 locates the head and checks both eyes. An eye lock places the candidate near their midpoint. The main processor requires two detections with similar positions and sizes in the same area within 180 ms. It smooths the box and checks it against the current frame before submission. [PR #61](https://github.com/JKWTCN/z7ii-extensions/pull/61)
+3. In AF-S or AF-C, half-press the shutter or press AF-ON. Movie AF-F focuses continuously and locks on a half-press. Nikon candidates take priority. When there are none, the Gen4 V8 model on the second EXPEED 6 locates the head and checks both eyes. An eye lock places the candidate near their midpoint. The main processor requires two detections with similar positions and sizes in the same area within 180 ms. It smooths the box and checks it against the current frame before submission. [PR #61](https://github.com/JKWTCN/z7ii-extensions/pull/61)
 
-The module card stores the switch in `EXTENSIONS/PETMODE.CFG` or `Z72EXT/PETMODE.CFG` on FAT32. Existing Cat and Dog settings both load as On. Off stays off. To preserve a species selection for an older version, back up this file before saving the switch again.
+Photos use `PETMODE.CFG` and movies use `PETMOV.CFG`. Both files live in `EXTENSIONS` on the module card, or `Z72EXT` on FAT32. Existing Cat and Dog settings both load as On. Off stays off. To preserve a species selection for an older version, back up this file before saving the switch again.
 
 ### v0.45.0 camera results
 

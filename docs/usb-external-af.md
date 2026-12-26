@@ -13,31 +13,31 @@ flowchart TD
 
 ## 中文
 
-照片 AF-S／AF-C 支持「宽区域 AF（外接）」和「自动区域 AF（外接）」。ZBridge 在 Android 手机上本地识鸟，通过 USB 把目标框传回相机，由相机执行对焦。宽区域只采用中心落在当前对焦框内的目标，自动区域搜索整幅取景画面。
+AF-S、AF-C 和视频 AF-F 支持「宽区域 AF（外接）」和「自动区域 AF（外接）」。ZBridge 在 Android 手机上本地识鸟，通过 USB 把目标框传回相机，由相机执行对焦。宽区域只采用中心落在当前对焦框内的目标，自动区域搜索整幅取景画面。
 
 ### 连接与拍摄
 
 1. 在 Z 7 II 上按[快速开始](quick-start.md#复制模块)安装当前标准卡载包。手机需为 Android 7.0 或更新版本。 [下载 ZBridge APK](https://github.com/JKWTCN/ZBridge/releases)
-2. 在相机上选择照片 AF-S 或 AF-C，将 USB 模式设为 MTP/PTP。在照片拍摄菜单或 i 菜单的「AF 区域模式」选择带 USB 插头图标的外接选项。闭合边框表示宽区域，四角边框表示自动区域。
+2. 将相机 USB 模式设为 MTP/PTP。在 **i 菜单 → [AF 区域模式](photo-af-area.md)** 中，上排选自动区域或宽区域 S、L、C1、C2，下排选带 USB 插头图标的外接识别，按 OK 确认。
 3. 用支持 OTG 的数据线连接手机和相机。在 ZBridge 的「USB 外接识别」卡片点「开始 USB 识别」，允许应用访问 USB 设备，并将应用保持在前台。下方蓝牙遥控卡片的「相机未连接」表示蓝牙状态，USB 识别可以独立运行。
-4. 手机与相机取景会显示识别框。半按快门或按 AF-ON 启动对焦。结束时在 ZBridge 点「停止 USB 识别」。
+4. 手机与相机取景会显示识别框。AF-S 和 AF-C 下半按快门或按 AF-ON 启动对焦。视频 AF-F 自动连续对焦，半按快门锁定焦点。结束时在 ZBridge 点「停止 USB 识别」。
 
-可用波轮或 [f2 AF 区域快捷切换](af-area-shortcut.md) 选择外接区域。要自定义搜索框大小，在「照片拍摄菜单 → 自定义宽区域 AF → C1 或 C2 → 主体识别」选「外接识别」，再启用对应预设。 [C1／C2 设置](custom-wide-area-af.md)
+可用波轮或照片模式的 [f2 AF 区域快捷切换](af-area-shortcut.md) 选择外接区域。要自定义搜索框大小，在「当前拍摄菜单 → 自定义宽区域 AF → C1 或 C2 → 主体识别」选「外接识别」，再启用对应预设。 [C1／C2 设置](custom-wide-area-af.md)
 
 独立外接区域的选择保存在本次模块加载卡的 `EXTENSIONS/USBAF.CFG`。C1／C2 预设和 f2 绑定分别由同卡的 `WIDEAF.CFG` 与 `AFAREA.CFG` 管理。
 
 ## English
 
-**Wide-area AF (external)** and **Auto-area AF (external)** are available in photo AF-S and AF-C. ZBridge detects birds on the Android phone and sends the subject box back over USB. The camera handles autofocus. Wide-area AF uses detections whose centers fall inside the current focus area. Auto-area AF searches the full live-view frame. [Detection and focus flowchart](#识别与对焦--detection-and-focus)
+**Wide-area AF (external)** and **Auto-area AF (external)** are available in AF-S, AF-C and movie AF-F. ZBridge detects birds on the Android phone and sends the subject box back over USB. The camera handles autofocus. Wide-area AF uses detections whose centers fall inside the current focus area. Auto-area AF searches the full live-view frame. [Detection and focus flowchart](#识别与对焦--detection-and-focus)
 
 ### Connect and shoot
 
 1. Follow the [Quick Start guide](quick-start.md#copy-the-module) to install the current standard card package on the Nikon Z 7 II. The phone requires Android 7.0 or later. [Download the ZBridge v1.0 APK](https://github.com/JKWTCN/ZBridge/releases/tag/v1.0)
-2. Select photo AF-S or AF-C and set the camera's USB mode to MTP/PTP. Under **AF-area mode** in the Photo Shooting Menu or the i menu, select an external option marked with a USB plug. A closed frame indicates wide-area AF. Four corner marks indicate auto-area AF.
+2. Set the camera’s USB mode to MTP/PTP. Open **i menu → [AF-area mode](photo-af-area.md#english)**. Choose Auto-area or Wide-area S, L, C1 or C2 in the top row. Select the USB plug in the bottom row and press OK.
 3. Connect the phone and camera with a USB OTG data cable. Start USB recognition in ZBridge, grant USB device access, and keep the app in the foreground. The Bluetooth remote-control card below it reports Bluetooth status. USB recognition runs independently.
-4. The phone and camera show the detected subject box. Half-press the shutter button or press AF-ON to focus. Tap the stop button in ZBridge when finished.
+4. The phone and camera show the detected subject box. In AF-S or AF-C, half-press the shutter or press AF-ON to focus. Movie AF-F focuses continuously and locks on a half-press. Tap the stop button in ZBridge when finished.
 
-The command dials and [f2 AF-area shortcuts](af-area-shortcut.md) can select the external AF areas. For a resizable focus area, set **Photo Shooting Menu → Custom wide-area AF → C1 or C2 → Subject detection** to **External recognition**, then select that preset. [C1/C2 setup](custom-wide-area-af.md#english)
+The command dials and photo-mode [f2 AF-area shortcuts](af-area-shortcut.md) can select the external AF areas. For a resizable focus area, set **either shooting menu → Custom wide-area AF → C1 or C2 → Subject detection** to **External recognition**, then select that preset. [C1/C2 setup](custom-wide-area-af.md#english)
 
 The dedicated external AF selection is stored in `EXTENSIONS/USBAF.CFG` on the card that loaded the module. C1/C2 presets and f2 assignments use `WIDEAF.CFG` and `AFAREA.CFG` on the same card.
 

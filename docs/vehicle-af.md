@@ -1,6 +1,6 @@
 # 车辆 AF / Vehicle AF
 
-照片和视频可用 AF-S 或 AF-C，视频还可用 AF-F。从 **当前拍摄菜单 → AF 区域模式** 或 **i 菜单 → AF 区域模式** 选择「自动区域 AF（车辆）」或「宽区域 AF（车辆）」。需要调整宽区域尺寸时，在「照片拍摄菜单 → 自定义宽区域 AF → C1／C2 → 主体识别」中选择「车辆」。指令拨盘和照片模式的 f2 AF 区域快捷键也可调用车辆区域。在宽区域模式中，车辆中心须位于搜索范围内。
+照片和视频可用 AF-S 或 AF-C，视频还可用 AF-F。在 **i 菜单 → [AF 区域模式](photo-af-area.md)** 中，上排选自动区域或宽区域 S、L、C1、C2，下排选车辆，按 OK 确认。需要调整宽区域尺寸时，在「当前拍摄菜单 → 自定义宽区域 AF → C1／C2 → 主体识别」中选择「车辆」。指令拨盘和照片模式的 f2 AF 区域快捷键也可调用车辆区域。在宽区域模式中，车辆中心须位于搜索范围内。
 
 取景时黄色框标出模型检测到的车辆。半按快门或按 AF-ON 时，相机使用车辆中心附近的候选对焦。独立区域选择保存在加载模块的卡上的 `EXTENSIONS/CARAF.CFG`。
 
@@ -8,7 +8,7 @@
 
 ## English
 
-Use AF-S or AF-C in either mode, or AF-F for movies. Choose **Auto-area AF (vehicles)** or **Wide-area AF (vehicles)** under **AF-area mode** in the active shooting menu or the **i** menu. For a resizable region, set **Photo Shooting Menu → Custom wide-area AF → C1/C2 → Subject detection** to **Vehicles**. You can also use the command dial or an f2 AF-area shortcut in photo mode. Wide-area AF uses candidates whose centers are inside the selected region.
+Use AF-S or AF-C in either mode, or AF-F for movies. Open **i menu → [AF-area mode](photo-af-area.md#english)**. Choose Auto-area or Wide-area S, L, C1 or C2 in the top row, select **Vehicles** below and press OK. For a resizable region, set **either shooting menu → Custom wide-area AF → C1/C2 → Subject detection** to **Vehicles**. You can also use the command dial or an f2 AF-area shortcut in photo mode. Wide-area AF uses candidates whose centers are inside the selected region.
 
 The yellow box shows the detected vehicle in live view. Half-press the shutter-release button or press AF-ON to focus near its center. The dedicated AF area selection is saved in `EXTENSIONS/CARAF.CFG` on the module card.
 

@@ -7,7 +7,7 @@
 
 typedef z72_u32 u32;
 enum { LBL_TITLE, LBL_OFF, LBL_ON, LBL_COUNT };
-enum { PET_MODE_ID = 0x3652u, PHOTO_STATUS_SLOT = 268u, MOVIE_STATUS_SLOT = 267u };
+enum { PET_MODE_ID = 0x3652u, STATUS_SLOT = 268u };
 
 struct pet_choice_page {
     u32 header[6], title[24], rows[2][7], maps[2];
@@ -78,16 +78,13 @@ static const struct extension_settings_profile profiles[] = {
 static u32 status(void) { return mode(Z72_AF_PHOTO) ? 0xd2u : 0xd1u; }
 static u32 movie_status(void) { return mode(Z72_AF_MOVIE) ? 0xd2u : 0xd1u; }
 
-static u32 publish_status(u32 bank, u32 slot)
+static u32 status_text_slot(void)
 {
     static const char *const texts[2] = {"OFF", "ON"};
-    if (!Z72_SWITCH_WORD(0xb20287b8u + 12u * slot)) return 0u;
-    Z72_SWITCH_CALL(0x10636a07u, void, const char *, u32, u32)(texts[mode(bank)], slot, 2);
-    return slot;
+    if (!Z72_SWITCH_WORD(0xb20287b8u + 12u * STATUS_SLOT)) return 0u;
+    Z72_SWITCH_CALL(0x10636a07u, void, const char *, u32, u32)(texts[mode(Z72_AF_PHOTO)], STATUS_SLOT, 2);
+    return STATUS_SLOT;
 }
-
-static u32 status_text_slot(void) { return publish_status(Z72_AF_PHOTO, PHOTO_STATUS_SLOT); }
-static u32 movie_text_slot(void) { return publish_status(Z72_AF_MOVIE, MOVIE_STATUS_SLOT); }
 
 static void init(const u32 *page)
 {
@@ -186,7 +183,7 @@ static const unsigned short *label(u32 language, u32 offset)
 }
 
 static const struct z72_feature_setup movie_menu = {
-    .open = open_movie, .value = movie_status, .value_text_slot = movie_text_slot,
+    .open = open_movie, .value = movie_status,
 };
 
 static const struct z72_feature_setup pet_menu = {

@@ -224,7 +224,8 @@ int z72_photo_af_select(u32 bank,u32 id)
 /* Movie lacks photo IDs 1 and 3. All other native IDs are stable. */
 static u32 native_row(u32 bank,u32 id)
 {
-    return id-1-(bank==Z72_AF_MOVIE ? (id==2 ? 1 : 2) : 0);
+    if (bank==Z72_AF_PHOTO) return id-1;
+    return id==2 ? 0 : id-3;
 }
 
 /* Bind both OK and touch to a specific page and row. A native area can
