@@ -33,6 +33,11 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 - **柔光**同步到 JPG 的缩略图、小预览和大预览，包括 NEF+JPEG 中的 JPG。黑柔和白柔的光晕半径随预览尺寸缩放。 [柔光](docs/soft-glow.md)
 - **Soft glow** now applies Black mist and White mist to JPEG thumbnails and both embedded previews, including the JPEG in NEF+JPEG capture. The glow radius scales with preview size. [Soft glow](docs/soft-glow.md#english)
 
+### 播放与传输 / Playback and transfer
+
+- 新增**安卓互传**。回放 i 菜单可发送单张 JPEG，设定菜单可批量选择最多 16 张。兼容的安卓手机可通过系统互传确认并接收原图。接收端仅测试了小米 14 Pro（HyperOS 4.0.2.0），功能文档含同图实测对比。 [安卓互传](docs/android-transfer.md)
+- Added **Android transfer**. Send one JPEG from the playback i menu or select up to 16 in the Setup Menu. Compatible Android phones can accept original JPEGs through system sharing. Receiver testing covered the Xiaomi 14 Pro running HyperOS 4.0.2.0. The feature guide includes timings for the same image across development builds. [Android transfer](docs/android-transfer.md#english)
+
 ### 自动对焦 / Autofocus
 
 - **增强人脸识别**改为按帧唤醒主 E6 的识别任务，空闲时等待事件。已通过 Z 7 II 实机验证。 [增强人脸识别](docs/enhanced-face-detection.md#按帧唤醒--wake-on-frame-arrival)

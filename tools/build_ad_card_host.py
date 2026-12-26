@@ -2,6 +2,7 @@
 import argparse
 from hashlib import sha256
 from pathlib import Path
+import re
 import struct
 import sys
 
@@ -45,8 +46,7 @@ def main():
     checksums = dict(line.split(maxsplit=1)[::-1] for line in
                      (args.baseline / 'SHA256SUMS').read_text(encoding='ascii').splitlines())
     feature_images = ('Z72APP.BIN', 'Z72SLV.BIN')
-    names = (*feature_images, 'Z72NPCAL.BIN', *(f'SHUTTER{i}.WAV' for i in range(1, 6)),
-             'VERSION', 'LICENSE', 'NOTICE')
+    names = (*feature_images, 'Z72NPCAL.BIN', *(f'SHUTTER{i}.WAV' for i in range(1, 6)), 'LICENSE')
     files = {}
     for name in names:
         if name in feature_images:
@@ -56,6 +56,16 @@ def main():
             if sha256(data).hexdigest() != checksums.get(name):
                 raise ValueError(f'Published baseline checksum mismatch for {name}')
             files[name] = data
+
+    header = (ROOT / 'extensions/sdk/core/version.h').read_text(encoding='utf-8-sig')
+    version = re.search(r'^#define\s+Z72_MODULE_VERSION\s+"([^"]+)"', header, re.MULTILINE)
+    if not version:
+        raise ValueError('Missing Z72_MODULE_VERSION in the source tree')
+    files['VERSION'] = (version[1] + '\n').encode('ascii')
+    files['NOTICE'] = (ROOT / 'NOTICE').read_text(encoding='utf-8').encode('utf-8')
+    licenses = ROOT / 'extensions/plugins/android_mta/third_party'
+    for name in ('LICENSE-BearSSL.txt', 'LICENSE-Menu-Font.txt'):
+        files[name] = (licenses / name).read_text(encoding='utf-8').encode('utf-8')
 
     files['Z72MAIN.BIN'] = files.pop('Z72APP.BIN')
     stage_companion(files)

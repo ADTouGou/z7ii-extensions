@@ -2,6 +2,7 @@
 
 import argparse
 from pathlib import Path
+import tarfile
 import tempfile
 import zlib
 
@@ -35,6 +36,8 @@ CORE = (
     "display/lcd_orientation.c",
     "menu/playback_menu.c",
     "menu/playback_i.c",
+    "menu/photo_grid.c",
+    "menu/photo_grid_catalog.c",
     "menu/setup_switch.c",
     "playback/playback.c",
     "menu/feature_labels.c",
@@ -134,7 +137,9 @@ FEATURES = {
     ),
     "z72_wifi_settings": ("wifi_settings/radio.c", "wifi_settings/menu.c", "wifi_settings/settings.c"),
     "z72_ftp_upload": ("ftp_upload/service.c", "ftp_upload/settings.c", "ftp_upload/menu.c",
-                      "ftp_upload/grid.c", "ftp_upload/grid_catalog.c", "ftp_upload/keyboard.c"),
+                      "ftp_upload/keyboard.c"),
+    "z72_android_mta_send": ("android_mta/send_main.c", "android_mta/send_menu.c",
+                             "android_mta/send_photo.c", "android_mta/send_peer.c", "android_mta/send_record.c"),
     "z72_browser_gallery": ("browser_gallery/service.c", "browser_gallery/preview.c",
                             "browser_gallery/settings.c", "browser_gallery/menu.c"),
     "z72_subject_tracking": ("subject_tracking/tracking.c",),
@@ -160,6 +165,8 @@ FEATURES = {
     "z72_menu_scroll": ("menu_scroll/scroll.c", "menu_scroll/trace.c"),
 }
 AUXILIARY = {
+    "z72_android_mta_send": ("android_mta/send_aux.c", None,
+                             ("mta_sender_request", "mta_sender_report", "mta_sender_data", "mta_sender_scan_start")),
     "z72_wifi_settings": ("wifi_settings/auxiliary.c", None, ()),
     "z72_ftp_upload": ("ftp_upload/auxiliary.c", "z72_aux_ftp", ("ftp_request", "ftp_result", "ftp_payload")),
     "z72_browser_gallery": ("browser_gallery/auxiliary.c", "z72_aux_browser_gallery",
@@ -174,6 +181,13 @@ SLAVE_MODELS = (
     ("PET", "pet_af/head.c", "z72_pet_af_infer"),
 )
 
+def extract_mta_bearssl(directory):
+    feature = EXTENSIONS / "plugins/android_mta"
+    with tarfile.open(feature / "third_party/bearssl-0.6-source.tar.gz") as archive:
+        archive.extractall(directory, filter="data")
+    return directory / "bearssl-0.6"
+
+
 def build_wireless(directory):
     plugins = EXTENSIONS / "plugins"
     units = [unit for name, unit in AUXILIARY.items() if name in FEATURES]
@@ -185,8 +199,22 @@ def build_wireless(directory):
     registry.write_text('#include "wireless_aux.h"\n' + declarations +
                         f'const struct z72_aux_network_client *const z72_aux_clients[] = '
                         f'{{{entries}0}};\n', encoding="ascii")
-    image, report = wifi_aux.build(SDK / "network/wireless_aux.c", *(plugins / path for path, _, _ in units),
-                                   registry, sdk_dir=SDK, include_dirs=(SDK / "abi", SDK / "network", SDK / "storage"))
+    sources = [plugins / path for path, _, _ in units]
+    includes = (SDK / "abi", SDK / "network", SDK / "storage")
+    feature = plugins / "android_mta"
+    bearssl = extract_mta_bearssl(directory)
+    runtime = feature / "freestanding"
+    includes += (runtime, bearssl / "inc", bearssl / "src")
+    defines = ("BR_USE_URANDOM=0", "BR_USE_WIN32_RAND=0")
+    sources.extend(feature / filename for filename in
+                   ("session.c", "send_scan.c", "send_gatt.c", "send_gatt_read.c", "group_owner.c",
+                    "send_job.c", "send_tls.c", "send_wire.c"))
+    sources.extend((runtime / "runtime.c", runtime / "arm926.S"))
+    sources.extend(sorted((bearssl / "src").glob("*/*.c")))
+    keep = ("wifi_aux_ap", "wifi_aux_sta", "wifi_aux_init", "wifi_aux_radio_stop", "wifi_aux_ap_stop",
+            "wifi_aux_control", "wifi_aux_services_enabled", *(name for _, _, names in units for name in names))
+    image, report = wifi_aux.build(SDK / "network/wireless_aux.c", *sources,
+                                   registry, sdk_dir=SDK, include_dirs=includes, defines=defines, keep=keep)
     (directory / "wireless_aux_blob.h").write_text(wifi_aux.header(image, report), encoding="ascii")
     exports = "".join(f'#define Z72_AUX_{name.upper()} {report["symbols"][name]}u\n'
                       for _, _, names in units for name in names)
@@ -213,6 +241,10 @@ def build(*, defines=("Z72_BIRD_S4",), menu_scroll_trace=False):
                 "static const unsigned char preview_data[] = {\n    " + ",\n    ".join(rows) + "\n};\n",
                 encoding="ascii")
         build_wireless(directory)
+        feature = EXTENSIONS / "plugins/android_mta"
+        bearssl = directory / "bearssl-0.6"
+        includes = (*SDK_INCLUDE_DIRS, directory, feature / "freestanding", bearssl / "inc", bearssl / "src")
+        record_source = feature / "send_record.c"
         favorite_keys = [zlib.crc32(name.encode("ascii")) | 0x80000000 for name in FEATURES]
         if len(set(favorite_keys)) != len(favorite_keys):
             raise ValueError("My Menu feature key collision")
@@ -227,9 +259,9 @@ def build(*, defines=("Z72_BIRD_S4",), menu_scroll_trace=False):
         registry.write_text('#include "features.h"\n' + declarations +
                             f'const struct z72_feature *const z72_feature_registry[] = '
                             f'{{{entries}}};\n', encoding="ascii")
-        return module.build(*sources, registry, sdk_dir=SDK, include_dirs=(*SDK_INCLUDE_DIRS, directory),
-                            defines=defines,
-                            check_sources=inline_hooks.check)
+        return module.build(*sources, registry, sdk_dir=SDK, include_dirs=includes,
+                            defines=defines, check_sources=inline_hooks.check,
+                            source_flags=((record_source, ("-mcpu=cortex-a7", "-O3")),))
 
 
 def main():
@@ -285,9 +317,15 @@ def build_slave(*, defines=("Z72_BIRD_S4",)):
             isp_sources += (plugins / "pixel_merge/post_slave.c",)
             isp_sources += (SDK / "core/runtime.c",)
             defines = (*defines, "Z72_PIXEL_MERGE_PEER")
+        feature = plugins / "android_mta"
+        bearssl = extract_mta_bearssl(Path(temp))
+        record_source = feature / "send_record.c"
+        isp_sources += (feature / "send_slave.c", record_source)
+        includes = (SDK / "core", feature / "freestanding", bearssl / "inc", bearssl / "src")
+        defines = (*defines, "Z72_MTA_TLS_SLAVE")
         return module.build(SDK / "core/subject_af_slave.c", *(plugins / path for _, path, _ in SLAVE_MODELS),
-                            registry, *isp_sources, slave=True, sdk_dir=SDK, include_dirs=(SDK / "core",),
-                            defines=("Z72_SUBJECT_AF_SLAVE", *defines))
+                            registry, *isp_sources, slave=True, sdk_dir=SDK, include_dirs=includes,
+                            defines=("Z72_SUBJECT_AF_SLAVE", *defines), source_flags=((record_source, ("-O3",)),))
 
 
 if __name__ == "__main__":

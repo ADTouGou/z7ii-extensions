@@ -57,10 +57,6 @@ jobs:
           body = re.split(r"^#{1,2}[ \t]+", changelog[heading.end():], maxsplit=1, flags=re.MULTILINE)[0]
           if not body.strip():
               raise SystemExit(f"Version.md has no release notes for {version}.")
-          package_version = Path("releases/latest/VERSION").read_text(encoding="utf-8-sig").strip()
-          if version != package_version:
-              raise SystemExit(f"Version.md ({version}) differs from releases/latest/VERSION ({package_version}).")
-
           header = Path("extensions/sdk/core/version.h").read_text(encoding="utf-8-sig")
           module_version = re.search(r'^#define\s+Z72_MODULE_VERSION\s+"([^"]+)"', header, re.MULTILINE)
           if not module_version or module_version[1] != version:
@@ -74,7 +70,7 @@ jobs:
 
           stage="$RUNNER_TEMP/z72-card-package"
           cmp NOTICE "$stage/NOTICE"
-          cmp releases/latest/VERSION "$stage/VERSION"
+          test "$(cat "$stage/VERSION")" = "$version"
           mkdir -p "$RUNNER_TEMP/release-assets"
           archive="$RUNNER_TEMP/release-assets/z7ii-extensions-$version-latest.zip"
           (
