@@ -153,6 +153,7 @@ FEATURES = {
     "z72_battery_percent": ("battery_percent/menu.c", "battery_percent/display.c"),
     "z72_control_panel_battery": ("control_panel_battery/menu.c", "control_panel_battery/panel.c"),
     "z72_photo_orientation": ("photo_orientation/photo_file.c", "photo_orientation/peer_write.c"),
+    "z72_self_timer_lamp": ("self_timer_lamp/lamp.c",),
     # Fires through the trap focus release engine; watches subject AF recognition jobs.
     "z72_auto_capture": ("auto_capture/capture.c", "auto_capture/settings.c", "auto_capture/menu.c"),
     # Opt-in completion of missing Exif lens brands in photos.
