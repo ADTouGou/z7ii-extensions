@@ -25,6 +25,9 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 - 主核独立内存扩大到 48 MiB，其中 47 MiB 由主模块镜像、BSS 和 SDK 工作缓冲共用，最后 1 MiB 用于读卡暂存。新增地址通过实机读写、地址镜像、拍照、录像和休眠唤醒诊断。副核独立区继续使用 15 MiB，原厂内存池容量沿用 r5。已安装 r5 的机身直接更新同一套四个 BIN。 [安装说明](docs/card-installation.md)
 - The main processor now has a 48 MiB dedicated window. The main image, BSS and SDK work buffers share 47 MiB, with the final 1 MiB reserved for card read staging. The added addresses passed on-camera read/write, aliasing, stills, video, and standby-wake checks. The secondary window remains 15 MiB and retains the r5 factory pool sizes. Cameras already on r5 can update all four BIN files together. [Installation guide](docs/card-installation.md#english)
 
+- 菜单和卡载资源、JPEG 编码备份、像素变化拍摄与机内合成、LUT 处理和视频录制优先使用主核独立内存，减少对原厂通用池和堆的占用。Open Gate 为待机截图预留 6 MiB。预拍继续使用原厂影像池。已通过 Z 7II 实机验证。 [内存分配说明](docs/card-installation.md#快速问答)
+- Menus, card assets, JPEG pixel backups, pixel shift shooting and merging, LUT processing and video recording now use the main processor’s dedicated memory first. This reduces demand on the factory General and Heap pools. Open Gate leaves 6 MiB available for standby screenshots. Pre-capture still uses the factory image pool. Verified on a Z 7II. [Memory allocation](docs/card-installation.md#english)
+
 ### 照片对焦快捷键 / Photo AF shortcuts
 
 - 照片 f2 新增「切换 AF-S/AF-C」，支持全部 13 个可分配按下动作的机身按键。自动区域 AF 下，将副选择器中央设为「选择中央对焦点」，按一下可调出白色跟踪框或将已移开的白框移回中央。再次按下保留白框，按减号键退出。两项均已通过 Z 7II 实机验证。 [设置与实机截图](docs/f2-custom-controls.md#对焦模式切换与白框回中)

@@ -7,7 +7,7 @@ extern unsigned char __memory_end[] __attribute__((visibility("hidden")));
 typedef z72_u32 u32;
 #define CALL(a,r,...) ((r (*)(__VA_ARGS__))(a))
 
-enum { SLOTS=16, NATIVE_RESERVE=2u<<20 };
+enum { SLOTS=32, NATIVE_RESERVE=2u<<20 };
 
 /* Match the card loader that actually relocated this image. Never lend
  * the read staging section, even if its mapping matches the private RAM. */
@@ -35,17 +35,28 @@ static int mapped(u32 start,u32 end)
     return 1;
 }
 
+static int valid(const struct z72_buffer *buffer,u32 bytes,u32 alignment)
+{
+    return buffer && !buffer->data && bytes && alignment>=64u && alignment<=(1u<<20) &&
+           !(alignment&(alignment-1u)) && bytes<=0xffffffffu-(alignment-1u);
+}
+
 /* Serialize first-fit placement without waiting on a preempted task.
  * Releases only clear the owner, so a concurrent release can leave a gap
  * unused this time but cannot move an extent during the scan. */
-static int reserve(struct z72_buffer *buffer,u32 bytes,u32 start,u32 end)
+int z72_buffer_acquire_local(struct z72_buffer *buffer,u32 bytes,u32 alignment,u32 keep)
 {
+    if (!valid(buffer,bytes,alignment)) return 0;
+    u32 end=local_end();
+    if (keep>=end) return 0;
+    end-=keep;
+    u32 mask=alignment-1u,start=((u32)__memory_end+mask)&~mask;
     bytes=(bytes+63u)&~63u;
     u32 idle=0;
     if (start<=(u32)__module_base || start>=end || bytes>end-start ||
         !__atomic_compare_exchange_n(&allocating,&idle,1,0,__ATOMIC_ACQUIRE,__ATOMIC_RELAXED)) return 0;
     struct allocation *free_slot=0;
-    while (bytes<=end-start) {
+    while (start<end && bytes<=end-start) {
         u32 next=start;
         for (u32 i=0;i<SLOTS;++i) {
             struct allocation *slot=&slots[i];
@@ -53,7 +64,7 @@ static int reserve(struct z72_buffer *buffer,u32 bytes,u32 start,u32 end)
                 free_slot=slot;
             } else if (slot->start<start+bytes && slot->end>next) next=slot->end;
         }
-        if (next!=start) { start=next;continue; }
+        if (next!=start) { start=(next+mask)&~mask;continue; }
         if (!free_slot || !mapped(start,start+bytes)) break;
         free_slot->start=start;
         free_slot->end=start+bytes;
@@ -65,30 +76,29 @@ static int reserve(struct z72_buffer *buffer,u32 bytes,u32 start,u32 end)
     return buffer->data!=0;
 }
 
-static int native(struct z72_buffer *buffer,u32 bytes)
+int z72_buffer_acquire_native(struct z72_buffer *buffer,u32 bytes,u32 alignment,u32 pool,u32 keep)
 {
-    u32 request=bytes+63u;
-    for (int pool=1;pool>=0;--pool) {
-        u32 id=*(volatile u32 *)(0xb1f7cbacu+20u*pool),info[4];
-        if ((int)id<=0 || CALL(0x10104788u,int,u32,u32 *)(id,info) || info[1] ||
-            info[3]<request || info[2]<request+NATIVE_RESERVE) continue;
-        void *raw=CALL(0x1034fe31u,void *,u32,u32)(request,pool);
-        if (!raw) continue;
-        *buffer=(struct z72_buffer){(unsigned char *)(((u32)raw+63u)&~63u),raw,
-                                    pool ? Z72_BUFFER_HEAP : Z72_BUFFER_GENERAL};
-        return 1;
-    }
-    return 0;
+    if (!valid(buffer,bytes,alignment) || pool>1u) return 0;
+    u32 mask=alignment-1u,request=bytes+mask;
+    u32 id=*(volatile u32 *)(0xb1f7cbacu+20u*pool),info[4];
+    if ((int)id<=0 || CALL(0x10104788u,int,u32,u32 *)(id,info) || info[1] ||
+        info[3]<request || info[2]<request || info[2]-request<keep) return 0;
+    void *raw=CALL(0x1034fe31u,void *,u32,u32)(request,pool);
+    if (!raw) return 0;
+    *buffer=(struct z72_buffer){(unsigned char *)(((u32)raw+mask)&~mask),raw,
+                                pool ? Z72_BUFFER_HEAP : Z72_BUFFER_GENERAL};
+    return 1;
 }
 
 int z72_buffer_acquire(struct z72_buffer *buffer,u32 bytes,u32 flags)
 {
-    if (!buffer || buffer->data || !bytes || bytes>0xffffffffu-NATIVE_RESERVE-63u) return 0;
-    if (flags==Z72_NATIVE_ONLY) return native(buffer,bytes);
-    if (flags!=Z72_LOCAL_ONLY && flags!=Z72_ALLOW_NATIVE) return 0;
-    u32 start=((u32)__memory_end+63u)&~63u;
-    if (reserve(buffer,bytes,start,local_end())) return 1;
-    return flags==Z72_ALLOW_NATIVE && native(buffer,bytes);
+    if (flags!=Z72_NATIVE_ONLY) {
+        if (flags!=Z72_LOCAL_ONLY && flags!=Z72_ALLOW_NATIVE) return 0;
+        if (z72_buffer_acquire_local(buffer,bytes,64u,0)) return 1;
+        if (flags==Z72_LOCAL_ONLY) return 0;
+    }
+    return z72_buffer_acquire_native(buffer,bytes,64u,1u,NATIVE_RESERVE) ||
+           z72_buffer_acquire_native(buffer,bytes,64u,0u,NATIVE_RESERVE);
 }
 
 void z72_buffer_release(struct z72_buffer *buffer)

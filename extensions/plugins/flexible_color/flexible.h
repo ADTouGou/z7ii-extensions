@@ -63,8 +63,8 @@ extern __attribute__((visibility("hidden"))) u32 cloud_profile_count,cloud_catal
 extern __attribute__((visibility("hidden"))) u32 cloud_confirmed,cloud_restore_pending,cloud_restore_last_attempt;
 extern __attribute__((visibility("hidden"))) u32 cloud_legacy_curves_ready;
 
-void *cloud_allocate_storage(void);
-void cloud_discard_storage(void *owner);
+int cloud_allocate_storage(void);
+void cloud_discard_storage(void);
 u32 cloud_scan_profiles(void);
 u32 cloud_scan_catalog(void);
 u32 cloud_catalog_match(void);
