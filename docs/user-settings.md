@@ -18,6 +18,10 @@
 
 ### 释放模式
 
+**设定菜单 → 释放模式自动确认**（默认关闭）。开启后，在照片 i 菜单或通过释放模式按钮打开五档选择界面，把黄色选框移到单张、L、H、H+ 或自拍即可应用，无需按 OK。可以继续移动选框，最后选中的档位生效。低速连拍速度和自拍延迟仍在「详情」里按原厂方式设定。
+
+开关单独保存在模块卡的 `EXTENSIONS/RELAUTO.CFG`（FAT32 为 `Z72EXT/RELAUTO.CFG`），各模式共用。
+
 **AUTO、P、S、A、M** 共用一份释放模式设置。在照片 i 菜单或用释放模式按钮选择单张、低速连拍 L、高速连拍 H、高速连拍（延长）或自拍，返回取景后，模块会在拍摄空闲时自动保存。比如选择 2 秒自拍，下次用同一张模块卡开机仍为 2 秒自拍。改回单张后，下次开机就是单张。
 
 普通档的 `RELEASE.CFG` 位于模块卡的顶层设置目录，自拍时同时保存 2、5、10 或 20 秒延迟。拍摄张数和间隔仍由机身的 c2 控制。升级后首次在普通档开机时，模块沿用机身当前值，避免误用旧版仅供退出 U 档时恢复的记录。
@@ -43,6 +47,10 @@ Pre-capture and pixel shift wait for the current capture to finish. RAW video, m
 **Hardware verified.** A Z 7II test confirmed that pre-capture and RAW video follow U modes, and resetting U1 clears only the U1 module settings.
 
 ### Release mode
+
+**Setup Menu → Auto apply release mode** is off by default. Turn it on to apply S, L, H, H extended or Self-timer as you move the highlight in the five-option selector. Open the selector from the photo i menu or with the release mode button. You can keep moving through the options without pressing OK. Use the native details screen to adjust continuous low speed or the self-timer delay.
+
+All modes share `EXTENSIONS/RELAUTO.CFG` on the module card (`Z72EXT/RELAUTO.CFG` on FAT32).
 
 **AUTO, P, S, A, and M** share one release mode. Choose Single frame, Continuous L, Continuous H, Continuous H (extended), or Self-timer from the photo **i menu** or with the release-mode button. Return to live view and the module saves the choice when shooting is idle. For example, choose the 2-second self-timer and it returns the next time you power on with the same module card. Choose Single frame again to start up in Single frame.
 

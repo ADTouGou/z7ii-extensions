@@ -3,7 +3,11 @@
 #include "extension_settings.h"
 #include "features.h"
 #include "inline_call.h"
+#include "diagnostics.h"
+#include "i_menu.h"
 #include "photo_capture_state.h"
+#include "release_page.h"
+#include "setup_switch.h"
 #include "../live_lut/full_master.h"
 
 typedef z72_u32 u32;
@@ -26,6 +30,71 @@ static int valid(u32 mode)
 }
 
 static struct extension_settings_file settings=Z72_EXTENSION_SETTINGS("RELEASE",0x314c4552u,valid);
+
+/* Global preference, independent of the release mode saved in each U slot. */
+enum { AUTO_ON_ID=0x38e0u };
+static int valid_switch(u32 value) { return value<=1; }
+static struct extension_settings_file preference=Z72_EXTENSION_SETTINGS("RELAUTO",0x3141525au,valid_switch);
+static u32 auto_apply;
+static struct setup_switch_menu choice;
+static z72_open_setup_choice open_choice;
+static u32 *parent_status,parent_row;
+
+static void load_auto_apply(void)
+{
+    auto_apply=extension_settings_select(&preference)==1;
+}
+
+static u32 auto_status(void) { return auto_apply ? 0xd2u : 0xd1u; }
+
+static void init_choice(const u32 *page)
+{
+    setup_switch_page_init(page,choice.title[0],AUTO_ON_ID+!auto_apply);
+}
+
+static u32 open_auto(u32 a,u32 b,u32 c,u32 d)
+{
+    (void)a; (void)b; (void)c; (void)d;
+    return open_choice(choice.header,choice.callbacks);
+}
+
+static u32 save_auto_apply(u32 value)
+{
+    if (value==auto_apply) return 0;
+    if (!extension_settings_save(&preference,value)) return 1;
+    auto_apply=value;
+    setup_switch_set_status(parent_status,parent_row,value);
+    return 0;
+}
+
+static u32 on(u32 a,u32 b,u32 c,u32 d)
+{
+    (void)a; (void)b; (void)c; (void)d;
+    return save_auto_apply(1);
+}
+
+static u32 off(u32 a,u32 b,u32 c,u32 d)
+{
+    (void)a; (void)b; (void)c; (void)d;
+    return save_auto_apply(0);
+}
+
+static const struct setup_switch_menu *prepare_auto(u32 label,u32 *status,u32 row,z72_open_setup_choice opener)
+{
+    const z72_menu_callback actions[]={on,off};
+    setup_switch_prepare(&choice,AUTO_ON_ID,actions,init_choice);
+    choice.title[0]=label;
+    choice.title[1]=1;
+    parent_status=status;
+    parent_row=row;
+    open_choice=opener;
+    return &choice;
+}
+
+static const struct z72_feature_setup setup={
+    .group=Z72_SETUP_GROUP,.labels={u"Auto apply release mode",u"释放模式自动确认",u"快門釋放模式自動確認"},
+    .open=open_auto,.value=auto_status,.prepare=prepare_auto
+};
 
 /* C 1.70 keeps S/CL/CH/H+ underneath the timer. Only a release menu
  * confirmation or a dial selection can distinguish cancelling the timer
@@ -79,12 +148,83 @@ static void remember_selection(void)
     selected_release=encode_mode(mode);
 }
 
+static u32 confirmations;
 static u32 confirm_release(void)
 {
+    ++confirmations;
     u32 result=((u32 (*)(void))0x10603c7fu)();
     remember_selection();
     return result;
 }
+
+/* C 1.70: the button app's input table is at 0x116bdd60. The i app
+ * has its own dispatcher. Both commit the cursor at b1824564+0xc
+ * (10603cc6); page 2f also has five choices, but sets CL speed. */
+enum { ADJUST_INPUT=0xb1823444u, NATIVE_INPUT=0x10586c43u, RELEASE_CURSOR=0xb1824570u };
+struct selection { u32 page,index,commits; };
+static u32 inputs,moves,applied,last_key,last_index,last_mode;
+
+static struct selection before_input(u32 key)
+{
+    u32 page=auto_apply ? z72_release_page() : 0;
+    if ((page&0xffu)!=0x2e) return (struct selection){0};
+    ++inputs;
+    last_key=key;
+    return (struct selection){page,Z72_DISPLAY_WORD(RELEASE_CURSOR),confirmations};
+}
+
+static void after_input(struct selection before)
+{
+    if (!before.page || before.page!=z72_release_page() || !auto_apply) return;
+    u32 index=Z72_DISPLAY_WORD(RELEASE_CURSOR);
+    if (before.index>=5 || index>=5 || before.index==index) return;
+    ++moves;
+    last_index=index;
+    if (before.commits!=confirmations || release_menu_hook!=Z72_INLINE_READY ||
+        z72_photo_powering_off() || z72_photo_capture_owned(0) || shutter_held()) return;
+    confirm_release();
+    ++applied;
+    last_mode=current_mode();
+}
+
+static u32 adjustment_input(u32 key)
+{
+    struct selection before=before_input(key);
+    u32 result=((u32 (*)(u32))NATIVE_INPUT)(key);
+    after_input(before);
+    return result;
+}
+
+static struct selection i_before;
+static int observe_i_input(u32 key,u32 *result)
+{
+    (void)result;
+    i_before=before_input(key);
+    return 0;
+}
+
+static void notify_i(enum z72_photo_i_phase phase)
+{
+    if (phase==Z72_PHOTO_I_INPUT_DONE) after_input(i_before);
+    if (phase!=Z72_PHOTO_I_UPDATED) i_before.page=0;
+}
+
+static const struct z72_photo_i_client input={.consume_input=observe_i_input,.notify=notify_i};
+
+static void release_log(struct z72_diagnostic_log *log)
+{
+    z72_diagnostics_u32(log,"enabled",auto_apply);
+    z72_diagnostics_u32(log,"input_hook",Z72_DISPLAY_WORD(ADJUST_INPUT)==(u32)adjustment_input);
+    z72_diagnostics_u32(log,"commit_hook",release_menu_hook);
+    z72_diagnostics_u32(log,"inputs",inputs);
+    z72_diagnostics_u32(log,"moves",moves);
+    z72_diagnostics_u32(log,"applied",applied);
+    z72_diagnostics_u32(log,"last_key",last_key);
+    z72_diagnostics_u32(log,"index_0_to_4",last_index);
+    z72_diagnostics_u32(log,"mode_1_to_5",last_mode);
+}
+
+static const struct z72_diagnostics_source diagnostics={"release_mode",release_log};
 
 static u32 dial_release(u32 property,u32 value)
 {
@@ -107,6 +247,8 @@ static void install_release_hooks(void)
         release_menu_hook=z72_inline_call_install(&menu,(u32)confirm_release);
     if (release_dial_hook==Z72_INLINE_BUSY)
         release_dial_hook=z72_inline_call_install(&dial,(u32)dial_release);
+    if (release_menu_hook==Z72_INLINE_READY && Z72_DISPLAY_WORD(ADJUST_INPUT)==NATIVE_INPUT)
+        __atomic_store_n(&Z72_DISPLAY_WORD(ADJUST_INPUT),(u32)adjustment_input,__ATOMIC_RELEASE);
 }
 
 static int restore(const u32 *words,u32 count);
@@ -187,5 +329,6 @@ static const struct extension_settings_profile profiles[]={
 };
 
 __attribute__((visibility("hidden"))) const struct z72_feature z72_release_mode={
+    .setup=&setup,.load_settings=load_auto_apply,.photo_i=&input,.diagnostics=&diagnostics,
     .settings_profiles=profiles,.install_hooks=install_release_hooks,.update_live=install_release_hooks,
 };
