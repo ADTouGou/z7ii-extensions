@@ -16,8 +16,10 @@
 #define DISP_WIDGETS 64u
 #define DISP_ISO_WIDGET 15u
 #define DISP_COUNT_WIDGET 16u
+#define DISP_WB_WIDGET 38u
 #define DISP_COUNT_CONTROLS 0xb2bb1f88u
 #define DISP_COUNT_PAINTER 0x10650bd1u
+static enum z72_inline_result movie_time_hook;
 
 static const struct z72_inline_site page3_draw_site={
     .site=0x104e1864u,.original=0xff6bf040u,.continuation=0xd0e52800u,.island=0x100ffb60u
@@ -217,7 +219,7 @@ static const unsigned char information_groups[DISP_WIDGETS]={
     [5]=DISP_MODE,[53]=DISP_RELEASE,[2]=DISP_FOCUS,[3]=DISP_FOCUS,
     [6]=DISP_STATUS,[7]=DISP_STATUS,[8]=DISP_STATUS,[9]=DISP_STATUS,
     [13]=DISP_STATUS,[DISP_COUNT_WIDGET]=DISP_STATUS,[17]=DISP_STATUS,
-    [26]=DISP_STATUS,[27]=DISP_STATUS,[34]=DISP_STATUS,[38]=DISP_STATUS,
+    [26]=DISP_STATUS,[27]=DISP_STATUS,[34]=DISP_STATUS,[DISP_WB_WIDGET]=DISP_STATUS,
     [40]=DISP_STATUS,[41]=DISP_STATUS,[44]=DISP_STATUS,[46]=DISP_STATUS,
     [48]=DISP_STATUS,[50]=DISP_STATUS,[52]=DISP_STATUS,[60]=DISP_FOCAL};
 
@@ -435,7 +437,10 @@ static void disp_update(void)
                     z72_u32 visible=(groups&ordinary) || (iso_adjust && i==DISP_ISO_WIDGET);
                     if (!visible) mask=0;
                     else if (mode==DISP_PHOTO) mask=(mask&1u) ? 0x09u : 0u;
-                    else mask=((mask&0x10u) ? 0xd0u : 0u)|((mask&0x100u) ? 0xd00u : 0u);
+                    /* Only extend WB where the timer uses the standard row. */
+                    else if (i!=DISP_WB_WIDGET ||
+                             (target==DISP_MOVIE_LCD && movie_time_hook==Z72_INLINE_READY))
+                        mask=((mask&0x10u) ? 0xd0u : 0u)|((mask&0x100u) ? 0xd00u : 0u);
                 }
                 z72_u32 addr=mask_address(target,i,bank);
                 z72_u32 current=DISP_WORD(addr);
@@ -630,7 +635,7 @@ static enum z72_inline_result wb_visibility_hook;
 static void disp_horizon_white_balance(z72_u32 widget)
 {
     enum disp_target target=active_target;
-    if (widget!=38 || target==DISP_TARGETS || disp_context()!=target || disp_information_visible()) return;
+    if (widget!=DISP_WB_WIDGET || target==DISP_TARGETS || disp_context()!=target || disp_information_visible()) return;
     z72_u32 preset=selections[target].preset;
     if (DISP_BYTE(0xb202be70u+0x19e)!=3 || DISP_BYTE(0xb202be70u+0x40)!=disp_mode_for(target) ||
         preset>=DISP_LIVE_PAGES ||
@@ -653,10 +658,37 @@ static z72_u32 disp_wb_visibility(z72_u32 widget)
     return DISP_CALL(0x1055503bu,z72_u32,z72_u32)(widget);
 }
 
+/* Widget 23 has two sets of eight controls. The standard LCD row is
+ * beside the movie format. Pages 2/3 use the top row occupied by WB. */
+static const struct z72_inline_site movie_time_site={
+    .site=0x1055940au,.original=0xfe57f7ffu,.continuation=0x482bb158u,.island=0x100ffb38u
+};
+
+static z72_u32 disp_movie_time_row(void)
+{
+    z72_u32 page=DISP_BYTE(0xb202be70u+0x19e);
+    if (active_target!=DISP_MOVIE_LCD || (page!=2 && page!=3) ||
+        DISP_BYTE(0xb202be70u+0x40)!=DISP_MOVIE || disp_context()!=DISP_MOVIE_LCD)
+        return DISP_CALL(0x105590bdu,z72_u32,void)();
+
+    /* 0x105592de can clear both sets in standby before selecting the
+     * row. Restore only the standard set's visibility. The native tail
+     * handles the other set, blinking, exclusions and text submission. */
+    z72_u32 control=DISP_WORD(DISP_WORD(0x1094aa24u+4*23)+0x2c);
+    if (!DISP_BYTE(control+1) && !DISP_BYTE(control+8*0x30+1))
+        for (z72_u32 i=0;i<8;++i) DISP_BYTE(control+i*0x30+1)=1;
+    return 1;
+}
+
 static void disp_before_live(void)
 {
     if (wb_visibility_hook==Z72_INLINE_BUSY)
         wb_visibility_hook=z72_inline_call_install(&wb_visibility_site,(z72_u32)disp_wb_visibility);
+    if (movie_time_hook==Z72_INLINE_BUSY && disp_context()==DISP_MOVIE_LCD &&
+        (disp_settings(DISP_MOVIE_LCD)&DISP_MASTER)) {
+        movie_time_hook=z72_inline_call_install(&movie_time_site,(z72_u32)disp_movie_time_row);
+        if (movie_time_hook==Z72_INLINE_READY) disp_settings_changed(DISP_MOVIE_LCD);
+    }
     disp_update();
 }
 
