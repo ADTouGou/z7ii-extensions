@@ -28,6 +28,9 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 - 修复镜头控制环不可分配时，照片 f2 自定义控制总览中 L-Fn 与播放键图标之间可能出现白线的问题。 [照片 f2 按钮自定义](docs/f2-custom-controls.md)
 - Fixed a white line that could appear between the L-Fn and playback icons in the photo f2 overview when the lens control ring was unavailable for assignment. [Photo f2 custom controls](docs/f2-custom-controls.md#english)
 
+- 修复简繁体中文菜单中，选中三字风格后返回「3D LUT」时「基础照片风格」右侧显示 `--` 的问题。现在显示名称的前两个字，子菜单仍显示全名。 [照片 3D LUT](docs/3d-lut.md#v0460)
+- In Simplified and Traditional Chinese, the **3D LUT** menu now shows the first two characters of three-character **Base Picture Control** names in place of `--`. The selection list still shows full names. [Photo 3D LUTs](docs/3d-lut.md#v0460)
+
 ## v0.45.0
 
 ### 卡载模块 / Card modules

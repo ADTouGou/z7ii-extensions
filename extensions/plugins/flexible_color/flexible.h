@@ -102,7 +102,7 @@ u32 cloud_lut_strength(void);
 void cloud_set_lut_strength(u32 step);
 void cloud_ensure_catalog(void);
 
-enum { CLOUD_LUT_MENU_LABEL_COUNT=16 };
+enum { CLOUD_LUT_MENU_LABEL_COUNT=23 };
 extern const struct z72_feature_setup cloud_lut_menu;
 extern const struct z72_menu_font cloud_lut_font;
 void cloud_lut_load_settings(void);
