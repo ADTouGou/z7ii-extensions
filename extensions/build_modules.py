@@ -18,6 +18,7 @@ SDK_INCLUDE_DIRS = (SDK / "abi", SDK / "core", SDK / "menu", SDK / "movie", SDK 
                     SDK / "playback", SDK / "display", SDK / "network", SDK / "storage")
 CORE = (
     "core/startup.c",
+    "core/work_buffer.c",
     "core/features.c",
     "core/card_peer.c",
     "core/photo_capture_hooks.c",
@@ -128,6 +129,9 @@ FEATURES = {
     "z72_subject_boxes": ("subject_boxes/display.c", "subject_boxes/settings.c"),
     "z72_af_area_shortcut": ("af_area_shortcut/input.c", "af_area_shortcut/menu.c", "af_area_shortcut/settings.c"),
     "z72_f2_controls": ("f2_controls/controls.c", "f2_controls/native_input.c", "f2_controls/native_menu.c"),
+    # G2 shares physical controls with f2, AF records with subject_boxes and geometry with custom_wide_af.
+    "z72_movie_af": ("subject_boxes/movie.c", "subject_boxes/g2.c"),
+    "z72_movie_wide": (),
     "z72_photo_xpan": ("photo_xpan/xpan.c", "photo_xpan/menu.c", "photo_xpan/jpeg.c",
                        "photo_xpan/jpeg_playback.c", "photo_xpan/nef_xmp.c", "photo_xpan/preview_crop.c"),
     # Uses the JPEG hooks shared by Film simulation, Flexible Color, and photo XPAN.

@@ -62,8 +62,8 @@ macOS 用户可在本机[构建 Z7II Tools 和五个独立命令行工具](tools
 | [主体识别 AF 防遮挡](docs/subject-af-shield.md)                   | 照片 AF-S、AF-C 核对主体内部的测距点，减少树枝等前景干扰，默认关闭                                   |
 | [飞机 AF](docs/aircraft-af.md)                                    | 照片 AF-S／AF-C 飞机识别，支持自动区域、宽区域及 C1／C2，附离线评估数据                              |
 | [车辆 AF](docs/vehicle-af.md)                                     | 照片 AF-S／AF-C 车辆识别，支持自动区域、宽区域及 C1／C2，附离线评估数据                              |
-| [多主体识别框与宽区域主体切换](docs/subject-af-multiple-boxes.md) | 照片自动区域、宽区域 L、C1／C2 显示多主体和双眼框，宽区域可用方向键或 f2 分配切换主体                |
-| [自定义宽区域 AF（C1/C2）](docs/custom-wide-area-af.md) | 分别调整两个照片 AF 区域的宽度、高度和识别主体 |
+| [多主体识别框与宽区域主体切换](docs/subject-af-multiple-boxes.md) | 照片和视频的自动区域、宽区域 L、C1／C2 可显示多主体和双眼框，宽区域可用方向键切换主体 |
+| [自定义宽区域 AF（C1/C2）](docs/custom-wide-area-af.md) | 照片和视频分别设置 C1、C2 的宽度、高度和识别主体 |
 | [主体跟踪](docs/subject-tracking.md)                              | 照片 AF-C 下直接用半按快门或 AF-ON 开始跟踪，重启自动恢复瞄准框                                      |
 | [遮挡后找回主体](docs/focus-improvements.md)                      | 主体短暂遮挡后辅助找回，照片拍摄菜单提供开关，默认关闭                                               |
 | [AF-C 合焦反馈](docs/afc-focus-feedback.md)                       | 照片 AF-C 合焦时对焦框变绿。蜂鸣音可按 AF-S 或 AF-C 筛选，AF-C 默认每次半按快门或按住 AF-ON 只响一次 |
@@ -126,11 +126,12 @@ macOS 用户可在本机[构建 Z7II Tools 和五个独立命令行工具](tools
 | 功能                                                     | 说明                                                                                |
 | -------------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | [照片 f2 按钮自定义](docs/f2-custom-controls.md)          | 方向键、OK、播放键、释放模式键和删除键可独立分配功能，机身图随焦点高亮              |
-| [AF 区域快捷切换](docs/af-area-shortcut.md) | 13 个照片按键均可指定一个 AF 区域或循环切换多个区域，每颗按键单独选择要循环的区域 |
+| [视频 g2 自定义控制](docs/g2-custom-controls.md) | 机身预览和双列按键布局，12 个按键与照片 f2 分开配置 |
+| [AF 区域快捷切换](docs/af-area-shortcut.md) | 为照片 f2 或视频 g2 按键指定固定区域或独立的区域循环列表 |
 | 双击 ISO 快捷切换                                        | 在设定菜单开启后，350 毫秒内双击 ISO 键可切换自动和手动 ISO                         |
 | [我的菜单](docs/my-menu.md)                               | 在原厂「我的菜单」中收藏、删除和排序扩展项，收藏和顺序保存在模块加载卡              |
 | [U1、U2、U3 扩展设置](docs/user-settings.md)              | 通过原厂菜单按档保存和重设照片与视频扩展设置                                        |
-| [屏幕截图](docs/screen-capture.md)                        | 在 f2 分配按键，单按保存菜单、实时取景或回放画面，可选 JPEG、BMP 或同时保存两种格式 |
+| [屏幕截图](docs/screen-capture.md) | 用 f2 截取照片取景、菜单和回放，用 g2 截取视频待机和菜单，支持 Open Gate、JPEG 和 BMP |
 | [菜单惯性滚动](docs/menu-scroll.md)                       | 在设定菜单开启「优雅动画」后，竖向列表可连续滑动，轻触即可停下。默认关闭                         |
 | [菜单帮助与数值显示](docs/menu-help.md)                   | 照片拍摄和设定菜单提供机内 `?` 帮助，部分设置以原厂样式的图片显示当前值             |
 | [菜单本地化](docs/menu-localization.md)                   | 扩展设置支持简体中文、繁体中文和英文标签                                            |

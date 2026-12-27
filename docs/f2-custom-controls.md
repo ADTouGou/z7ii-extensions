@@ -1,5 +1,7 @@
 # 照片 f2 按钮自定义
 
+视频按键请在[视频 g2 自定义控制](g2-custom-controls.md)中单独设置。 [Movie g2 controls](g2-custom-controls.md#english) use separate assignments.
+
 v0.38.0 在照片模式的「自定义设定菜单 → f2 自定义控制」中加入上、下、左、右四个方向按钮和 OK 按钮。右侧图块显示每个按键的当前分配，左侧机身示意图用黄色标出所选按键的位置。播放键、释放模式键和删除键从 v0.33.0 起已可分配。
 
 ## 使用方法

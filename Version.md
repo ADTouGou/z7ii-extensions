@@ -22,8 +22,19 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 
 ### 卡载模块 / Card modules
 
-- 主核独立内存扩大到 48 MiB，其中 47 MiB 用于主模块镜像和 BSS，最后 1 MiB 用于读卡暂存。新增地址通过实机读写、地址镜像、拍照、录像和休眠唤醒诊断。副核独立区继续使用 15 MiB，原厂内存池容量沿用 r5。已安装 r5 的机身直接更新同一套四个 BIN。 [安装说明](docs/card-installation.md)
-- The main processor now has a 48 MiB dedicated window. The main image and BSS have 47 MiB, with the final 1 MiB reserved for card read staging. The added addresses passed on-camera read/write, aliasing, stills, video, and standby-wake checks. The secondary window remains 15 MiB and retains the r5 factory pool sizes. Cameras already on r5 can update all four BIN files together. [Installation guide](docs/card-installation.md#english)
+- 主核独立内存扩大到 48 MiB，其中 47 MiB 由主模块镜像、BSS 和 SDK 工作缓冲共用，最后 1 MiB 用于读卡暂存。新增地址通过实机读写、地址镜像、拍照、录像和休眠唤醒诊断。副核独立区继续使用 15 MiB，原厂内存池容量沿用 r5。已安装 r5 的机身直接更新同一套四个 BIN。 [安装说明](docs/card-installation.md)
+- The main processor now has a 48 MiB dedicated window. The main image, BSS and SDK work buffers share 47 MiB, with the final 1 MiB reserved for card read staging. The added addresses passed on-camera read/write, aliasing, stills, video, and standby-wake checks. The secondary window remains 15 MiB and retains the r5 factory pool sizes. Cameras already on r5 can update all four BIN files together. [Installation guide](docs/card-installation.md#english)
+
+### 视频自定义控制、对焦与截图 / Movie controls, AF and screen capture
+
+- 视频 g2 采用左侧机身预览和右侧两列按键布局，12 个按键可独立分配固定 AF 区域、循环切换、方向键或屏幕截图。视频和照片 f2 分开保存，录像键仍用于启停录像。 [g2 实机截图](docs/g2-custom-controls.md) · [AF 区域快捷切换](docs/af-area-shortcut.md#movie-g2)
+- Movie g2 now shows the camera diagram beside a two-column grid. Assign a fixed AF area, an AF-area cycle, a direction or screen capture to any of 12 controls independently of photo f2. The movie-record button still starts and stops recording. [Movie g2](docs/g2-custom-controls.md#english) · [AF-area shortcuts](docs/af-area-shortcut.md#movie-g2)
+
+- 视频拍摄菜单新增「自定义宽区域 AF」和「宽区域主体切换」。视频 C1／C2 单独设置大小和识别主体。待机和录制时，自动区域、宽区域 L、C1／C2 支持多主体和双眼框。开启切换后，用方向键选择区内主体，外框保持原位。 [C1／C2 设置](docs/custom-wide-area-af.md) · [取景截图](docs/subject-af-multiple-boxes.md#movie-af)
+- Set the size and subject of movie C1/C2 separately. Auto-area, Wide-area L and C1/C2 can show multiple subjects and both eyes in standby and during recording. Enable **Wide-area subject switching** to change subjects without moving the area. [Custom areas](docs/custom-wide-area-af.md#english) · [Live view examples](docs/subject-af-multiple-boxes.md#movie-af)
+
+- 视频 g2 支持待机和菜单截图。常规视频和 Open Gate 待机截图可保留宽区域外框、主体框和眼框。截图工作缓冲统一使用主核独立内存，已在 Z 7 II 上确认截图不会再花屏卡死。 [设置与外框对照](docs/screen-capture.md#movie-capture)
+- Capture movie standby and menus with g2. Standard and Open Gate standby captures include the wide-area outline, subject boxes and eye boxes. Capture buffers now use private memory on the main processor. A Z 7 II test confirmed that capture completed without display corruption or a freeze. [Screen capture](docs/screen-capture.md#english)
 
 ### 自定义 DISP 页面 / Custom DISP pages
 

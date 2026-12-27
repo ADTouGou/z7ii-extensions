@@ -15,7 +15,7 @@
 
 **每次更新都要刷机吗？** 已经安装 `1.70-r5` 时，更新卡上的四个 BIN 即可。
 
-**独立内存怎么分配？** v0.46.0 起，主模块镜像和 BSS 使用 `0xAC200000–0xAF0FFFFF`（47 MiB），读卡暂存使用 `0xAF100000–0xAF1FFFFF`（1 MiB）。副核模块使用 `0xC0100000–0xC0FFFFFF`（15 MiB）。主副核均沿用 r5 的原厂内存池容量。
+**独立内存怎么分配？** v0.46.0 起，主模块镜像、BSS 和 [SDK 工作缓冲](../extensions/sdk/core/work_buffer.h)共用 `0xAC200000–0xAF0FFFFF`（47 MiB），读卡暂存使用 `0xAF100000–0xAF1FFFFF`（1 MiB）。副核模块使用 `0xC0100000–0xC0FFFFFF`（15 MiB）。主副核均沿用 r5 的原厂内存池容量。
 
 **为什么没有显示扩展菜单，或者显示的还是旧版本？** 先检查四个 BIN 是否来自同一个版本、是否都在同一张卡的根目录。两张卡都可用且都有 `Z72APP.BIN` 时，相机会优先从 SD 卡加载。版本页的 `BIN: SD` 表示 SD 卡，`BIN: CFB` 表示 CFexpress／XQD 卡。
 
@@ -36,7 +36,7 @@
 
 **Do I need to flash the firmware for every update?** If `1.70-r5` is already installed, just update the four BIN files on the card.
 
-**How is dedicated memory allocated?** Starting with v0.46.0, the main image and BSS use `0xAC200000–0xAF0FFFFF` (47 MiB), and card read staging uses `0xAF100000–0xAF1FFFFF` (1 MiB). The secondary module uses `0xC0100000–0xC0FFFFFF` (15 MiB). Both processors keep their r5 factory pool sizes.
+**How is dedicated memory allocated?** Starting with v0.46.0, the main image, BSS and [SDK work buffers](../extensions/sdk/core/work_buffer.h) share `0xAC200000–0xAF0FFFFF` (47 MiB), and card read staging uses `0xAF100000–0xAF1FFFFF` (1 MiB). The secondary module uses `0xC0100000–0xC0FFFFFF` (15 MiB). Both processors keep their r5 factory pool sizes.
 
 **Why is the extension menu missing or the version still old?** Check that all four BIN files come from the same release and are in the root of the same card. When both cards are ready and contain `Z72APP.BIN`, the camera loads from SD first. On the version screen, `BIN: SD` means SD and `BIN: CFB` means CFexpress or XQD.
 
