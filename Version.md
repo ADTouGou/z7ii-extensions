@@ -20,6 +20,14 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 
 ## v0.46.0
 
+### 自定义 DISP 页面 / Custom DISP pages
+
+- 照片和视频各自为后屏和取景器提供 5 个可编辑的 DISP 页面。左侧预览布局，右侧可触摸滚动、逐项勾选。焦距、简易曝光补偿、后屏电量百分比、水平仪和曝光图表均可按页设置。修复视频取景网格可能回到 4×4 的问题。 [操作与实机截图](docs/custom-disp.md)
+- Photo and movie modes now each offer five editable DISP pages per display. Preview the layout on the left and scroll or tap individual items on the right. Each page controls focal length, compensation, monitor battery percentage, horizon and graph settings. Fixed movie live view reverting to a 4×4 grid. [Guide and screenshots](docs/custom-disp.md#english)
+
+- 横拍时，后屏的简易曝光补偿值优先显示在光圈与 ISO 之间。底栏位置被占用时，数值回到 **i** 按钮左侧。 [实机截图](docs/custom-disp.md#simple-exposure-comp-display)
+- In landscape view, the monitor now shows exposure compensation between aperture and ISO. If that space is occupied, the readout moves to the left of the **i** button. [On-camera screenshot](docs/custom-disp.md#simple-exposure-comp-display)
+
 ### 菜单显示 / Menu display
 
 - 修复在照片 i 菜单中切换 AF 区域模式后，主体选择行左右箭头旁可能残留白点的问题。 [照片 AF 区域模式](docs/photo-af-area.md)

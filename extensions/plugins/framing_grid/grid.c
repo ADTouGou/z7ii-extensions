@@ -3,6 +3,7 @@
 #include "display_state.h"
 #include "lcd_presets.h"
 #include "extension_settings.h"
+#include "inline_call.h"
 
 typedef z72_u32 u32;
 #define CALL(a,r,...) ((r (*)(__VA_ARGS__))(a))
@@ -13,6 +14,11 @@ static int valid(u32 style) { return style<GRID_STYLE_COUNT; }
 static struct extension_settings_file config=Z72_EXTENSION_SETTINGS("GRIDDEV",0x31445247u,valid);
 
 u32 grid_style(void) { return __atomic_load_n(&selected_style,__ATOMIC_ACQUIRE); }
+
+u32 z72_lcd_default_grid(void)
+{
+    return CALL(0x1063c7d5u,u32,u32)(0x112d)==1 ? grid_style() : GRID_OFF;
+}
 
 int grid_save(u32 style)
 {
@@ -33,6 +39,63 @@ static void restore(void)
     startup_refresh=style>GRID_FOUR;
 }
 
+/* Round line positions to even pixels for both forms of the grid. */
+struct spacing { unsigned short first,step,lines; };
+static struct spacing spacing(u32 span,u32 style)
+{
+    if (style==GRID_FOUR || style==GRID_TWO) {
+        u32 step=style==GRID_FOUR ? ((span+4)/8)*2 : ((span+2)/4)*2;
+        return (struct spacing){step,step,style==GRID_FOUR ? 3 : 1};
+    }
+    u32 first=style==GRID_THIRDS ? ((span+3)/6)*2 : ((span*25033u+65536u)>>17)*2;
+    return (struct spacing){first,(span-2*first)&~1u,2};
+}
+
+/* C 1.70 registers the grid before deciding whether to send a batch.
+ * 0x105afe6c normalizes two runs of lines, then 0x10636846 branches to
+ * 0x1068f3fe to copy 32 bytes into layer 4. Keep the native scratch
+ * buffer intact for the next output, including an attached HDMI display. */
+struct grid_run {
+    unsigned short x,y;
+    u32 span;
+    unsigned short step,lines;
+};
+struct grid_layer { struct grid_run horizontal,vertical; u32 paint[2]; };
+_Static_assert(sizeof(struct grid_layer)==32,"C 1.70 grid layer");
+static const struct z72_inline_site register_site={
+    .site=0x10636846u,.original=0xbddaf058u,.continuation=0xbe03f058u,.island=0x100ffba8u
+};
+static enum z72_inline_result register_hook;
+static u32 registered[2];
+
+static u32 register_grid(u32 output,const struct grid_layer *stock)
+{
+    struct grid_layer layer;
+    u32 style=Z72_LCD_GRID_FOLLOW;
+    if ((output==Z72_LCD_OUTPUT || output==Z72_EVF_OUTPUT) &&
+        Z72_DISPLAY_WORD(0xb25519b8u)==1 && output==z72_settled_output()) {
+        int overlays=z72_lcd_preset_overlays();
+        style=z72_lcd_grid_style(overlays);
+        if (overlays!=Z72_LCD_NATIVE && style==Z72_LCD_GRID_FOLLOW) style=grid_style();
+        u32 w=stock->horizontal.span,h=stock->vertical.span;
+        if (style>GRID_FOUR && style<=GRID_TWO && w>=8 && h>=8 && w<=65535 && h<=65535) {
+            layer=*stock;
+            struct spacing x=spacing(w,style),y=spacing(h,style);
+            layer.horizontal.y=layer.vertical.y+y.first;
+            layer.horizontal.step=y.step;
+            layer.horizontal.lines=y.lines;
+            layer.vertical.x=layer.horizontal.x+x.first;
+            layer.vertical.step=x.step;
+            layer.vertical.lines=x.lines;
+            stock=&layer;
+        }
+    }
+    u32 result=CALL(0x1068f3ffu,u32,u32,const struct grid_layer *)(output,stock);
+    if (output==Z72_LCD_OUTPUT || output==Z72_EVF_OUTPUT)
+        __atomic_store_n(&registered[output==Z72_EVF_OUTPUT],style,__ATOMIC_RELEASE);
+    return result;
+}
+
 /* The packet already contains the stock viewport, clipping and line color.
  * Only move its interior lines. The rectangle endpoints remain unchanged,
  * making repeated processing of a queued packet idempotent.
@@ -50,39 +113,18 @@ static z72_u32 grid_transform(void *descriptor,z72_u32 style)
     z72_u32 horizontal_thickness=v[0x1a/2]-v[0x16/2];
     z72_u32 vertical_thickness=v[0x24/2]-v[0x20/2];
     if(width<8 || height<8) return 0;
-    z72_u32 first_x,first_y,step_x,step_y,lines;
-    if(style==GRID_FOUR) {
-        first_x=((width+4)/8)*2;
-        first_y=((height+4)/8)*2;
-        step_x=first_x; step_y=first_y; lines=3;
-    } else if(style==GRID_TWO) {
-        /* Round the midpoint to the nearest even pixel, as for other styles. */
-        first_x=((width+2)/4)*2;
-        first_y=((height+2)/4)*2;
-        step_x=first_x; step_y=first_y; lines=1;
-    } else {
-        if(style==GRID_THIRDS) {
-            first_x=((width+3)/6)*2;
-            first_y=((height+3)/6)*2;
-        } else {
-            /* 25033 / 65536 approximates 0.381966; round to even pixels. */
-            first_x=((width*25033u+65536u)>>17)*2;
-            first_y=((height*25033u+65536u)>>17)*2;
-        }
-        step_x=(width-2*first_x)&~1u;
-        step_y=(height-2*first_y)&~1u;
-        lines=2;
-    }
+    struct spacing horizontal=spacing(height,style),vertical=spacing(width,style);
+    u32 first_x=vertical.first,first_y=horizontal.first;
     if(x+first_x+vertical_thickness>right || y+first_y+horizontal_thickness>bottom)
         return 0;
     v[0x16/2]=(unsigned short)(y+first_y);
     v[0x1a/2]=(unsigned short)(y+first_y+horizontal_thickness);
     v[0x20/2]=(unsigned short)(x+first_x);
     v[0x24/2]=(unsigned short)(x+first_x+vertical_thickness);
-    v[0x10/2]=(unsigned short)step_y;
-    v[0x1c/2]=(unsigned short)step_x;
-    p[0x12]=(unsigned char)lines;
-    p[0x1e]=(unsigned char)lines;
+    v[0x10/2]=horizontal.step;
+    v[0x1c/2]=vertical.step;
+    p[0x12]=horizontal.lines;
+    p[0x1e]=vertical.lines;
     return 1;
 }
 
@@ -121,6 +163,9 @@ static void observe_packet(enum z72_display_channel channel,void *message)
 
 static void before_live(void)
 {
+    if (register_hook==Z72_INLINE_BUSY && Z72_DISPLAY_WORD(0xb25519b8u)==1 &&
+        z72_lcd_preset_overlays()!=Z72_LCD_NATIVE)
+        register_hook=z72_inline_entry_install(&register_site,(u32)register_grid);
     output_before=Z72_DISPLAY_WORD(Z72_ACTIVE_OUTPUT_BITS);
 }
 
@@ -135,13 +180,19 @@ static int update_preset_grid(void)
     if (!output || (output_before&7u)!=output ||
         output_before!=Z72_DISPLAY_WORD(Z72_ACTIVE_OUTPUT_BITS)) return 0;
     struct layer *last=&layers[output==Z72_EVF_OUTPUT];
-    u32 style=z72_lcd_grid_style(z72_lcd_preset_overlays());
+    int overlays=z72_lcd_preset_overlays();
+    u32 style=z72_lcd_grid_style(overlays);
     int owned=style!=Z72_LCD_GRID_FOLLOW;
-    if (!owned && last->style==style) return 0;
+    /* A menu or mode transition can rebuild the stock layer without
+     * changing viewport dimensions or the saved DISP style. */
+    int stale=register_hook==Z72_INLINE_READY && Z72_DISPLAY_WORD(0xb25519b8u)==1 &&
+        overlays!=Z72_LCD_NATIVE &&
+        __atomic_load_n(&registered[output==Z72_EVF_OUTPUT],__ATOMIC_ACQUIRE)!=(owned ? style : grid_style());
+    if (!owned && last->style==style && !stale) return 0;
     u32 origin=Z72_DISPLAY_WORD(0xb23cd1d0u),size=Z72_DISPLAY_WORD(0xb23cd1d4u);
     u32 enabled=owned ? style!=GRID_OFF : CALL(0x1063c7d5u,u32,u32)(0x112d)==1;
     u32 visible=!!CALL(0x10636669u,u32,u32,u32)(output,4);
-    if (enabled!=visible || (enabled && (last->style!=style || last->origin!=origin || last->size!=size))) {
+    if (enabled!=visible || (enabled && (stale || last->style!=style || last->origin!=origin || last->size!=size))) {
         if (CALL(0x10631947u,u32,void)()!=output || CALL(0x106316d5u,u32,void)()!=output ||
             z72_settled_output()!=output || z72_display_work_pending() ||
             !CALL(0x105afeebu,u32,void)() || CALL(0x106200e7u,u32,void)() ||

@@ -97,16 +97,16 @@ macOS 用户可在本机[构建 Z7II Tools 和五个独立命令行工具](tools
 | [取景区域](docs/viewfinder-area.md)                 | LCD 和 EVF 支持七种照片取景遮幅，包括 65:24 XPAN。开启图片裁切后，JPEG 主图和 JPG／NEF 内嵌预览按所选画幅裁切，NEF 保留 RAW 像素和可撤销的裁切框                         |
 | [星光视图](docs/starlight-view.md)                  | 在照片实时取景中提亮暗部，方便暗光构图                                                                                                        |
 | [照片拍摄加亮显示](docs/photo-highlights.md)        | LCD 与取景器的独立照片斑马纹，支持两种图案和八档阈值                                                                                          |
-| [曝光图表与水平仪](docs/histogram-horizon.md)       | 照片取景和视频待机、录制可选直方图或亮度波形图。照片水平仪页支持图表同显                                                                      |
-| [水平仪样式](docs/virtual-horizon.md)               | 设定菜单可选中央 Type A、边缘标尺 Type B 和原厂 Type C，右侧显示当前样式                                                                      |
+| [曝光图表与水平仪](docs/histogram-horizon.md) | 照片和视频均可按页选择直方图或亮度波形图，并与水平仪同显 |
+| [水平仪样式](docs/virtual-horizon.md) | 在自定义 DISP 中按页选择中央 A、边缘标尺 B 或原厂 C 样式 |
 | [取景网格](docs/framing-grid.md)                    | 关闭、2×2、3×3、4×4、黄金分割，支持保存设置                                                                                                |
 | [竖拍界面](docs/portrait-ui.md)                     | 照片和视频 i 菜单在后屏和取景器中随相机方向转正，后屏拍摄信息、音频电平和直方图也会旋转                                                       |
-| [自定义 DISP 页面](docs/custom-disp.md) | 后屏和取景器各有四个可自定义的照片页面，可分别开关基本和详细拍摄信息。后屏还支持原厂参数信息页。 |
-| [简易曝光补偿显示](docs/custom-disp.md#simple-exposure-comp-display) | 在 ± 图标旁显示曝光补偿值，归零时仍显示 `0.0Ev`。照片和视频拍摄菜单可分别开启，默认均关闭，沿用原厂显示。 |
-| [焦距显示](docs/focal-length.md) | 手动变焦镜头的实时焦距（需电子通信），自定义照片页面中归入详细拍摄信息 |
+| [自定义 DISP 页面](docs/custom-disp.md) | 照片和视频的后屏与取景器各有 5 个页面。左侧预览，右侧触摸滚动并逐项勾选，照片后屏另有参数信息页。 |
+| [简易曝光补偿显示](docs/custom-disp.md#simple-exposure-comp-display) | 在自定义 DISP 中按页开启，± 图标旁显示当前曝光补偿值，归零时仍显示 `0.0`。 |
+| [焦距显示](docs/focal-length.md) | 按页显示镜头报告的实时焦距，适用于具备电子通信能力的手动变焦镜头。 |
 | [手动对焦距离](docs/focus-distance.md)              | 跟随原厂距离条显示米数或 `∞`，支持 MF、AF-S、AF-C 转环和后屏竖拍                                                                           |
 | [非 CPU 镜头合焦辅助](docs/non-cpu-focus-assist.md) | 后屏和 EVF 显示框内清晰度，电子测距默认开启，可在中央附近提示前焦或后焦，合焦时显示绿框。支持尼康和反向旋向、f2 长按切换及可常显的 N/R 提示。 |
-| [电量百分比显示](docs/battery-percent.md)           | 照片及视频 LCD 电池框内透明底百分比，全局开关默认关闭                                                                                         |
+| [电量百分比显示](docs/battery-percent.md) | 照片和视频可分别按页控制后屏电池图标内的电量百分比。 |
 | [控制面板电量显示](docs/control-panel-battery.md)   | 使用 `1.70-r5` 宿主时，在肩屏电池图标旁显示电量百分比数字，默认关闭                                                                         |
 | [照片拍摄状态图标](docs/photo-capture-status.md)    | 在取景中显示像素变化拍摄、预拍摄和陷阱对焦状态                                                                                                |
 

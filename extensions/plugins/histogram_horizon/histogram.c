@@ -82,8 +82,9 @@ static u32 average(u32 total,u32 count)
     return quotient;
 }
 
-static void update_histogram(u32 page,int custom)
+static void update_histogram(u32 page,int custom,u32 mode)
 {
+    if (WORD(SHOOTING_MODE)!=mode || BYTE(DISPLAY_SNAPSHOT+0x40)!=mode) return;
     if (BYTE(DISPLAY_SNAPSHOT+0x19e)!=page) return;
     if (BYTE(LAST_DISPLAY_SNAPSHOT+0x19e)!=page) return;
     if (BYTE(DISPLAY_SNAPSHOT+0x1a6) || BYTE(0xb1821b18) || BYTE(0xb202e294))
@@ -92,7 +93,7 @@ static void update_histogram(u32 page,int custom)
     if (!CALL(0x1052336b,u32,void)()) return;
     if (CALL(0x10630d23,u32,void)()==1) return;
     if (CALL(0x1061dd6d,u32,u32)(12)) return;
-    u32 output=z72_active_photo_output();
+    u32 output=z72_active_live_output();
     if (!output) return;
     if (z72_display_work_pending()) return;
 
@@ -114,7 +115,7 @@ static void update_histogram(u32 page,int custom)
         if (bin) { total+=bin; ++count; }
     }
     if (!count) return;
-    if (z72_active_photo_output()!=output || z72_display_work_pending()) return;
+    if (WORD(SHOOTING_MODE)!=mode || z72_active_live_output()!=output || z72_display_work_pending()) return;
     u32 scale=average(total,count)<<2;
     if (peak<scale) scale=peak;
     for (u32 i=0;i<256;++i) WORD(HISTOGRAM_BINS+4*i)=histogram_samples[i];
@@ -149,7 +150,7 @@ static void update_histogram(u32 page,int custom)
             if (WORD(HISTOGRAM_CONTROL+0x24)!=object) return;
             CALL(0x10739a7d,u32,u32,u32)(object,DEFAULT_DRAW);
             if (drawn && paint_visible && BYTE(DISPLAY_SNAPSHOT+0x19e)==page &&
-                z72_active_photo_output()==output && !CALL(0x106355a1,u32,void)()) {
+                WORD(SHOOTING_MODE)==mode && z72_active_live_output()==output && !CALL(0x106355a1,u32,void)()) {
                 /* The stock present routine routes the current output. */
                 CALL(0x105218bb,void,void)();
                 return;
@@ -179,9 +180,11 @@ enum waveform_view histogram_waveform_view(void)
     if (histogram_mode()!=EXPOSURE_WAVEFORM || !live_view_page()) return WAVEFORM_HIDDEN;
     u32 page=BYTE(DISPLAY_SNAPSHOT+0x19e);
     u32 mode=WORD(SHOOTING_MODE);
-    /* Video standby and recording share the stock DISP histogram page. */
-    if (mode) return mode==1 && page==2 ? WAVEFORM_MOVIE : WAVEFORM_HIDDEN;
     int overlays=z72_lcd_preset_overlays();
+    if (mode) {
+        int combined=page==3 && overlays!=Z72_LCD_NATIVE && (overlays&Z72_LCD_HISTOGRAM);
+        return mode==1 && (page==2 || combined) ? WAVEFORM_MOVIE : WAVEFORM_HIDDEN;
+    }
     int visible=overlays==Z72_LCD_NATIVE ? page==2 || page==3 :
                 (overlays&Z72_LCD_HISTOGRAM) && (page==0 || page==3);
     return visible ? WAVEFORM_PHOTO : WAVEFORM_HIDDEN;
@@ -209,9 +212,11 @@ static void before_live(void)
 
 static void update_if_due(void)
 {
-    if (WORD(SHOOTING_MODE) || !live_view_page()) return;
-    const u32 page=BYTE(DISPLAY_SNAPSHOT+0x19e);
+    if (!live_view_page()) return;
+    const u32 mode=WORD(SHOOTING_MODE),page=BYTE(DISPLAY_SNAPSHOT+0x19e);
     int overlays=z72_lcd_preset_overlays();
+    /* Movies use Nikon's page 2 unless the horizon must also be drawn. */
+    if (mode && (mode!=1 || page!=3 || overlays==Z72_LCD_NATIVE)) return;
     u32 orientation=histogram_lcd_orientation();
     int rotated_stock=stock_lcd_hidden && orientation && page==2 && overlays==Z72_LCD_NATIVE;
     if (!rotated_stock &&
@@ -228,7 +233,7 @@ static void update_if_due(void)
         if (!BYTE(HISTOGRAM_CONTROL+1) && !z72_display_work_pending() &&
             histogram_draw_rotated(orientation) && histogram_lcd_orientation()==orientation &&
             !CALL(0x106355a1u,u32,void)()) CALL(0x105218bbu,void,void)();
-    } else update_histogram(page,overlays!=Z72_LCD_NATIVE);
+    } else update_histogram(page,overlays!=Z72_LCD_NATIVE,mode);
     /* Measure from completion, including the render wait. */
     last_extra_update_end=CALL(0x1062e59d,u32,void)();
 }
@@ -246,12 +251,12 @@ static void after_live(void)
 
 static int ready(void)
 {
+    z72_lcd_bind_waveform(waveform_install);
     return WORD(0xb202f728u)==0xb1821b1cu &&
            WORD(0x1094aaa4u)==0xb181f8acu && WORD(0xb181f8d8u)==HISTOGRAM_CONTROL;
 }
 
 __attribute__((visibility("hidden"))) const struct z72_feature z72_histogram_horizon={
-    .setup=&histogram_menu,.load_settings=histogram_load_settings,
     .prepare_hooks=ready,.update_live=before_live,.after_live=after_live,
     .observe_display_frame=waveform_observe_frame,
 };
