@@ -25,6 +25,11 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 - 主核独立内存扩大到 48 MiB，其中 47 MiB 由主模块镜像、BSS 和 SDK 工作缓冲共用，最后 1 MiB 用于读卡暂存。新增地址通过实机读写、地址镜像、拍照、录像和休眠唤醒诊断。副核独立区继续使用 15 MiB，原厂内存池容量沿用 r5。已安装 r5 的机身直接更新同一套四个 BIN。 [安装说明](docs/card-installation.md)
 - The main processor now has a 48 MiB dedicated window. The main image, BSS and SDK work buffers share 47 MiB, with the final 1 MiB reserved for card read staging. The added addresses passed on-camera read/write, aliasing, stills, video, and standby-wake checks. The secondary window remains 15 MiB and retains the r5 factory pool sizes. Cameras already on r5 can update all four BIN files together. [Installation guide](docs/card-installation.md#english)
 
+### 照片对焦快捷键 / Photo AF shortcuts
+
+- 照片 f2 新增「切换 AF-S/AF-C」，支持全部 13 个可分配按下动作的机身按键。自动区域 AF 下，将副选择器中央设为「选择中央对焦点」，按一下可调出白色跟踪框或将已移开的白框移回中央。再次按下保留白框，按减号键退出。两项均已通过 Z 7II 实机验证。 [设置与实机截图](docs/f2-custom-controls.md#对焦模式切换与白框回中)
+- Photo f2 adds **Toggle AF-S/AF-C** for all 13 assignable buttons. In Auto-area AF, assign **Select center focus point** to the sub-selector center to show or recenter the white tracking frame. Pressing again keeps the frame visible. Press **W (Q)** to exit. Both features were verified on a Z 7II. [Setup and screenshot](docs/f2-custom-controls.md#af-saf-c-toggle-and-tracking-frame)
+
 ### 视频自定义控制、对焦与截图 / Movie controls, AF and screen capture
 
 - 视频 g2 采用左侧机身预览和右侧两列按键布局，12 个按键可独立分配固定 AF 区域、循环切换、方向键或屏幕截图。视频和照片 f2 分开保存，录像键仍用于启停录像。 [g2 实机截图](docs/g2-custom-controls.md) · [AF 区域快捷切换](docs/af-area-shortcut.md#movie-g2)

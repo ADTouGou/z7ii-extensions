@@ -33,6 +33,8 @@
 | --- | --- |
 | ![单点 AF 下主体识别固定为 OFF](images/photo-af-area/single-point-off.png) | ![对象跟踪的主体行显示两条短横线](images/photo-af-area/subject-tracking.png) |
 
+自动区域 AF 下，可将副选择器中央设为「选择中央对焦点」，用摇杆调出白色跟踪框或让白框回中。按减号键退出。 [照片 f2 设置](f2-custom-controls.md#对焦模式切换与白框回中)
+
 ### 动态区域 S 和 M 怎么选
 
 照片 **AF-C** 下，如果主体偶尔偏离主对焦点，可用 **动态区域 AF（M）** 扩大辅助范围。主对焦点的位置和大小保持不变，两档均不使用主体识别。
@@ -78,6 +80,8 @@ Pinpoint, Single-point and Dynamic-area lock the subject row to **OFF**. Subject
 | Single-point AF · OFF | Subject tracking · Dashes |
 | --- | --- |
 | ![Single-point AF with subject detection locked to OFF](images/photo-af-area/single-point-areas.png) | ![Two dashes in the subject row for subject tracking](images/photo-af-area/subject-tracking.png) |
+
+In Auto-area AF, assign **Select center focus point** to the sub-selector center to show or recenter the white tracking frame. Press **W (Q)** to exit. [Photo f2 setup](f2-custom-controls.md#af-saf-c-toggle-and-tracking-frame)
 
 ### Dynamic-area S and M
 

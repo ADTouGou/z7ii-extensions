@@ -128,6 +128,7 @@ FEATURES = {
     "z72_afc_feedback": ("afc_feedback/feedback.c", "afc_feedback/menu.c"),
     "z72_subject_boxes": ("subject_boxes/display.c", "subject_boxes/settings.c"),
     "z72_af_area_shortcut": ("af_area_shortcut/input.c", "af_area_shortcut/menu.c", "af_area_shortcut/settings.c"),
+    "z72_af_toggle": ("af_toggle/toggle.c",),
     "z72_f2_controls": ("f2_controls/controls.c", "f2_controls/native_input.c", "f2_controls/native_menu.c"),
     # G2 shares physical controls with f2, AF records with subject_boxes and geometry with custom_wide_af.
     "z72_movie_af": ("subject_boxes/movie.c", "subject_boxes/g2.c"),
