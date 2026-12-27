@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: MIT */
 #include "movie.h"
+#include "af_reticle.h"
 #include "../screenshots/screenshots.h"
 #include "../custom_wide_af/movie.h"
 #include "display_state.h"
@@ -30,6 +31,7 @@ static int valid(const u32 *words,u32 count)
         u32 v=words[i];
         if (v && v!=G2_SCREENSHOT && !(v>=G2_FIXED && v<G2_FIXED+G2_AREAS) &&
             !(v>G2_CYCLE && v<=G2_CYCLE+G2_MASK) &&
+            !(v>G2_FOCUS && v<=G2_FOCUS+G2_FOCUS_MASK) &&
             !(v>=G2_DIRECTION && v<G2_DIRECTION+4)) return 0;
     }
     return 1;
@@ -124,7 +126,10 @@ static void map_input(u32 packet)
         } else if (live && z72_f2_pressed(packet,i)) {
             u32 value=(busy&(1u<<i)) ? 0 : LOAD(settings[i]);
             u32 logical=value ? Z72_F2_UP_BUTTON+(value&3u) : i;
-            if (value && (value&G2_KIND)!=G2_DIRECTION) {
+            if (i==Z72_SUB_SELECTOR_CENTER && !value) {
+                /* Keep the native key intact. Check the g2 role on the GUI task. */
+                __atomic_fetch_add(&pending[i],1u,__ATOMIC_RELEASE);
+            } else if (value && (value&G2_KIND)!=G2_DIRECTION) {
                 routed[i]=CONSUMED;
                 if (value==G2_SCREENSHOT) screenshots_movie_press();
                 else __atomic_fetch_add(&pending[i],1u,__ATOMIC_RELEASE);
@@ -161,10 +166,22 @@ static u32 current(void)
     return subject<=2 ? (area==4 ? 2u : 5u)+subject : G2_AREAS;
 }
 
-static void select_area(u32 value)
+static void select_af(u32 value)
 {
-    if (!movie_af_focus_supported(property(MOVIE_AF_FOCUS)) ||
-        CALL(0x10580591u,u32,u32,u32)(0x69,0)) return;
+    u32 focus=property(MOVIE_AF_FOCUS);
+    if (!movie_af_focus_supported(focus)) return;
+    if ((value&G2_KIND)==G2_FOCUS) {
+        /* C 1.70 rows 1b15..1b17 write 1, 2, 4 to c29 (10599506..10599520).
+         * These are also the checkbox bits. Start after the actual mode. */
+        u32 next=focus;
+        do {
+            next=next==4u ? 1u : next<<1;
+            if (next==focus) return;
+        } while (!(value&next));
+        CALL(0x1063c7e1u,u32,u32,u32)(MOVIE_AF_FOCUS,next);
+        return;
+    }
+    if (CALL(0x10580591u,u32,u32,u32)(0x69,0)) return;
     u32 now=current(),target=value&G2_MASK;
     if ((value&G2_KIND)==G2_CYCLE) {
         u32 mask=target;
@@ -199,8 +216,12 @@ static void update(void)
         u32 presses=LOAD(pending[i]);
         if (!presses) continue;
         if (CALL(0x106355a1u,u32,void)()) return;
-        if (__atomic_compare_exchange_n(&pending[i],&presses,presses-1,0,__ATOMIC_ACQ_REL,__ATOMIC_RELAXED))
-            select_area(g2_binding(i));
+        if (!__atomic_compare_exchange_n(&pending[i],&presses,presses-1,0,__ATOMIC_ACQ_REL,__ATOMIC_RELAXED)) return;
+        u32 value=g2_binding(i);
+        if (value) select_af(value);
+        else if (i==Z72_SUB_SELECTOR_CENTER && g2_native_value(i)==Z72_SELECT_CENTER_POINT &&
+                 property(MOVIE_AF_AREA)==6 && movie_af_focus_supported(property(MOVIE_AF_FOCUS)))
+            z72_show_or_center_reticle();
         return;
     }
 }
@@ -260,5 +281,6 @@ static void install(void)
 }
 
 const struct z72_feature z72_movie_af={
-    .setup=&menu,.load_settings=load_settings,.install_hooks=install,.update_live=update,.before_live_idle=idle
+    .setup=&menu,.resources=&g2_resources,.load_settings=load_settings,.install_hooks=install,
+    .update_live=update,.before_live_idle=idle
 };

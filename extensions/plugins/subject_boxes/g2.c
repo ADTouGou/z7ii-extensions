@@ -11,7 +11,8 @@ typedef z72_u32 u32;
 
 /* G2 has six stock controls. Keep shutter and lens ring on their own
  * pages. The eight rear controls share a list on the SDK child page. */
-enum { ROOT=Z72_G2_ROOT, ROOT_ID=0x1ce, CONTROLS=Z72_G2_CONTROLS, SHOT_ROW=6, ACTIONS=SHOT_ROW+1, ROWS=20+ACTIONS,
+enum { ROOT=Z72_G2_ROOT, ROOT_ID=0x1ce, CONTROLS=Z72_G2_CONTROLS,
+       FOCUS_ROW=2, DIRECTION_ROW=3, SHOT_ROW=DIRECTION_ROW+4, ACTIONS=SHOT_ROW+1, ROWS=20+ACTIONS,
        ROOT_ROWS=CONTROLS+Z72_F2_EXTRA_BUTTONS, FIRST=0x3940, STAY=0x430, BACK=0x431 };
 static const struct {
     u32 id,header,callbacks,count,bindings,values;
@@ -32,7 +33,25 @@ static struct {
 } root;
 static struct list keys[G2_NATIVE],rear,areas,cycle;
 static const struct z72_f2_extra_controls *extra;
-static u32 editing,draft;
+static u32 editing,draft,cycle_kind,focus_title;
+
+static const unsigned short *focus_label(u32 language,u32 offset)
+{
+    static const unsigned short *const titles[]={u"Cycle focus mode",u"循环切换对焦模式",u"循環切換對焦模式"};
+    static const unsigned short *const modes[]={u"AF-S",u"AF-C",u"AF-F"};
+    return offset ? modes[offset-1] : titles[language];
+}
+
+static void bind_focus(u32 label,u32 icon)
+{
+    (void)icon;
+    focus_title=label;
+}
+
+const struct z72_menu_resources g2_resources={
+    .labels=1+G2_FOCUS_MODES,.label=focus_label,.bind=bind_focus
+};
+
 static u32 page_id(u32 id) { return ROOT+(id-ROOT_ID)*44; }
 static u32 focus(u32 page) { return HALF(page+0x16)+HALF(page+0x18); }
 static u32 current_page(void) { return CALL(0x1063c2b3u,u32,void)(); }
@@ -50,7 +69,7 @@ static u32 icon(u32 value)
 {
     if (value==G2_SCREENSHOT) return 0xd2;
     if ((value&G2_KIND)==G2_FIXED) return area_icon(value&G2_MASK);
-    if ((value&G2_KIND)==G2_CYCLE) return 0xd5;
+    if ((value&G2_KIND)==G2_CYCLE || (value&G2_KIND)==G2_FOCUS) return 0xd5;
     if ((value&G2_KIND)==G2_DIRECTION) return extra->factory_icon[Z72_F2_LEGACY_EXTRA_BUTTONS+(value&3)];
     return 0xd7;
 }
@@ -61,7 +80,8 @@ static u32 selected(u32 key)
     if (value==G2_SCREENSHOT) return SHOT_ROW;
     if ((value&G2_KIND)==G2_FIXED) return 0;
     if ((value&G2_KIND)==G2_CYCLE) return 1;
-    if ((value&G2_KIND)==G2_DIRECTION) return 2+(value&3);
+    if ((value&G2_KIND)==G2_FOCUS) return FOCUS_ROW;
+    if ((value&G2_KIND)==G2_DIRECTION) return DIRECTION_ROW+(value&3);
     if (key>=G2_NATIVE) return ACTIONS;
     u32 table=native_keys[key].bindings;
     u32 assignment=g2_native_value(key);
@@ -110,6 +130,7 @@ static void grid_focus(const u32 *page,u32 r)
         u32 value=g2_binding(button(r));
         if ((value&G2_KIND)==G2_FIXED) label=area_label(value&G2_MASK);
         else if ((value&G2_KIND)==G2_CYCLE) label=af_cycle_action.title;
+        else if ((value&G2_KIND)==G2_FOCUS) label=focus_title;
         else if ((value&G2_KIND)==G2_DIRECTION) label=subject_boxes_directions[value&3].title;
         else if (value==G2_SCREENSHOT) label=screenshots_title();
         else if (r>=CONTROLS) label=extra->factory_label;
@@ -242,7 +263,7 @@ static u32 pick(u32 a,u32 b,u32 c,u32 d)
     if (current_page()!=ROTATION_PAGE || editing>=Z72_F2_BUTTONS) return 1;
     u32 value;
     if (header==(u32)areas.header && r<G2_AREAS) value=G2_FIXED+r;
-    else if (header==(u32)cycle.header && r<=G2_AREAS) {
+    else if (header==(u32)cycle.header && r<(cycle.header[5]&0xffffu)) {
         if (r) {
             u32 bit=1u<<(r-1);
             if (draft==bit) return 1;
@@ -257,7 +278,7 @@ static u32 pick(u32 a,u32 b,u32 c,u32 d)
             CALL(0x10635a8bu,void,u32,u32,u32)(0x106355a1u,3,7);
             return 0;
         }
-        value=G2_CYCLE|draft;
+        value=cycle_kind|draft;
     } else return 1;
     if (!g2_save(editing,value)) return 1;
     if (editing<G2_NATIVE) refresh_key(editing,0);
@@ -273,15 +294,21 @@ static u32 assign(u32 a,u32 b,u32 c,u32 d)
     u32 r=focus(page);
     if (r>ACTIONS || (r==ACTIONS && editing<G2_NATIVE)) return 1;
     if (r==SHOT_ROW) return !g2_save(editing,G2_SCREENSHOT);
-    if (r>=2) return !g2_save(editing,r==ACTIONS ? 0 : G2_DIRECTION+r-2);
-    struct list *list=r ? &cycle : &areas;
-    u32 value=g2_binding(editing);
-    draft=(value&G2_KIND)==G2_CYCLE ? value&G2_MASK : G2_MASK;
-    prepare(list,r ? af_cycle_action.title : af_action.title,G2_AREAS+r);
-    if (r) row(list,0,af_cycle_action.title+1,0xffff,FIRST+60,(u32)pick,BACK);
-    for (u32 i=0;i<G2_AREAS;++i)
-        row(list,i+r,area_label(i),r ? (draft&(1u<<i) ? 0xd5 : 0xd6) : area_icon(i),
-            FIRST+61+i,(u32)pick,r ? STAY : BACK);
+    if (r>=DIRECTION_ROW) return !g2_save(editing,r==ACTIONS ? 0 : G2_DIRECTION+r-DIRECTION_ROW);
+    u32 multi=r!=0;
+    struct list *list=multi ? &cycle : &areas;
+    int modes=r==FOCUS_ROW;
+    u32 value=g2_binding(editing),count=modes ? G2_FOCUS_MODES : G2_AREAS;
+    u32 mask=modes ? G2_FOCUS_MASK : G2_MASK;
+    cycle_kind=modes ? G2_FOCUS : G2_CYCLE;
+    draft=(value&G2_KIND)==cycle_kind ? value&mask : mask;
+    prepare(list,modes ? focus_title : multi ? af_cycle_action.title : af_action.title,count+multi);
+    if (multi) row(list,0,af_cycle_action.title+1,0xffff,FIRST+60,(u32)pick,BACK);
+    for (u32 i=0;i<count;++i) {
+        u32 label=modes ? focus_title+1+i : area_label(i);
+        u32 image=multi ? (draft&(1u<<i) ? 0xd5 : 0xd6) : area_icon(i);
+        row(list,i+multi,label,image,FIRST+61+i,(u32)pick,multi ? STAY : BACK);
+    }
     if (page==ROTATION_PAGE) return z72_setup_menu_show_child(rear.header,list->header,list->callbacks);
     return z72_setup_menu_open(list->header,list->callbacks);
 }
@@ -315,8 +342,8 @@ static void build_key(struct list *list,u32 key)
     prepare(list,added ? 0 : root.rows[key][0],ACTIONS+n);
     for (u32 i=0;i<ACTIONS;++i) {
         u32 label=i==0 ? af_action.title : i==1 ? af_cycle_action.title :
-            i==SHOT_ROW ? screenshots_title() : subject_boxes_directions[i-2].title;
-        row(list,i,label,0xd7,FIRST+20+i,(u32)assign,i<2 ? STAY : BACK);
+            i==FOCUS_ROW ? focus_title : i==SHOT_ROW ? screenshots_title() : subject_boxes_directions[i-DIRECTION_ROW].title;
+        row(list,i,label,0xd7,FIRST+20+i,(u32)assign,i<DIRECTION_ROW ? STAY : BACK);
     }
     if (added) {
         row(list,ACTIONS,extra->factory_label,0xd7,FIRST+30,(u32)assign,BACK);
@@ -329,11 +356,8 @@ static void build_key(struct list *list,u32 key)
         u32 r=ACTIONS+i;
         const u32 *item=(const u32 *)stock[3]+7*i;
         const u32 *map=(const u32 *)WORD(stock[4]+4*i);
-        if (item[4]&0x10000000u) {
-            for (u32 j=0;j<7;++j) list->rows[r][j]=item[j];
-            list->maps[r]=(u32)map;
-            continue;
-        }
+        /* Stock g2 skips headings and gives them empty maps. Like f2,
+         * keep generic navigation even on headings, with no assignment. */
         row(list,r,item[0],item[5],item[6],0,STAY);
         for (u32 j=0;j<7;++j) list->rows[r][j]=item[j];
         for (u32 j=0;j<=ROTATION_EVENTS;++j) {

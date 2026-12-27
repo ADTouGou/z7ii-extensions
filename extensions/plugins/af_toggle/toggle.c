@@ -1,16 +1,15 @@
 /* SPDX-License-Identifier: MIT */
 #include "extension_settings.h"
 #include "f2_menu.h"
-#include "live_hooks.h"
+#include "af_reticle.h"
 #include "photo_af.h"
 #include "subject_af.h"
 
 typedef z72_u32 u32;
 #define CALL(a,r,...) ((r (*)(__VA_ARGS__))(a))
 enum {
-    SUB_SELECTOR=3, SELECT_CENTER=0x2a,
     MODE_KEYS=(1u<<Z72_F2_BUTTONS)-1u, OLD_CENTER_BIT=1u<<Z72_F2_BUTTONS,
-    AF_S=1, AF_C=2, TRACK_OK=0x1b, TRACK_MOVABLE=2, TRACK_CENTER=6
+    AF_S=1, AF_C=2
 };
 static u32 bindings,pending[Z72_F2_BUTTONS];
 static int valid(u32 word) { return !(word&~(MODE_KEYS|OLD_CENTER_BIT)); }
@@ -68,7 +67,7 @@ static void cancel_pending(void)
 
 static void input(u32 packet)
 {
-    u32 keys=current()|(1u<<SUB_SELECTOR);
+    u32 keys=current()|(1u<<Z72_SUB_SELECTOR_CENTER);
     if (!z72_f2_photo_context()) {
         cancel_pending();
         return;
@@ -82,24 +81,10 @@ static void input(u32 packet)
 static int center_enabled(void)
 {
     const struct z72_photo_af_area *tracking=z72_photo_af_extension(Z72_AF_TRACKING);
-    return z72_f2_native_assignment(SUB_SELECTOR)==SELECT_CENTER &&
+    return z72_f2_native_assignment(Z72_SUB_SELECTOR_CENTER)==Z72_SELECT_CENTER_POINT &&
         CALL(0x1063c7d5u,u32,u32)(Z72_SUBJECT_AF_AREA)==Z72_SUBJECT_AF_AUTO &&
         z72_subject_af_focus_supported(CALL(0x1063c7d5u,u32,u32)(Z72_SUBJECT_AF_FOCUS)) &&
         !(tracking && tracking->selected());
-}
-
-/* Follow the white reticle's direction-key path (10553ce2..10553d7c).
- * A fresh 0x54-byte request replaces the previous movement, including
- * the flags checked at 1035312e. Auto-area uses 6, not normal AF center (4). */
-static void center_reticle(void)
-{
-    u32 packet[0x54/4]={0};
-    unsigned char *bytes=(unsigned char *)packet;
-    CALL(0x106b8de7u,void,u32 *)(packet);
-    bytes[0x19]=bytes[0x1a]=0;
-    bytes[0x38]=TRACK_CENTER;
-    packet[0x48/4]=1;
-    if (CALL(0x106b8c95u,u32,u32 *)(packet)) CALL(0x1057fc1fu,void,void)();
 }
 
 /* The native focus menu checks 43 and writes 56b (106a7a04..106a7a2a).
@@ -115,10 +100,8 @@ static void update(void)
         }
         if (CALL(0x106355a1u,u32,void)()) return;
         if (!__atomic_compare_exchange_n(&pending[i],&count,count-1,0,__ATOMIC_ACQ_REL,__ATOMIC_RELAXED)) return;
-        if (i==SUB_SELECTOR && center_enabled()) {
-            u32 state=CALL(0x1061dcbfu,u32,void)();
-            if (state<=1u) Z72_LIVE_KEY_NATIVE(TRACK_OK,0,0,0);
-            else if (state==TRACK_MOVABLE) center_reticle();
+        if (i==Z72_SUB_SELECTOR_CENTER && center_enabled()) {
+            z72_show_or_center_reticle();
             return;
         }
         if (!z72_f2_active_target(&mode_action,i) || CALL(0x10580591u,u32,u32,u32)(0x43,0)) return;

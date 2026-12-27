@@ -127,7 +127,7 @@ Follow the feature links for menu locations, supported modes, and on-camera test
 | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [Photo f2 Custom controls](docs/f2-custom-controls.md#english)     | Assign functions to the multi-selector directions, OK, playback, release mode, and delete buttons. The camera diagram highlights the selected button. |
 | [Photo AF shortcuts](docs/f2-custom-controls.md#af-saf-c-toggle-and-tracking-frame) | Toggle AF-S/AF-C with any of 13 buttons. In Auto-area AF, press the sub-selector center to show or recenter the tracking frame. |
-| [Movie g2 Custom controls](docs/g2-custom-controls.md#english) | Assign 12 controls independently of photo f2 using a camera diagram and a two-column grid |
+| [Movie g2 Custom controls](docs/g2-custom-controls.md#english) | Choose which modes to cycle through (AF-S, AF-C, AF-F) for each of 12 buttons independently of photo f2. In Auto-area AF, press the sub-selector center to show or recenter the tracking frame. |
 | [AF-area shortcuts](docs/af-area-shortcut.md) | Assign a fixed area or a separate cycle to each photo f2 or movie g2 button |
 | Double-press ISO shortcut                                         | Enable in the Setup Menu, then press ISO twice within 350 ms to switch between auto and manual ISO                                                    |
 | [My Menu](docs/my-menu.md#english)                                 | Add, remove, and rank extension favorites in Nikon My Menu. The module card stores the list and its order.                                            |

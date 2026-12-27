@@ -32,8 +32,11 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 
 ### 视频自定义控制、对焦与截图 / Movie controls, AF and screen capture
 
-- 视频 g2 采用左侧机身预览和右侧两列按键布局，12 个按键可独立分配固定 AF 区域、循环切换、方向键或屏幕截图。视频和照片 f2 分开保存，录像键仍用于启停录像。 [g2 实机截图](docs/g2-custom-controls.md) · [AF 区域快捷切换](docs/af-area-shortcut.md#movie-g2)
+- 视频 g2 采用左侧机身预览和右侧两列按键布局，12 个按键可独立分配固定 AF 区域、循环切换 AF 区域模式、方向键或屏幕截图。视频和照片 f2 分开保存，录像键仍用于启停录像。 [g2 实机截图](docs/g2-custom-controls.md) · [AF 区域快捷切换](docs/af-area-shortcut.md#movie-g2)
 - Movie g2 now shows the camera diagram beside a two-column grid. Assign a fixed AF area, an AF-area cycle, a direction or screen capture to any of 12 controls independently of photo f2. The movie-record button still starts and stops recording. [Movie g2](docs/g2-custom-controls.md#english) · [AF-area shortcuts](docs/af-area-shortcut.md#movie-g2)
+
+- 视频 g2 新增「循环切换对焦模式」。全部 12 个按键（含扩展键）均可单独勾选 AF-S、AF-C、AF-F，单按循环切换。自动区域 AF 下，将副选择器中央设为「选择中央对焦点」可调出白框或让白框回中，再按保留白框，按减号键退出。修复了 Fn2 等按键的分配列表滚动到「按下＋指令拨盘」时无法继续移动的问题。已通过 Z 7II 实机验证。 [Fn2 实机截图与设置](docs/g2-custom-controls.md#focus-cycle)
+- Movie g2 adds **Cycle focus mode**. Each of the 12 buttons, including the extra controls, can cycle through its own selection of AF-S, AF-C and AF-F. In Auto-area AF, assign **Select center focus point** to the sub-selector center to show or recenter the white frame. Press **W (Q)** to exit. Scrolling now continues past the command-dial heading in the Fn2 and other assignment lists. Verified on a Z 7II. [Setup and screenshots](docs/g2-custom-controls.md#cycle-focus-mode)
 
 - 视频拍摄菜单新增「自定义宽区域 AF」和「宽区域主体切换」。视频 C1／C2 单独设置大小和识别主体。待机和录制时，自动区域、宽区域 L、C1／C2 支持多主体和双眼框。开启切换后，用方向键选择区内主体，外框保持原位。 [C1／C2 设置](docs/custom-wide-area-af.md) · [取景截图](docs/subject-af-multiple-boxes.md#movie-af)
 - Set the size and subject of movie C1/C2 separately. Auto-area, Wide-area L and C1/C2 can show multiple subjects and both eyes in standby and during recording. Enable **Wide-area subject switching** to change subjects without moving the area. [Custom areas](docs/custom-wide-area-af.md#english) · [Live view examples](docs/subject-af-multiple-boxes.md#movie-af)
