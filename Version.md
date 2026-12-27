@@ -22,6 +22,9 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 
 ### 卡载模块 / Card modules
 
+- 改善从 SD 卡加载扩展时的待机唤醒可靠性。打开 `Z72SMAIN.BIN` 或 `Z72MAIN.BIN` 失败，或读取失败且文件已成功关闭时，每个文件最多重试 10 次，间隔 50 毫秒。CFexpress／XQD 加载行为保持不变。已在 Z 7II 上实机验证。唤醒后请等待读卡模块完成初始化，通常需要 **1–10 秒**，具体取决于 SD 卡性能。[唤醒说明](docs/card-installation.md#快速问答)
+- Improved reliability when loading extensions from SD after standby. If opening `Z72SMAIN.BIN` or `Z72MAIN.BIN` fails, or a read fails and the file closes successfully, the loader retries each file up to 10 times at 50 ms intervals. CFexpress and XQD behavior is unchanged. Verified on a Z 7II. After wake-up, allow **1–10 seconds** for the card reader to initialize, depending on SD card performance. [Wake-up guidance](docs/card-installation.md#quick-qa)
+
 - 主核独立内存扩大到 48 MiB，其中 47 MiB 由主模块镜像、BSS 和 SDK 工作缓冲共用，最后 1 MiB 用于读卡暂存。新增地址通过实机读写、地址镜像、拍照、录像和休眠唤醒诊断。副核独立区继续使用 15 MiB，原厂内存池容量沿用 r5。已安装 r5 的机身直接更新同一套四个 BIN。 [安装说明](docs/card-installation.md)
 - The main processor now has a 48 MiB dedicated window. The main image, BSS and SDK work buffers share 47 MiB, with the final 1 MiB reserved for card read staging. The added addresses passed on-camera read/write, aliasing, stills, video, and standby-wake checks. The secondary window remains 15 MiB and retains the r5 factory pool sizes. Cameras already on r5 can update all four BIN files together. [Installation guide](docs/card-installation.md#english)
 

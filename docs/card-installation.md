@@ -13,6 +13,10 @@
 
 ### 快速问答
 
+**为什么从待机唤醒后暂时看不到扩展菜单？** 如果从 SD 卡加载模块，唤醒后请等待读卡模块完成初始化。通常需要 **1–10 秒**，具体取决于 SD 卡性能。稍后重新打开「设定菜单」，查看是否出现「自定义固件版本」。
+
+从 v0.46.0 起，SD 卡上的主、副模块文件在打开失败或读取失败且文件已成功关闭时，各自最多重试 10 次，间隔 50 毫秒。每个文件的重试等待最多 500 毫秒，读卡模块初始化和文件操作还需要额外时间。
+
 **每次更新都要刷机吗？** 已经安装 `1.70-r5` 时，更新卡上的四个 BIN 即可。
 
 **独立内存怎么分配？** v0.46.0 起，主模块镜像、BSS 和 [SDK 工作缓冲](../extensions/sdk/core/work_buffer.h)共用 `0xAC200000–0xAF0FFFFF`（47 MiB），读卡暂存使用 `0xAF100000–0xAF1FFFFF`（1 MiB）。副核模块使用 `0xC0100000–0xC0FFFFFF`（15 MiB）。主副核均沿用 r5 的原厂内存池容量。
@@ -39,6 +43,10 @@
 4. **Check the installation.** Reinsert the card and battery, turn on the camera, and open **Setup Menu → Custom firmware version** to check the host firmware, module version, and active card.
 
 ### Quick Q&A
+
+**Why are the extension menus missing just after wake-up?** If you load modules from SD, allow **1–10 seconds** after wake-up for the card reader to initialize. The time varies with SD card performance. Then reopen **Setup Menu** and look for **Custom firmware version**.
+
+Starting with v0.46.0, if opening either main or secondary module file on SD fails, or a read fails and the file closes successfully, the loader retries each file up to 10 times at 50 ms intervals. Retry delays total at most 500 ms per file, in addition to card reader initialization and file access time.
 
 **Do I need to flash the firmware for every update?** If `1.70-r5` is already installed, just update the four BIN files on the card.
 
