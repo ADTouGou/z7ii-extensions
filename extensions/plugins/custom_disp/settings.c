@@ -141,6 +141,6 @@ int disp_save_layout(enum disp_target target,const u32 *words)
     if (!z72_lcd_prepare_options(requested) ||
         !extension_settings_save_record(&files[target].layout,words,DISP_WORDS,files[target].validate)) return 0;
     publish(target,words);
-    disp_settings_changed();
+    disp_settings_changed(target);
     return 1;
 }

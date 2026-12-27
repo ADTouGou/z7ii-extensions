@@ -479,7 +479,7 @@ def replay(firmware):
 
     first = preview()
     # Feed real 1024 x 682 coordinates through Nikon's C 1.70 menu conversion.
-    client, draft, screen = map(symbol, ('disp_input', 'draft', 'screen'))
+    client, draft, screen = map(symbol, ('disp_input', 'disp_draft', 'screen'))
     assert call(read(client)) == 1
     initial = bytes(cpu.mem_read(draft, 28))
 

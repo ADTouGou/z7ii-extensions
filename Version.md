@@ -49,6 +49,9 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 - 照片和视频各自为后屏和取景器提供 5 个可编辑的 DISP 页面。左侧预览布局，右侧可触摸滚动、逐项勾选。焦距、简易曝光补偿、后屏电量百分比、水平仪和曝光图表均可按页设置。修复视频取景网格可能回到 4×4 的问题。 [操作与实机截图](docs/custom-disp.md)
 - Photo and movie modes now each offer five editable DISP pages per display. Preview the layout on the left and scroll or tap individual items on the right. Each page controls focal length, compensation, monitor battery percentage, horizon and graph settings. Fixed movie live view reverting to a 4×4 grid. [Guide and screenshots](docs/custom-disp.md#english)
 
+- 优化照片取景时后屏与取景器的眼感切换。复用各自的 DISP 布局，减少电量百分比和曝光补偿读数引起的重复刷新，修复取景器网格在切屏时闪烁或消失的问题。 [切屏说明](docs/custom-disp.md#照片取景时切换后屏和取景器)
+- Photo live view now reuses each display’s DISP layout when the eye sensor switches between the monitor and viewfinder. This reduces redraws of the monitor battery percentage and exposure compensation readout. The viewfinder grid no longer flickers or disappears during switching. [Display switching](docs/custom-disp.md#switching-between-the-monitor-and-viewfinder-in-photo-mode)
+
 - 横拍时，后屏的简易曝光补偿值优先显示在光圈与 ISO 之间。底栏位置被占用时，数值回到 **i** 按钮左侧。 [实机截图](docs/custom-disp.md#simple-exposure-comp-display)
 - In landscape view, the monitor now shows exposure compensation between aperture and ISO. If that space is occupied, the readout moves to the left of the **i** button. [On-camera screenshot](docs/custom-disp.md#simple-exposure-comp-display)
 

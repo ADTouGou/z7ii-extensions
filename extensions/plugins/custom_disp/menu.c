@@ -21,7 +21,7 @@ static z72_open_setup_choice opener;
 static u32 first_label,titles[DISP_MODES],side;
 static enum disp_mode mode;
 static struct disp_screen screen;
-static u32 draft[DISP_WORDS],page_row,first_row,prior;
+static u32 disp_draft[DISP_WORDS],page_row,first_row,prior;
 static int editing;
 static struct {
     int held,tap,x,y,last;
@@ -106,8 +106,8 @@ static void update(int paint)
         screen.offset=0;
     }
     if (!editing) screen.page=field()<DISP_LIVE_PAGES ? field() : EDIT_NATIVE;
-    screen.layout=draft[1+screen.page];
-    screen.flags=draft[0];
+    screen.layout=disp_draft[1+screen.page];
+    screen.flags=disp_draft[0];
     editor.title[1][0]=text(screen.error ? screen.error : field());
     editor.title[3][0]=text(editing ? EDIT_HINT : OVERVIEW_HINT);
     if (!paint) return;
@@ -158,7 +158,7 @@ static u32 down(void) { return move(1); }
 static void enter(void)
 {
     page_row=screen.selected; first_row=screen.top;
-    prior=draft[1+screen.page];
+    prior=disp_draft[1+screen.page];
     editing=1;
     screen.selected=screen.top=0;
     rows();
@@ -166,7 +166,7 @@ static void enter(void)
 
 static void change(void)
 {
-    u32 *word=&draft[1+screen.page],f=field(),v=*word;
+    u32 *word=&disp_draft[1+screen.page],f=field(),v=*word;
     int native=screen.page==EDIT_NATIVE;
     if (f==GRID) {
         /* Off, follow d12, 2x2, 3x3, 4x4 and golden ratio. */
@@ -194,10 +194,10 @@ static u32 action(int right)
     screen.error=0;
     if (editing) change();
     else if (f==NATIVE || (right && f<DISP_LIVE_PAGES)) enter();
-    else if (f==MASTER) draft[0]^=DISP_MASTER;
+    else if (f==MASTER) disp_draft[0]^=DISP_MASTER;
     else {
-        u32 flags=draft[0]^disp_page_bit(f);
-        if (flags&DISP_PAGES_MASK) draft[0]=flags;
+        u32 flags=disp_draft[0]^disp_page_bit(f);
+        if (flags&DISP_PAGES_MASK) disp_draft[0]=flags;
         else screen.error=LAST_PAGE;
     }
     update(1);
@@ -218,13 +218,13 @@ static u32 leave(int commit)
     stop_scroll();
     screen.error=0;
     if (editing) {
-        if (!commit) draft[1+screen.page]=prior;
+        if (!commit) disp_draft[1+screen.page]=prior;
         editing=0;
         screen.selected=page_row; screen.top=first_row;
         rows(); update(1);
         return 0;
     }
-    if (commit && !disp_save_layout(screen.target,draft)) {
+    if (commit && !disp_save_layout(screen.target,disp_draft)) {
         screen.error=SAVE_ERROR; update(1);
         return 1;
     }
@@ -240,7 +240,7 @@ static u32 touch(void)
     if (!input || !object || *(volatile unsigned char *)(input+8)!=1 || object!=widget((const u32 *)ROTATION_PAGE,CANVAS)) return 0;
     int x=(int)HALF(input+0x12)-X,y=(int)HALF(input+0x14)-Y;
     if (y<0 || y>=DISP_H || x<0 || x>=DISP_RIGHT) return 0;
-    if (!editing && y<40) { draft[0]^=DISP_MASTER; update(1); return 0; }
+    if (!editing && y<40) { disp_draft[0]^=DISP_MASTER; update(1); return 0; }
     return editing ? done() : right();
 }
 
@@ -395,9 +395,9 @@ static u32 open_side(u32 which)
     screen.grid=z72_lcd_default_grid();
     editing=0;
     screen.selected=screen.top=screen.error=0;
-    draft[0]=disp_settings(screen.target);
-    for (u32 i=0;i<DISP_LIVE_PAGES;++i) draft[i+1]=disp_components(screen.target,i);
-    draft[DISP_NATIVE]=disp_native_options(screen.target);
+    disp_draft[0]=disp_settings(screen.target);
+    for (u32 i=0;i<DISP_LIVE_PAGES;++i) disp_draft[i+1]=disp_components(screen.target,i);
+    disp_draft[DISP_NATIVE]=disp_native_options(screen.target);
     rows(); update(0);
     editor.title[0][0]=titles[mode];
     return z72_setup_menu_show_child(home.header,editor.header,editor.callbacks);

@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MIT */
 #include "disp.h"
 #include "display_state.h"
+#include "live_draw.h"
 #include "inline_call.h"
 #include "lcd_orientation.h"
 
@@ -143,6 +144,11 @@ void disp_exposure_update(void)
 {
     enum disp_mode mode=WORD(0xb25519b8u);
     u32 output=z72_settled_output();
+    /* Between photo scenes there is no settled output to query. Do not
+     * turn that gap into an OFF/ON toggle and two full invalidations.
+     * readout_available still checks the current page before painting. */
+    if (!output && mode==DISP_PHOTO && active_mode==DISP_PHOTO &&
+        z72_live_photo_ready() && z72_output_switching()) return;
     if (mode>=DISP_MODES || !output || !disp_exposure_active(disp_target_for(mode,output))) mode=DISP_MODES;
     if (mode!=DISP_MODES && layout_hook==Z72_INLINE_BUSY) install();
     if (layout_hook!=Z72_INLINE_READY || mode==active_mode) return;

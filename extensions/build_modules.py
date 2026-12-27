@@ -34,6 +34,7 @@ CORE = (
     "display/frame_producers.c",
     "display/focus_feedback.c",
     "display/live_frame.c",
+    "display/live_draw.c",
     "display/graphics.c",
     "display/lcd_orientation.c",
     "menu/playback_menu.c",

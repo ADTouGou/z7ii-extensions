@@ -13,6 +13,10 @@ v0.46.0 · 已在 Z 7II 实机验证。照片和视频各有独立的后屏和�
 
 在后屏右侧列表上下拖动，松手后列表会减速。可从勾选框起滑，滑动不会切换选项。惯性滚动时轻点一次停住，再点勾选框才会切换。轻点名称可选中该行，再点已选名称可进入页面或更改组件。这里无需开启「优雅动画」。
 
+### 照片取景时切换后屏和取景器
+
+使用眼感切换时，后屏和取景器会回到各自上次选中的 DISP 页面。即使取景器使用原厂页面，移开眼睛后也能直接复用后屏的自定义布局。切换时会保留后屏的电量百分比控件，简易曝光补偿读数和取景网格按当前页显示。无需更改现有设置。
+
 ## Shooting information / 拍摄信息
 
 快门速度、光圈、ISO、拍摄模式、释放模式（视频中为视频信息）、对焦信息、其他信息、[焦距](focal-length.md)和简易曝光补偿可逐项选择。想要简洁的曝光信息页，可以只勾选快门速度、光圈和 ISO。按住 ISO 键仍可临时查看感光度。对焦框和原厂警告沿用机身规则。
@@ -56,6 +60,10 @@ In v0.46.0 each combination of photo or movie mode and monitor or viewfinder has
 Display 1 starts with full information. Display 2 emphasizes exposure settings, Display 3 pairs the horizon with a histogram, Display 4 emphasizes the exposure graph and Display 5 starts clear. Movie pages 1–4 include audio levels by default. Photo Display 4 includes highlights. Upgrading retains existing choices.
 
 Swipe in the right column to scroll, even over a checkbox. Tap once to stop a moving list, then tap a checkbox to toggle it. Tap a name to select it and tap the selected name to edit. The preview at left updates as you make changes. See the [on-camera screenshots](#实机截图--on-camera-screenshots) below.
+
+### Switching between the monitor and viewfinder in photo mode
+
+When the eye sensor switches displays, each display returns to its last selected DISP page. Even if you use Nikon’s standard viewfinder pages, moving your eye away brings back your custom monitor layout without rebuilding it. The camera keeps the monitor’s battery percentage indicator ready and shows exposure compensation and grid lines according to the active page. No setup changes are needed.
 
 ## Remembering the selected page / 记住当前页面
 

@@ -32,7 +32,7 @@ z72_u32 disp_default_layout(enum disp_target target,z72_u32 page);
 z72_u32 disp_native_options(enum disp_target target);
 int disp_save_layout(enum disp_target target,const z72_u32 *words);
 void disp_load_defaults(void);
-void disp_settings_changed(void);
+void disp_settings_changed(enum disp_target target);
 enum disp_target disp_target_for(enum disp_mode mode,z72_u32 output);
 int disp_exposure_page(enum disp_mode mode);
 int disp_exposure_active(enum disp_target target);
