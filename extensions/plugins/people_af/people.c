@@ -56,7 +56,7 @@ static int current(u32 epoch)
 
 static int box_valid(const struct face_hit *b)
 {
-    return b->width>=16u && b->width<=128u && b->height>=2u && b->height<=192u &&
+    return b->width>=16u && b->width<=248u && b->height>=2u && b->height<=252u &&
            b->x<FACE_IMAGE_WIDTH && b->y<FACE_IMAGE_HEIGHT;
 }
 
