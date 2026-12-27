@@ -28,6 +28,11 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 - 菜单和卡载资源、JPEG 编码备份、像素变化拍摄与机内合成、LUT 处理和视频录制优先使用主核独立内存，减少对原厂通用池和堆的占用。Open Gate 为待机截图预留 6 MiB。预拍继续使用原厂影像池。已通过 Z 7II 实机验证。 [内存分配说明](docs/card-installation.md#快速问答)
 - Menus, card assets, JPEG pixel backups, pixel shift shooting and merging, LUT processing and video recording now use the main processor’s dedicated memory first. This reduces demand on the factory General and Heap pools. Open Gate leaves 6 MiB available for standby screenshots. Pre-capture still uses the factory image pool. Verified on a Z 7II. [Memory allocation](docs/card-installation.md#english)
 
+### 增强人脸识别 / Enhanced face detection
+
+- 合入 [nie-yuki 的 PR #70](https://github.com/JKWTCN/z7ii-extensions/pull/70)，扩展近景和远景人脸的检测范围。原厂检出单张脸但缺少眼点时，副 E6 空闲就负责补眼，忙于整帧搜索时由主 E6 并行处理。人物小幅移动后，扩展会复核并校正眼点位置，保留原厂已有的眼点。[设置与实机记录](docs/enhanced-face-detection.md#v0460)
+- [PR #70 by nie-yuki](https://github.com/JKWTCN/z7ii-extensions/pull/70) expands the range of face sizes the detector can recognize. When Nikon finds one face with a missing eye point, the companion EXPEED 6 checks the face crop if available. The main processor can do this in parallel with a full-frame search on the companion. The module checks for small movements and adjusts supplemental points while preserving Nikon’s existing eye points. [Setup and camera results](docs/enhanced-face-detection.md#english)
+
 ### 照片对焦快捷键 / Photo AF shortcuts
 
 - 照片 f2 新增「切换 AF-S/AF-C」，支持全部 13 个可分配按下动作的机身按键。自动区域 AF 下，将副选择器中央设为「选择中央对焦点」，按一下可调出白色跟踪框或将已移开的白框移回中央。再次按下保留白框，按减号键退出。两项均已通过 Z 7II 实机验证。 [设置与实机截图](docs/f2-custom-controls.md#对焦模式切换与白框回中)

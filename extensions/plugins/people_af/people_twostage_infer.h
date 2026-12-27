@@ -202,7 +202,10 @@ static _Alignas(4) union {
                     } deep;
                 } aux;
             } net;
-            int16_t p3_f[32 * 48 * 28];
+            struct {
+                int16_t features[32 * 48 * 28];
+                int16_t map[32 * 48 * 12];
+            } fine;
         } scratch;
         union {
             int16_t s4_b[64 * 96 * 16];
@@ -225,14 +228,14 @@ struct people_ts_cand {
 };
 
 /* Full-frame 2x2 avg -> 2x2 pixel-unshuffle + stem 4->16 PW into 64x96x16. */
-static void people_ts_s4_stem(const unsigned char *pixels, int16_t *dst)
+static void people_ts_s4_stem(const unsigned char *pixels, int16_t *dst, unsigned rows)
 {
     const struct bird_ts_layer *layer = &people_ts_s1_layers[0];
     const int16_t *w_base = layer->weights;
     const int32_t *b_base = layer->bias;
     unsigned shift = layer->weight_shift;
     int round = 1 << (shift - 1u);
-    for (unsigned sy = 0; sy < 64u; ++sy) {
+    for (unsigned sy = 0; sy < rows; ++sy) {
         const unsigned char *r0 = pixels + (sy * 4u) * 384u;
         const unsigned char *r1 = r0 + 384u;
         const unsigned char *r2 = r1 + 384u;
@@ -359,12 +362,18 @@ static int people_ts_box_to_side(int w, int h, int is_head)
     return face_clamp((mx * mult + 50) / 100, 20, 256);
 }
 
-static void people_ts_crop_roi_48(const unsigned char *pixels, int cx, int cy, int side,
-                                  unsigned char *dst, int *out_left, int *out_top, int *out_side)
+static int people_ts_origin(int center, int side, int extent)
 {
-    int s = face_clamp(side, 16, 256);
-    int left = face_clamp(cx - (s >> 1), 0, FACE_IMAGE_WIDTH - s);
-    int top = face_clamp(cy - (s >> 1), 0, FACE_IMAGE_HEIGHT - s);
+    return face_clamp(center - (side >> 1), 0, extent - side);
+}
+
+/* All sides come from people_ts_box_to_side. Crop before touching the shared
+ * inference workspace so a peer request can overlap local inference. */
+static void people_ts_crop_roi_48(const unsigned char *pixels, int cx, int cy, int s,
+                                  unsigned char *dst, const unsigned char *curve)
+{
+    int left = people_ts_origin(cx, s, FACE_IMAGE_WIDTH);
+    int top = people_ts_origin(cy, s, FACE_IMAGE_HEIGHT);
     unsigned off[48];
     for (unsigned i = 0; i < 48u; ++i) {
         unsigned o = (((2u * i + 1u) * (unsigned)s * 683u) >> 16u);
@@ -376,9 +385,8 @@ static void people_ts_crop_roi_48(const unsigned char *pixels, int cx, int cy, i
         for (unsigned x = 0; x < 48u; ++x)
             out[x] = row[off[x]];
     }
-    *out_left = left;
-    *out_top = top;
-    *out_side = s;
+    if (curve)
+        for (unsigned i = 0; i < 48u * 48u; ++i) dst[i] = curve[dst[i]];
 }
 
 struct people_ts_s2_out {
@@ -389,18 +397,18 @@ struct people_ts_s2_out {
 };
 
 /* Stage 2: 18-layer 16/24/48 single-branch ConvNorm with decoupled box/obj and eye/vis branches. */
-static void people_ts_run_stage2(const unsigned char *pixels, int cx, int cy, int side,
-                                 struct people_ts_s2_out *res)
+static void people_ts_run_stage2(const unsigned char *crop, int cx, int cy, int act_s,
+                                 struct people_ts_s2_out *res, int eyes_only)
 {
     const struct bird_ts_layer *L = people_ts_s2_layers;
-    int left, top, act_s;
-    people_ts_crop_roi_48(pixels, cx, cy, side, people_ts_ws.s2.roi, &left, &top, &act_s);
+    int left = people_ts_origin(cx, act_s, FACE_IMAGE_WIDTH);
+    int top = people_ts_origin(cy, act_s, FACE_IMAGE_HEIGHT);
 
     const struct bird_ts_layer *stem = &L[0];
     unsigned shift = stem->weight_shift;
     int round = 1 << (shift - 1u);
     for (unsigned y = 0; y < 24u; ++y) {
-        const unsigned char *r0 = people_ts_ws.s2.roi + (y * 2u) * 48u;
+        const unsigned char *r0 = crop + (y * 2u) * 48u;
         const unsigned char *r1 = r0 + 48u;
         int16_t *out_row = people_ts_ws.s2.t1 + y * 24u * 16u;
         for (unsigned x = 0; x < 24u; ++x) {
@@ -446,16 +454,17 @@ static void people_ts_run_stage2(const unsigned char *pixels, int cx, int cy, in
     bird_ts_conv_pw(people_ts_ws.s2.t0, people_ts_ws.s2.t1, 12u, 12u, &L[13], 1);
     bird_ts_upadd_sat(people_ts_ws.s2.p1, people_ts_ws.s2.t1, 24u, 24u, 16u);
 
-    /* Decoupled Box/Obj branch: fpn_1_box_dw(16) -> head_box(16 -> 8, ch0..4 active). */
-    bird_ts_conv_dw(people_ts_ws.s2.p1, people_ts_ws.s2.t1, 24u, 24u, &L[14]);
-    bird_ts_conv_pw(people_ts_ws.s2.t1, people_ts_ws.s2.t0, 24u, 24u, &L[15], 0);
+    if (!eyes_only) {
+        /* Decoupled Box/Obj branch: fpn_1_box_dw(16) -> head_box(16 -> 8, ch0..4 active). */
+        bird_ts_conv_dw(people_ts_ws.s2.p1, people_ts_ws.s2.t1, 24u, 24u, &L[14]);
+        bird_ts_conv_pw(people_ts_ws.s2.t1, people_ts_ws.s2.t0, 24u, 24u, &L[15], 0);
 
-    const int16_t *bmap = people_ts_ws.s2.t0;
-    int obj_best = -32768;
-    unsigned oi = 0u;
-    for (unsigned i = 0; i < 576u; ++i) {
-        int s = (int)bmap[i * 8u];
-        if (s > obj_best) { obj_best = s; oi = i; }
+        const int16_t *bmap = people_ts_ws.s2.t0;
+        int obj_best = -32768;
+        unsigned oi = 0u;
+        for (unsigned i = 0; i < 576u; ++i) {
+            int s = (int)bmap[i * 8u];
+            if (s > obj_best) { obj_best = s; oi = i; }
     }
     const int16_t *op = bmap + oi * 8u;
     int ox = (int)(oi % 24u), oy = (int)(oi / 24u);
@@ -471,6 +480,7 @@ static void people_ts_run_stage2(const unsigned char *pixels, int cx, int cy, in
     res->cy = face_clamp(top  + people_ts_roi_q4_to_px(ry_q4, act_s), 0, FACE_IMAGE_HEIGHT - 1);
     res->w  = face_clamp(people_ts_roi_q4_to_px(rw_q4, act_s), 12, 240);
     res->h  = face_clamp(people_ts_roi_q4_to_px(rh_q4, act_s), 6, 252);
+    }
 
     /* Decoupled Eye/Vis branch: fpn_1_eye_dw(16) -> head_eye(16 -> 8 exact). */
     bird_ts_conv_dw(people_ts_ws.s2.p1, people_ts_ws.s2.t1, 24u, 24u, &L[16]);
@@ -523,12 +533,12 @@ static unsigned people_ts_build_eyes(const struct people_ts_s2_out *s2, int bx, 
 }
 
 /* Standalone Stage 2 eye localization for native camera faces. */
-static inline unsigned people_twostage_eyes(const unsigned char *pixels, const struct face_hit *box,
-                                            struct eye_pair *eyes)
+static inline unsigned people_ts_crop_eyes(const unsigned char *crop, const struct face_hit *box,
+                                           struct eye_pair *eyes)
 {
     struct people_ts_s2_out s2;
     int side = people_ts_box_to_side((int)box->width, (int)box->height, 0);
-    people_ts_run_stage2(pixels, (int)box->x, (int)box->y, side, &s2);
+    people_ts_run_stage2(crop, (int)box->x, (int)box->y, side, &s2, 1);
     return people_ts_build_eyes(&s2, (int)box->x, (int)box->y, (int)box->width, (int)box->height, eyes);
 }
 
@@ -549,6 +559,10 @@ static inline unsigned people_twostage_filter_known(const struct eye_pair *eyes,
     return out_mask;
 }
 
+#if defined(Z72_SUBJECT_AF_SLAVE) && defined(Z72_BIRD_S4)
+#include "parallel.h"
+#endif
+
 /* Full two-stage People AF inference (Dual-Scale Wide-P4 S4 -> empty-frame short-circuit -> Stage 2). */
 static int people_twostage_detect(const unsigned char *pixels, const struct z72_subject_af_roi *roi,
                                   struct face_hit *box, struct eye_pair *eyes, unsigned *eye_mask)
@@ -556,16 +570,20 @@ static int people_twostage_detect(const unsigned char *pixels, const struct z72_
     const struct bird_ts_layer *L = people_ts_s1_layers;
 
     /* 1. Full-frame S4 stem -> s4_dw -> p3_dw -> p3_pw into p3[32x48x28]. */
-    people_ts_s4_stem(pixels, people_ts_ws.s1.scratch.s4_a);
+#if defined(Z72_SUBJECT_AF_SLAVE) && defined(Z72_BIRD_S4)
+    if (!people_parallel_stem(pixels) ||
+        !people_parallel_split(4u, pixels) || !people_parallel_split(6u, pixels)) return 0;
+#else
+    people_ts_s4_stem(pixels, people_ts_ws.s1.scratch.s4_a, 64u);
     bird_ts_conv_dw(people_ts_ws.s1.scratch.s4_a, people_ts_ws.s1.main.s4_b, 96u, 64u, &L[1]);
     bird_ts_conv_dw(people_ts_ws.s1.main.s4_b, people_ts_ws.s1.scratch.p3_dw, 96u, 64u, &L[2]);
     bird_ts_conv_pw(people_ts_ws.s1.scratch.p3_dw, people_ts_ws.s1.main.p3, 48u, 32u, &L[3], 1);
-
     /* 2. P4 -> P4 residual context block (24x16x36). */
     bird_ts_conv_dw(people_ts_ws.s1.main.p3, people_ts_ws.s1.scratch.net.t0, 48u, 32u, &L[4]);
     bird_ts_conv_pw(people_ts_ws.s1.scratch.net.t0, people_ts_ws.s1.scratch.net.p4, 24u, 16u, &L[5], 1);
     bird_ts_conv_dw(people_ts_ws.s1.scratch.net.p4, people_ts_ws.s1.scratch.net.t0, 24u, 16u, &L[6]);
     bird_ts_conv_pw(people_ts_ws.s1.scratch.net.t0, people_ts_ws.s1.scratch.net.aux.p4_ctx, 24u, 16u, &L[7], 1);
+#endif
     bird_ts_add_sat(people_ts_ws.s1.scratch.net.p4, people_ts_ws.s1.scratch.net.aux.p4_ctx, 16u * 24u * 36u);
 
     /* 3. P5 -> P5_ctx -> P6 -> FPN P6..P4. */
@@ -598,13 +616,17 @@ static int people_twostage_detect(const unsigned char *pixels, const struct z72_
     /* 5. FPN P4 -> P3 + smooth + Fine P3 Head (48x32). */
     bird_ts_conv_pw(people_ts_ws.s1.scratch.net.t0, people_ts_ws.s1.scratch.net.p4, 24u, 16u, &L[19], 1);
     bird_ts_upadd_sat(people_ts_ws.s1.main.p3, people_ts_ws.s1.scratch.net.p4, 48u, 32u, 28u);
-    bird_ts_conv_dw(people_ts_ws.s1.main.p3, people_ts_ws.s1.scratch.p3_f, 48u, 32u, &L[20]);
-    bird_ts_conv_pw(people_ts_ws.s1.scratch.p3_f, people_ts_ws.s1.main.p3, 48u, 32u, &L[22], 0);
+#if defined(Z72_SUBJECT_AF_SLAVE) && defined(Z72_BIRD_S4)
+    if (!people_parallel_split(20u, pixels)) return 0;
+#else
+    bird_ts_conv_dw(people_ts_ws.s1.main.p3, people_ts_ws.s1.scratch.fine.features, 48u, 32u, &L[20]);
+    bird_ts_conv_pw(people_ts_ws.s1.scratch.fine.features, people_ts_ws.s1.scratch.fine.map, 48u, 32u, &L[22], 0);
+#endif
 
     struct people_ts_cand h3, f3, head, face;
-    people_ts_decode_grid(people_ts_ws.s1.main.p3, 48u, 32u, 8u, 0u, people_ts_ext_p3_lut,
+    people_ts_decode_grid(people_ts_ws.s1.scratch.fine.map, 48u, 32u, 8u, 0u, people_ts_ext_p3_lut,
                           10, 56, 6, 84, roi, &h3);
-    people_ts_decode_grid(people_ts_ws.s1.main.p3, 48u, 32u, 8u, 5u, people_ts_ext_p3_lut,
+    people_ts_decode_grid(people_ts_ws.s1.scratch.fine.map, 48u, 32u, 8u, 5u, people_ts_ext_p3_lut,
                           10, 56, 6, 84, roi, &f3);
     people_ts_combine_dual(&h3, &h4, PEOPLE_TS_HP3_OFF, PEOPLE_TS_HP4_OFF, &head);
     people_ts_combine_dual(&f3, &f4, PEOPLE_TS_FP3_OFF, PEOPLE_TS_FP4_OFF, &face);
@@ -620,7 +642,8 @@ static int people_twostage_detect(const unsigned char *pixels, const struct z72_
     /* 7. Stage 2 verification, rectangular box blend, and dual-eye localization. */
     struct people_ts_s2_out s2;
     int side = people_ts_box_to_side(pick->w, pick->h, use_head);
-    people_ts_run_stage2(pixels, pick->cx, pick->cy, side, &s2);
+    people_ts_crop_roi_48(pixels, pick->cx, pick->cy, side, people_ts_ws.s2.roi, 0);
+    people_ts_run_stage2(people_ts_ws.s2.roi, pick->cx, pick->cy, side, &s2, 0);
 
     int joint = (PEOPLE_TS_JOINT_W1 * pick->score + PEOPLE_TS_JOINT_W2 * s2.obj_sc + 128) >> 8;
     if (joint < PEOPLE_TS_JOINT_GATE || s2.obj_sc < PEOPLE_TS_S2_OBJ_FLOOR) {

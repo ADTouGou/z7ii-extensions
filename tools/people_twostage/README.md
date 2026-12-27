@@ -1,6 +1,8 @@
 # 人物两阶段纯整数 AF 模型训练与导出工具
 
-本目录提供 Z 7II 机内两阶段人物识别模型（`extensions/plugins/people_af/people_twostage_*`）的开源训练、数据准备与定点导出脚本，复用 `bird_twostage_conv.h` 纯 `int16` Q9 ARMv7 整数 SIMD 内核（副核 Cortex-A7 顺序执行全幅 S4 Stage 1 + Stage 2，空帧短路，互斥工作区保持 `384.0 KiB`）。
+本目录提供 Z 7II 机内两阶段人物识别模型（`extensions/plugins/people_af/people_twostage_*`）的开源训练、数据准备与定点导出脚本，复用 `bird_twostage_conv.h` 纯 `int16` Q9 ARMv7 整数 SIMD 内核。
+
+v0.46.0 合入 [PR #70](https://github.com/JKWTCN/z7ii-extensions/pull/70)。副 E6 的两个核心按行分担第一阶段的 10 个卷积层。只有通过初筛的候选才进入第二阶段。原厂已提供单张脸框时，独立补眼跳过框预测分支，可在主、副 E6 间动态分配。两个阶段复用 384 KiB 工作区。[机内使用说明](../../docs/enhanced-face-detection.md)
 
 ## 网络结构
 
@@ -38,8 +40,8 @@ $run = 'artifacts/people-twostage'
 & $python -B tools/people_twostage/export.py --stage1 "$run/stage1/stage1_best.pt" --stage2 "$run/stage2/stage2_best.pt" --out-dir extensions/plugins/people_af
 ```
 
-导出后可使用 LLVM 20 编译成对固件包验证：
+导出后可使用 LLVM 20 编译主、副功能镜像。以下命令不生成卡载入口文件，实机更新请使用配套的四文件卡载包。
 
 ```powershell
-& $python -B extensions/build_modules.py --output artifacts/Z72APP.BIN --slave-output artifacts/Z72SLV.BIN
+& $python -B extensions/build_modules.py --output artifacts/Z72MAIN.BIN --slave-output artifacts/Z72SMAIN.BIN
 ```
