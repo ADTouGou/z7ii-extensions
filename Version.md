@@ -31,6 +31,11 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 - 修复简繁体中文菜单中，选中三字风格后返回「3D LUT」时「基础照片风格」右侧显示 `--` 的问题。现在显示名称的前两个字，子菜单仍显示全名。 [照片 3D LUT](docs/3d-lut.md#v0460)
 - In Simplified and Traditional Chinese, the **3D LUT** menu now shows the first two characters of three-character **Base Picture Control** names in place of `--`. The selection list still shows full names. [Photo 3D LUTs](docs/3d-lut.md#v0460)
 
+### Open Gate 视频 / Open Gate video
+
+- 修复 Open Gate（1372P）使用人物侦测时，后屏识别框偏到眼睛下方的问题。 [Open Gate 视频](docs/movie-open-gate.md#v0460)
+- Fixed eye-detection boxes appearing below the eyes on the rear monitor in Open Gate (1372P) mode. [Open Gate video](docs/movie-open-gate.md#v0460)
+
 ## v0.45.0
 
 ### 卡载模块 / Card modules
