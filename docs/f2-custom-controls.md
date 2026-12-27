@@ -67,6 +67,11 @@ Starting with v0.33.1, you can keep your photo f2 assignments and turn on [Exten
 
 ## 版本更新 / Version history
 
+### v0.46.0
+
+- 镜头控制环不可分配时，照片 f2 总览会同时隐藏控制环图标及其分配状态，避免在 L-Fn 与播放键图标之间留下白线。
+- When the lens control ring is unavailable for assignment, the photo f2 overview now hides both the ring icon and its assignment to prevent a white line between the L-Fn and playback icons.
+
 ### v0.45.0
 
 - 照片 f2 总览的长文字可在左栏分两行显示。已在 Z 7 II 上验证切换长短文字时的重绘，ARM 回放覆盖 36 种语言。 [PR #53](https://github.com/JKWTCN/z7ii-extensions/pull/53)

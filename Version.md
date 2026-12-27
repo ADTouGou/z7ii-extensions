@@ -18,6 +18,16 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 
 <!-- 将新版本放在宿主固件要求下方、已有版本上方，使用 `## vX.Y.Z` 或 `## vX.Y.Z-preview.N` 作为标题。 -->
 
+## v0.46.0
+
+### 菜单显示 / Menu display
+
+- 修复在照片 i 菜单中切换 AF 区域模式后，主体选择行左右箭头旁可能残留白点的问题。 [照片 AF 区域模式](docs/photo-af-area.md)
+- Fixed white dots that could remain beside the arrows in the subject row after switching AF-area modes in the photo i menu. [Photo AF-area mode](docs/photo-af-area.md#english)
+
+- 修复镜头控制环不可分配时，照片 f2 自定义控制总览中 L-Fn 与播放键图标之间可能出现白线的问题。 [照片 f2 按钮自定义](docs/f2-custom-controls.md)
+- Fixed a white line that could appear between the L-Fn and playback icons in the photo f2 overview when the lens control ring was unavailable for assignment. [Photo f2 custom controls](docs/f2-custom-controls.md#english)
+
 ## v0.45.0
 
 ### 卡载模块 / Card modules

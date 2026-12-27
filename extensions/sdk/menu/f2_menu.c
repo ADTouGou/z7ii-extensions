@@ -17,7 +17,7 @@ enum { AF_MENU_BUTTONS=Z72_F2_BUTTONS, AF_NATIVE_BUTTONS=Z72_F2_NATIVE_BUTTONS,
        FIRST_ROW_ID=0x3400u, FACTORY_ROW_ID=FIRST_ROW_ID-Z72_F2_EXTRA_BUTTONS, UNASSIGNED=0xd7u,
        STOCK_ROW_ID=0x3600u,
        F2_ROOT=0xb2bbb7d4u, F2_ROOT_ID=0x196u, F2_ROOT_NATIVE_ROWS=9,
-       F2_ROOT_ROWS=F2_ROOT_NATIVE_ROWS+Z72_F2_EXTRA_BUTTONS,
+       F2_RING_ROW=F2_ROOT_NATIVE_ROWS-1, F2_ROOT_ROWS=F2_ROOT_NATIVE_ROWS+Z72_F2_EXTRA_BUTTONS,
        F2_ROOT_WIDGETS=0x116db358u, F2_ROOT_WIDGET_COUNT=9, F2_WIDGET_WORDS=8,
        F2_TITLE_WIDGET=0x86a, F2_DESCRIPTION_WIDGET=0x86b, F2_TEXT_RIGHT=374,
        F2_TEXT_TOP=60, F2_TEXT_HEIGHT=52, F2_TEXT_UNITS=64, F2_MIN_FONT_SIZE=14,
@@ -213,12 +213,16 @@ int z72_f2_has_assignment(u32 button)
     return active_action(button,&target)!=0;
 }
 
+static u32 af_menu_status_widget(u32 widgets,u32 row)
+{
+    if (!widgets || !CALL(0x1063464fu,u32,u32,u32,u32)(widgets,row,0)) return 0;
+    return CALL(0x1063466du,u32,u32,u32,u32)(widgets,row,0);
+}
+
 static void af_menu_set_status(u32 widgets,u32 row,u32 value)
 {
-    if (widgets && CALL(0x1063464fu,u32,u32,u32,u32)(widgets,row,0)) {
-        u32 widget=CALL(0x1063466du,u32,u32,u32,u32)(widgets,row,0);
-        if (widget) CALL(0x106361cdu,void,u32,u32)(widget,value);
-    }
+    u32 widget=af_menu_status_widget(widgets,row);
+    if (widget) CALL(0x106361cdu,void,u32,u32)(widget,value);
 }
 
 static void refresh_values(u32 button)
@@ -621,7 +625,7 @@ static void af_grid_restore_layout(void)
 
 static int af_grid_row_available(u32 row)
 {
-    return row<F2_ROOT_ROWS && (row!=F2_ROOT_NATIVE_ROWS-1 || WORD(0xb182507cu)!=1);
+    return row<F2_ROOT_ROWS && (row!=F2_RING_ROW || WORD(0xb182507cu)!=1);
 }
 
 static void af_grid_draw_patch(u32 widget,const struct z72_f2_picture_patch *patch)
@@ -699,8 +703,10 @@ static void af_grid_root_init(const u32 *page)
         CALL(0x106361cdu,void,u32,u32)(widget,extra->button_icon[i]);
     }
     CALL(0x10637dc7u,void,const u32 *,u32)(page,0);
-    if (!af_grid_row_available(F2_ROOT_NATIVE_ROWS-1)) {
-        u32 ring=CALL(0x10634623u,u32,u32,u32,u32)(page[9],1,F2_ROOT_NATIVE_ROWS-1);
+    if (!af_grid_row_available(F2_RING_ROW)) {
+        u32 ring=CALL(0x10634623u,u32,u32,u32,u32)(page[9],1,F2_RING_ROW);
+        u32 status=af_menu_status_widget(page[9],F2_RING_ROW);
+        if (status) CALL(0x106361b7u,void,u32,u32)(status,0);
         CALL(0x106361b7u,void,u32,u32)(ring,0);
     }
     af_grid_focus(page,row);
@@ -778,6 +784,9 @@ static void af_prepare_grid(void)
         const u32 *native=(const u32 *)WORD(stock[4]+4*source);
         u32 *item=root_rows[row];
         for (u32 i=0;i<7;++i) item[i]=WORD(stock[3]+28*source+4*i);
+        /* 106c24be skips the ring on eight-button layouts. Icon zero is a
+         * 72 px tall hourglass that extends into L-Fn before the row hides. */
+        if (row==F2_RING_ROW) item[5]=UNASSIGNED;
         if (added_button) {
             u32 key=row-F2_ROOT_NATIVE_ROWS;
             item[0]=extra->title[key];
