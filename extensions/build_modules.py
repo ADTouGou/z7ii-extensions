@@ -13,6 +13,7 @@ else:
 
 EXTENSIONS = Path(__file__).resolve().parent
 SDK = EXTENSIONS / "sdk"
+MAIN_CARD_MEMORY = 47 << 20  # Image and BSS limit in host/host.c.
 SDK_INCLUDE_DIRS = (SDK / "abi", SDK / "core", SDK / "menu", SDK / "movie", SDK / "settings",
                     SDK / "playback", SDK / "display", SDK / "network", SDK / "storage")
 CORE = (
@@ -265,7 +266,7 @@ def build(*, defines=("Z72_BIRD_S4",), menu_scroll_trace=False):
                             f'const struct z72_feature *const z72_feature_registry[] = '
                             f'{{{entries}}};\n', encoding="ascii")
         return module.build(*sources, registry, sdk_dir=SDK, include_dirs=includes,
-                            defines=defines, check_sources=inline_hooks.check,
+                            defines=defines, check_sources=inline_hooks.check, max_memory=MAIN_CARD_MEMORY,
                             source_flags=((record_source, ("-mcpu=cortex-a7", "-O3")),))
 
 

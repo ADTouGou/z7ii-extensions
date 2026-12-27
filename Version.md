@@ -20,6 +20,11 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 
 ## v0.46.0
 
+### 卡载模块 / Card modules
+
+- 主核独立内存扩大到 48 MiB，其中 47 MiB 用于主模块镜像和 BSS，最后 1 MiB 用于读卡暂存。新增地址通过实机读写、地址镜像、拍照、录像和休眠唤醒诊断。副核独立区继续使用 15 MiB，原厂内存池容量沿用 r5。已安装 r5 的机身直接更新同一套四个 BIN。 [安装说明](docs/card-installation.md)
+- The main processor now has a 48 MiB dedicated window. The main image and BSS have 47 MiB, with the final 1 MiB reserved for card read staging. The added addresses passed on-camera read/write, aliasing, stills, video, and standby-wake checks. The secondary window remains 15 MiB and retains the r5 factory pool sizes. Cameras already on r5 can update all four BIN files together. [Installation guide](docs/card-installation.md#english)
+
 ### 自定义 DISP 页面 / Custom DISP pages
 
 - 照片和视频各自为后屏和取景器提供 5 个可编辑的 DISP 页面。左侧预览布局，右侧可触摸滚动、逐项勾选。焦距、简易曝光补偿、后屏电量百分比、水平仪和曝光图表均可按页设置。修复视频取景网格可能回到 4×4 的问题。 [操作与实机截图](docs/custom-disp.md)

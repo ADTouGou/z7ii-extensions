@@ -23,10 +23,13 @@ enum { NO_CARD=1, NO_FILE, BAD_SIZE, ALLOC_FAILED, READ_FAILED, CLOSE_FAILED,
 enum { CFB_SLOT, SD_SLOT };
 
 #ifdef Z72_CARD_LOADER
-#define Z72_PRIVATE_LOADER_BASE 0xad000000u
-#define Z72_PRIVATE_LOADER_END 0xae000000u
+#define Z72_PRIVATE_LOADER_BASE 0xac200000u
+#define Z72_PRIVATE_LOADER_SCRATCH 0xaf100000u
+#define Z72_PRIVATE_LOADER_END 0xaf200000u
 #define Z72_RTOS_HEAP_END 0xb5f00000u
-#define MAX_MEMORY (Z72_PRIVATE_LOADER_END-Z72_PRIVATE_LOADER_BASE)
+#define MAX_MEMORY (Z72_PRIVATE_LOADER_SCRATCH-Z72_PRIVATE_LOADER_BASE)
+_Static_assert(((Z72_READ_CHUNK+64u)&~63u)<=Z72_PRIVATE_LOADER_END-Z72_PRIVATE_LOADER_SCRATCH,
+               "Card read staging must fit including the EOF byte and cache alignment");
 
 static u8 *private_scratch(void)
 {
@@ -35,10 +38,10 @@ static u8 *private_scratch(void)
     __asm__ volatile("mrc p15,0,%0,c2,c0,0" : "=r"(ttbr0));
     if ((ttbr0&0xffffc000u)!=(u32)page_table) return 0;
     if (*(const volatile u32 *)0xb18ad8d4u!=Z72_RTOS_HEAP_END) return 0;
-    /* The 16 MiB image reservation is followed by aligned read staging. */
-    for (u32 page=Z72_PRIVATE_LOADER_BASE>>20;page<=(Z72_PRIVATE_LOADER_END>>20);++page)
+    /* Validate the resident image and the staging section within the window. */
+    for (u32 page=Z72_PRIVATE_LOADER_BASE>>20;page<(Z72_PRIVATE_LOADER_END>>20);++page)
         if (page_table[page]!=((page<<20)|0x14426u)) return 0;
-    return (u8 *)Z72_PRIVATE_LOADER_END;
+    return (u8 *)Z72_PRIVATE_LOADER_SCRATCH;
 }
 #else
 #define MAX_MEMORY Z72_HOST_MAX_MEMORY
