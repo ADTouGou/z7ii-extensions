@@ -2,7 +2,7 @@
 
 ## 中文
 
-**视频 C1／C2（v0.46.0）**。在「视频拍摄菜单 → 自定义宽区域 AF」分别编辑两个预设的宽高和识别主体（人物、动物或关闭）。在[视频 g2](g2-custom-controls.md) 中把预设分配给按键，或勾选到该键的循环列表中。视频预设保存到 `MOVWIDE.CFG`。开启[宽区域主体切换](subject-af-multiple-boxes.md#movie-af)后，可用方向键选择区内主体。
+**视频 C1／C2**。在「视频拍摄菜单 → 自定义宽区域 AF」分别编辑两个预设的宽高和识别主体。从 v0.47.0 起，可选人物、动物、鸟类、飞机、车辆、外接识别和关闭。在[视频 g2](g2-custom-controls.md) 中把预设分配给按键，或勾选到该键的循环列表中。视频预设保存到 `MOVWIDE.CFG`。开启[宽区域主体切换](subject-af-multiple-boxes.md#movie-af)后，可用方向键选择区内主体。
 
 ### 照片 C1／C2
 
@@ -26,7 +26,7 @@
 
 ## English
 
-**Movie C1/C2 (v0.46.0)**. In **Movie Shooting Menu → Custom wide-area AF**, set each preset’s width, height and subject detection (People, Animals or Off). Assign it directly or include it in a cycle in [movie g2](g2-custom-controls.md#english). Movie presets use `MOVWIDE.CFG`. Enable [Wide-area subject switching](subject-af-multiple-boxes.md#movie-af) to select a subject inside the area.
+**Movie C1/C2**. In **Movie Shooting Menu → Custom wide-area AF**, set each preset’s width, height and subject. Starting with v0.47.0, choose People, Animals, Birds, Aircraft, Vehicles, External recognition or Off. Assign it directly or include it in a cycle in [movie g2](g2-custom-controls.md#english). Movie presets use `MOVWIDE.CFG`. Enable [Wide-area subject switching](subject-af-multiple-boxes.md#movie-af) to select a subject inside the area.
 
 ### Photo C1/C2
 

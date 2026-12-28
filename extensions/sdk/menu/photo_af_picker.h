@@ -3,7 +3,7 @@
 #define Z72_PHOTO_AF_PICKER_H
 #include "photo_af.h"
 
-/* The two native scenes omit dynamic or pinpoint respectively. Keep target
+/* Photo AF-S and AF-C omit one area each. Movie omits both. Keep target
  * IDs independent of the position of an icon on either four-column page. */
 enum { AF_PINPOINT=1,AF_SINGLE,AF_DYNAMIC,AF_WIDE_S=Z72_AF_WIDE_S,AF_WIDE_L,AF_AUTO=8,
        AF_COLUMNS=4,AF_STRIDE=AF_COLUMNS+2,AF_TILES=2*AF_STRIDE };
@@ -110,10 +110,10 @@ static void af_picker_step(struct af_picker *p,z72_u32 row,int right)
     af_picker_choose(p,row,index);
 }
 
-static int af_picker_apply(const struct af_picker *p)
+static int af_picker_apply(const struct af_picker *p,z72_u32 bank)
 {
     z72_u32 id=p->areas[p->area],i=p->subjects[p->subject];
     if (id==AF_WIDE_L || id==AF_AUTO) id=af_subject_target(id,i);
-    return z72_photo_af_select_subject(id,af_subjects[i].subject);
+    return z72_photo_af_select_subject(bank,id,af_subjects[i].subject);
 }
 #endif

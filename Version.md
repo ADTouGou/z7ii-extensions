@@ -20,6 +20,15 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 
 ## v0.47.0
 
+### 视频自动对焦 / Movie autofocus
+
+- 合入 jackControls 的 PR #56。视频拍摄菜单、双排 i 菜单和对焦拨盘支持扩展 AF 区域。视频 C1／C2 支持人物、动物、鸟类、飞机、车辆、外接识别和关闭，继续与照片分别设置，沿用视频 g2 按键分配。 [PR #56](https://github.com/JKWTCN/z7ii-extensions/pull/56) · [视频 AF 区域选择](docs/photo-af-area.md#视频-af-区域模式)
+- Merged PR #56 by jackControls. Select extended movie AF areas in the Movie Shooting Menu, the two-row i menu, or with the command dial. Movie C1/C2 offer People, Animals, Birds, Aircraft, Vehicles, External recognition, and Off. Their settings remain independent of photo C1/C2 and work with existing g2 assignments. [PR #56](https://github.com/JKWTCN/z7ii-extensions/pull/56) · [Movie AF areas](docs/photo-af-area.md#movie-af-area-mode)
+- 修复 4K 29.97p 视频的 384×216 灰度帧被拒绝的问题。增强人脸与动物识别、鸟类、飞机、车辆、外接识别和防遮挡均可处理这种帧。照片与视频独立保存识别开关，默认人脸 ON、动物 OFF。与当前 ZBridge 连接时，视频外接识别使用 AF-S 或 AF-C。 [人脸识别](docs/enhanced-face-detection.md) · [USB 外接识别](docs/usb-external-af.md)
+- Fixed rejection of 384×216 grayscale frames in 4K 29.97p movie mode. Enhanced face and animal detection, bird, aircraft, vehicle and external recognition, and the occlusion guard accept these frames. Photo and movie detection switches are saved separately. Face enhancement defaults to ON and animal enhancement to OFF. Use AF-S or AF-C with the current ZBridge client. [Face detection](docs/enhanced-face-detection.md#english) · [USB recognition](docs/usb-external-af.md#english)
+- 视频 AF-C 和 AF-F 支持主体跟踪及遮挡后找回。视频拍摄菜单也提供主体识别 AF 防遮挡和非 CPU 镜头合焦辅助。AF-F 半按快门锁定期间防遮挡暂停改选测距点。 [主体跟踪](docs/subject-tracking.md) · [防遮挡](docs/subject-af-shield.md)
+- Movie AF-C and AF-F support Subject tracking and Reacquire after occlusion. The Movie Shooting Menu also offers Subject AF occlusion guard and Non-CPU lens focus assist. The guard leaves phase-sample selection to the camera while a half-press locks AF-F. [Subject tracking](docs/subject-tracking.md#english) · [Occlusion guard](docs/subject-af-shield.md#english)
+
 ### 连拍分组回放 / Burst playback
 
 - 修复自动回放或全屏回放删除组内单张后，缩略图仍显示旧张数的问题。组内只剩一张时，缩略图恢复普通照片编号。已通过 Z 7 II 实机验证。 [连拍分组回放](docs/burst-playback.md#v0470)

@@ -1,6 +1,12 @@
-# 照片 AF 区域模式 / Photo AF-area mode
+# AF 区域模式 / AF-area mode
 
 [English](#english)
+
+## 视频 AF 区域模式
+
+从 v0.47.0 起，在视频 **AF-S、AF-C 或 AF-F** 下，打开 **i → AF 区域模式**。上排选区域，下排选主体，按 OK 确认。视频拍摄菜单和对焦拨盘也可选择扩展区域。视频 AF-C 和 AF-F 提供主体跟踪。
+
+宽区域 S、L、C1、C2 和自动区域可选人物、动物、鸟类、飞机、车辆、外接识别和关闭。视频 C1／C2 的尺寸和主体在视频拍摄菜单的「自定义宽区域 AF」中分别保存。 [C1／C2 设置](custom-wide-area-af.md) · [视频 g2 按键](g2-custom-controls.md)
 
 ## 中文
 
@@ -49,6 +55,12 @@
 | 动态区域 S · 距中心 2 格 | 动态区域 M · 距中心 3 格 |
 | --- | --- |
 | ![动态区域 S 的八个红色辅助点比 M 更靠近主对焦框](images/photo-af-area/dynamic-s-points.png) | ![动态区域 M 的八个红色辅助点围绕主对焦框](images/photo-af-area/dynamic-m.png) |
+
+## Movie AF-area mode
+
+Starting with v0.47.0, in movie **AF-S, AF-C or AF-F**, open **i → AF-area mode**. Pick the area in the top row and the subject in the bottom row, then press OK. The Movie Shooting Menu and command dial also offer extended areas. Movie AF-C and AF-F offer Subject tracking.
+
+Wide-area S, L, C1, C2 and Auto-area can detect people, animals, birds, aircraft, vehicles, or an external subject. Choose Off to disable detection. Set movie C1/C2 size and subject in **Movie Shooting Menu → Custom wide-area AF**. [C1/C2 setup](custom-wide-area-af.md#english) · [Movie g2 controls](g2-custom-controls.md#english)
 
 ## English
 

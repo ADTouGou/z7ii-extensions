@@ -149,7 +149,8 @@ static int meter_pair_matches(const struct meter_key *k,u32 source,const unsigne
 static enum meter_outcome meter_inspect(u32 job,struct meter_key k,const struct meter_feedback *prev,
                                          struct meter_image_cost *cost)
 {
-    u32 image=subject_image(job,k.mode&AREA_MASK);
+    u32 height=z72_af_luma_height(job,(k.mode>>3)&1u);
+    u32 image=subject_image(job,k.mode&AREA_MASK,height);
     if (!image) return METER_IMAGE;
     u32 tick=z72_subject_af_tick();
     if (k.epoch!=LOAD(generation) || tick-k.tick>CAPTURE_INTERVAL_MS) return METER_STALE;
@@ -189,7 +190,7 @@ static enum meter_outcome meter_inspect(u32 job,struct meter_key k,const struct 
     }
     u32 x=z72_subject_af_div(2u*(k.aim&65535u)+21u,43u);
     u32 y=z72_subject_af_div(2u*(k.aim>>16)+21u,43u);
-    if (x<15u || y<15u || x>=FACE_WIDTH-15u || y>=FACE_HEIGHT-15u) return METER_BORDER;
+    if (x<15u || y<15u || x>=FACE_WIDTH-15u || y>=height-15u) return METER_BORDER;
     k.tick=tick;
     u32 frame=WORD(job+0x180u);
     unsigned char patch[SUBJECT_TRACK_POINTS];
@@ -243,7 +244,8 @@ static void meter_capture(u32 job)
     meter_request.mode=0;
     STORE(meter_view_lock,0);
     u32 focus=k.mode>>12;
-    if (!z72_subject_af_focus_supported(focus) || k.session!=LOAD(meter_session)) return;
+    if ((focus!=1u && focus!=2u) || ((k.mode>>3)&1u)!=z72_af_bank() ||
+        k.session!=LOAD(meter_session)) return;
     struct meter_times *t=&meter_times[focus-1u];
     struct meter_image_cost cost={0};
     u32 start=meter_us();

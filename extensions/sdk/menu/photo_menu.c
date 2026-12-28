@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: MIT */
 #include "photo_menu.h"
+#include "movie_menu.h"
 #include "feature_labels.h"
 #include "setup_switch.h"
 
@@ -45,7 +46,7 @@ int z72_photo_menu_prepare(z72_open_setup_choice open,struct z72_menu_page *firs
         photo.rows[row][5]=added[i].value;
         photo.rows[row][6]=FIRST_ID+i;
         photo.maps[row]=(u32)photo.events[i];
-        copy(photo.events[i],(const void *)LAST_MAP,EVENTS*sizeof(photo.events[i][0]));
+        copy(photo.events[i],(const void *)LAST_MAP,EVENTS * sizeof(photo.events[i][0]));
         for (u32 n=0;n<EVENTS;++n) {
             u32 *event=photo.events[i][n];
             if (event[0]==0x257 || event[0]==0x25c || event[0]==0x270 || event[0]==0x27d) {
@@ -77,6 +78,7 @@ void z72_photo_menu_refresh_status(const struct z72_feature_setup *setup)
         const struct z72_feature_setup *s=z72_feature_visible_menu(i);
         if (!s || s->group!=Z72_PHOTO_GROUP) continue;
         if (s==setup) {
+            if (s->movie) z72_movie_menu_refresh_status(s);
             u32 *item=photo.rows[row];
             u32 value;
             if ((item[4]&8u) && s->value_text_slot) {
