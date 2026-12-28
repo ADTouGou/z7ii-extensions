@@ -85,6 +85,7 @@ FEATURES = {
     "z72_open_gate_playback": ("movie_open_gate/playback.c",),
     "z72_movie_bitrate": ("movie_bitrate/bitrate.c", "movie_bitrate/settings.c"),
     "z72_movie_record_countup": ("movie_record_countup/countup.c",),
+    "z72_movie_nlog": ("movie_nlog/capture.c",),
     "z72_inverted_playback": ("inverted_playback/rotation.c", "inverted_playback/menu.c", "inverted_playback/draw.c"),
     "z72_burst_playback": ("burst_playback/burst.c",),
     "z72_filtered_playback": ("filtered_playback/catalog.c", "filtered_playback/menu.c", "filtered_playback/settings.c"),

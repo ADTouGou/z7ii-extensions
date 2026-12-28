@@ -116,6 +116,7 @@ macOS 用户可在本机[构建 Z7II Tools 和五个独立命令行工具](tools
 | 功能                                             | 说明                                                                           |
 | ------------------------------------------------ | ------------------------------------------------------------------------------ |
 | [Open Gate 视频](docs/movie-open-gate.md)         | FX 下机内录制 2058×1372、3:2 视频，视频拍摄菜单与 i 菜单提供 1372P 25、30、50 |
+| [1080P25P N-Log 内录](docs/movie-nlog.md)        | 无需 HDMI，录制 12 位 4:2:2 NLC，使用 [ztools](https://github.com/JKWTCN/ztools) 导出无损 MKV |
 | [RAW 视频录制](docs/movie-raw.md)                 | 机内录制 RAW12 ZRV，支持普通视频双录、分段和 CinemaDNG 导出                    |
 | [视频慢门](docs/movie-slow-shutter.md)            | 视频 M 档在 FX 1080p 和 4K 下扩展快门速度，最长 1 秒                           |
 | [解除录像时长限制](docs/movie-recording-limit.md) | 普通视频突破 29:59，已验证 1080/60p 连续录制 38:52                             |
@@ -188,7 +189,7 @@ macOS 用户可在本机[构建 Z7II Tools 和五个独立命令行工具](tools
 
 ### 视频规格和回放有哪些限制？
 
-- **Open Gate** 使用 FX。先停止录像，关闭 RAW 视频和视频慢门，再到「画面尺寸／帧频」选择 1372P 档位。机内支持回放 25p、29.97p 和 50p 的 Open Gate MOV，以及 25p 的 Open Gate MP4。[50p 录制](docs/movie-open-gate.md#50p-录制) · [机内回放](docs/movie-open-gate.md#机内回放)
+- **Open Gate** 使用 FX。先停止录像，关闭 RAW 视频、N-Log 内录和视频慢门，再到「画面尺寸／帧频」选择 1372P 档位。机内支持回放 25p、29.97p 和 50p 的 Open Gate MOV，以及 25p 的 Open Gate MP4。[50p 录制](docs/movie-open-gate.md#50p-录制) · [机内回放](docs/movie-open-gate.md#机内回放)
 - **RAW 视频** 的有效实拍帧比例受场景和持续写速影响，默认超时会复制上一帧。将首段 `.ZRV` 拖入 [Windows 转换器](releases/ZRV-CinemaDNG.exe) 可合并续段并导出 CinemaDNG。
 - **慢门与方向**。4K 慢门录像在机内可能加速播放，1080p 慢门录像可正常回放。原厂回放不会跟随方向元数据旋转，请用支持该元数据的外部播放器查看。
 - **长时间录像** 仍可能因过热停止或关机。请先阅读 [解除录像时长限制的注意事项](docs/movie-recording-limit.md)。

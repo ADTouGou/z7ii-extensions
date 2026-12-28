@@ -44,6 +44,11 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 - 合入 ADTouGou 的 PR #76。线状遮挡会复核候选线的两端和相邻扫描线，缓慢遮挡按不同识别帧计数。修复部分原厂人物和动物作业漏过灰度帧采集的问题。Z 7 II 照片 AF-C 人物模式已验证识别反馈可送达测距线程。 [PR #76](https://github.com/JKWTCN/z7ii-extensions/pull/76) · [功能说明](docs/subject-af-shield.md#v0470)
 - Merged PR #76 by ADTouGou. The guard checks both ends of a possible obstruction and confirms it against an adjacent scan line. Slow-occlusion evidence counts distinct recognition frames. Fixed grayscale frame capture for factory People and Animals jobs that bypassed the previous hook. Recognition feedback delivery was verified on a Z 7 II in photo AF-C with People detection. [PR #76](https://github.com/JKWTCN/z7ii-extensions/pull/76) · [Occlusion guard](docs/subject-af-shield.md#v0470)
 
+### 1080P25P N-Log 内录 / 1080P25P Internal N-Log
+
+- 视频拍摄菜单新增「1080P25P N-Log 内录」。无需外接 HDMI 录机，按 REC 即可将 1920 × 1080 25p、12 位 4:2:2 视频和 PCM 音频写入卡上的 `NLOG/` 目录。支持文件分段，首帧写入后 LOG 图标变红并开始正计时。已通过 Z 7II 实机验证。使用 [ztools](https://github.com/JKWTCN/ztools) 将 NLC 转换为无损 MKV。 [实机截图与转换步骤](docs/movie-nlog.md)
+- Added **1080P25P Internal N-Log** to the Movie Shooting Menu. Press REC to record 1920 × 1080 at 25p with 12-bit 4:2:2 video and PCM audio to the card’s `NLOG/` folder without an HDMI recorder. File splitting is optional. The LOG icon turns red and the timer starts after the first frame is written. Verified on a Z 7II. Use [ztools](https://github.com/JKWTCN/ztools) to convert NLC to lossless MKV. [Camera screenshots and conversion steps](docs/movie-nlog.md#english)
+
 ### 录制正计时 / Recording count-up timer
 
 - 视频拍摄菜单新增「录制正计时」，默认 OFF。开启后，每段录像从 `00:00` 开始显示已录时长，待机时显示可录剩余时间。已通过 Z 7 II 实机验证。 [使用说明与实机截图](docs/movie-record-countup.md)

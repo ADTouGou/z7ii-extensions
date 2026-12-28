@@ -116,6 +116,7 @@ Follow the feature links for menu locations, supported modes, and on-camera test
 | Feature                                                      | Description                                                                                                        |
 | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
 | [Open Gate video](docs/movie-open-gate.md#english)            | In-camera 2058×1372, 3:2 FX video at 25, 29.97, or 50 fps. Select 1372P in the Movie Shooting Menu or the i menu. |
+| [1080P25P Internal N-Log](docs/movie-nlog.md#english)          | Record 12-bit 4:2:2 NLC without HDMI and use [ztools](https://github.com/JKWTCN/ztools) to export lossless MKV. |
 | [RAW video recording](docs/movie-raw.md#english)              | In-camera RAW12 ZRV, with optional simultaneous standard video recording, file splitting, and CinemaDNG export     |
 | [Movie slow shutter](docs/movie-slow-shutter.md#english)      | Extends shutter speeds up to one second in movie mode M for supported FX 1080p and 4K settings                     |
 | [Extended movie recording](docs/movie-recording-limit.md)     | Record beyond 29:59. On-camera testing reached 38:52 of continuous recording at 1080/60p                           |
@@ -187,7 +188,7 @@ Merge the images in-camera to TIF, NEFX, JPEG, or DNG. On a computer, you can al
 
 ### What are the video recording and playback limits?
 
-- **Open Gate** uses FX. Stop recording, disable RAW video and movie slow shutter, then select a 1372P rate under **Frame size/frame rate**. The camera plays Open Gate MOV files at 25p, 29.97p, and 50p, and Open Gate MP4 files at 25p. [Recording at 50p](docs/movie-open-gate.md#recording-at-50p) · [In-camera playback](docs/movie-open-gate.md#in-camera-playback)
+- **Open Gate** uses FX. Stop recording, disable RAW video, internal N-Log and movie slow shutter, then select a 1372P rate under **Frame size/frame rate**. The camera plays Open Gate MOV files at 25p, 29.97p, and 50p, and Open Gate MP4 files at 25p. [Recording at 50p](docs/movie-open-gate.md#recording-at-50p) · [In-camera playback](docs/movie-open-gate.md#in-camera-playback)
 - **RAW video** depends on scene complexity and sustained card write speed. By default, the camera repeats the previous frame on timeout. Drag the first `.ZRV` segment into the [Windows converter](releases/ZRV-CinemaDNG.exe) to join the segments and export CinemaDNG.
 - **Slow-shutter footage** may play too fast in-camera at 4K. At 1080p it plays at the intended speed. The camera also ignores orientation metadata during playback. Use an external player that supports [video orientation](docs/video-rotation.md#english).
 - **Extended recording** can still stop if the camera overheats, and the camera may shut down. Review the [recording precautions](docs/movie-recording-limit.md) before shooting.
