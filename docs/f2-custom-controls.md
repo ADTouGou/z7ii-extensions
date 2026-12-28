@@ -17,6 +17,8 @@ v0.38.0 在照片模式的「自定义设定菜单 → f2 自定义控制」中�
 
 新增按键也支持 AF 区域快捷切换、循环切换 AF 区域模式和构图辅助。Fn1、Fn2 等支持「释放模式」分配，也可使用各自列表中的「播放」选项。 [AF 区域快捷切换](af-area-shortcut.md) · [构图辅助](composition-reference.md)
 
+从 v0.47.0 起，照片 f2 的按键也可分配「循环切换主体识别」，每颗键单独勾选。 [操作与实机截图](af-area-shortcut.md#subject-cycle)
+
 Fn1、Fn2、AF-ON、辅助选择器中央、录像键、四个方向按钮和 OK 可在「按下」中分配「屏幕截图」。 [屏幕截图](screen-capture.md)
 
 从 v0.43.0 起，这些按键也可在「按下」中分配「切换对焦旋向（长按）」。使用非 CPU 镜头正常取景时，按住约 0.6 秒即可切换旋向。 [非 CPU 镜头合焦辅助](non-cpu-focus-assist.md#v0430)
@@ -66,6 +68,8 @@ Long button names and assignments wrap onto two lines in the left column. Select
 3. Use **Default function** to restore the button's original behavior. Multi-selector and OK assignments apply in photo live view. These controls continue to navigate menus and playback.
 
 The added buttons also support AF-area shortcuts, **Cycle AF-area mode** and Composition reference. [AF-area shortcuts](af-area-shortcut.md) · [Composition reference](composition-reference.md#english)
+
+Starting with v0.47.0, photo f2 buttons can also use **Cycle subject detection**, with a separate checklist for each button. [Instructions and camera screenshots](af-area-shortcut.md#subject-cycle-english)
 
 Fn1, Fn2, AF-ON, the sub-selector center, the movie-record button, the four multi-selector directions, and OK can be assigned **Screen capture** under **Press**. [Screen capture](screen-capture.md#english)
 

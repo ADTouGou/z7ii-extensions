@@ -51,6 +51,8 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 
 ### 照片 f2 自定义控制 / Photo f2 Custom controls
 
+- 新增「循环切换主体识别」。每颗按键可分别勾选主体，返回保存。取景时按一下切换主体，保留当前区域和焦点位置，重新选入 C1/C2 时恢复预设的主体。已通过 Z 7 II 实机验证。 [操作与实机截图](docs/af-area-shortcut.md#subject-cycle)
+- Added **Cycle subject detection**. Choose subjects for each button and go back to save. Each press switches subjects while keeping the current AF area and focus point in place. Reselect C1 or C2 to restore its saved subject. Verified on a Z 7 II. [Instructions and camera screenshots](docs/af-area-shortcut.md#subject-cycle-english)
 - 修复照片 f2 总览的触摸错位。点按图块会高亮对应按键并打开它的分配页。已通过 Z 7 II 实机验证。 [照片 f2 自定义控制](docs/f2-custom-controls.md#v0470)
 - Fixed touch selection in the photo f2 overview. Tapping a tile highlights the corresponding button and opens its assignment page. Verified on a Z 7 II. [Photo f2 Custom controls](docs/f2-custom-controls.md#v0470)
 

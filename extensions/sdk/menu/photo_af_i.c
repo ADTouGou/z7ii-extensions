@@ -104,7 +104,7 @@ static int af_i_open_picker(z72_u32 scene,z72_u32 bank,z72_u32 stock)
     /* Keep valid resource IDs for the C 1.70 tile builder and hit testing.
      * Only the lower row uses these keys; the HUD and wheel keep their masks. */
     for (z72_u32 i=0;i<AF_OFF;++i)
-        subject_keys[i]=i<2 ? (i ? 0x1555 : 0x1553) : z72_photo_af_icon(af_subjects[i].wide);
+        subject_keys[i]=i<2 ? (i ? 0x1555 : 0x1553) : z72_photo_af_icon(z72_photo_af_subjects[i].wide);
     page_scene=scene;
     page_bank=bank;
     for (z72_u32 i=stock;i<AF_TILES;++i) {
@@ -147,7 +147,7 @@ static z72_u32 af_i_title(z72_u32 row)
 {
     z72_u32 id=af_i_picker.areas[af_i_picker.area];
     if (!row) return z72_photo_af_name(id);
-    z72_u32 subject=af_subjects[af_i_picker.subjects[af_i_picker.subject]].subject;
+    z72_u32 subject=z72_photo_af_subjects[af_i_picker.subjects[af_i_picker.subject]].subject;
     return af_i_picker.subject_label(af_i_picker.subject_count==1 ? ~0u : subject);
 }
 
@@ -196,7 +196,7 @@ static z72_u32 af_i_tile_draw(z72_u32 widget,z72_u32 canvas)
             WORD(widget+0xc)=6;
             z72_u32 result=CALL(0x10710a4du,z72_u32,z72_u32,z72_u32)(widget,canvas);
             WORD(widget+0xc)=0;
-            af_i_subject_draw(widget,af_subjects[i].subject,color==AF_I_BACKGROUND);
+            af_i_subject_draw(widget,z72_photo_af_subjects[i].subject,color==AF_I_BACKGROUND);
             return result;
         }
     }

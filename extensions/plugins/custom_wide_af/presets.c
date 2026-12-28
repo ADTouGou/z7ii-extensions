@@ -11,7 +11,7 @@ enum { SMALL=3, WIDTH_BITS=6, SUBJECT_SHIFT=12, PRESET_BITS=14, SELECTION_SHIFT=
        DEFAULT_PRESETS=WIDE_STOCK|(WIDE_STOCK<<WIDTH_BITS)|(1u<<SUBJECT_SHIFT)|
            ((WIDE_STOCK|(WIDE_STOCK<<WIDTH_BITS)|(2u<<SUBJECT_SHIFT))<<PRESET_BITS) };
 static u32 configuration[2]={DEFAULT_PRESETS,DEFAULT_PRESETS};
-static u32 active,active_bank,pending[2],live_size;
+static u32 active,active_bank,active_subject,pending[2],live_size;
 static u32 small_subject[2];
 static int changing,geometry_pending;
 static const struct wide_subject_provider *providers[WIDE_SUBJECT_COUNT-WIDE_SUBJECT_BIRDS];
@@ -77,6 +77,8 @@ static struct extension_settings_file file=Z72_EXTENSION_SETTINGS("WIDEAF",0x314
 static void deactivate(void)
 {
     active=0;
+    active_subject=0;
+    wide_geometry_cancel_focus_transfer();
     activate_subject(active_bank,0);
     __atomic_store_n(&live_size,0,__ATOMIC_RELEASE);
     geometry_pending=1;
@@ -170,10 +172,10 @@ static u32 preset_subject(u32 bank,u32 preset)
     return preset==SMALL ? small_subject[bank] : unpack_subject(configuration[bank],preset-1);
 }
 
-static int matches(u32 bank,u32 preset)
+static int matches(u32 bank)
 {
     return z72_af_available(bank) && z72_af_area(bank)==Z72_SUBJECT_AF_WIDE &&
-        z72_af_subject(bank,Z72_SUBJECT_AF_WIDE)==backing_subject(preset_subject(bank,preset));
+        z72_af_subject(bank,Z72_SUBJECT_AF_WIDE)==backing_subject(active_subject);
 }
 
 static int save(u32 bank,u32 value)
@@ -229,6 +231,7 @@ static int activate(u32 bank,u32 preset,u32 size,u32 subject,u32 action,u32 next
             activate_subject(bank,subject);
             active_bank=bank;
             active=preset;
+            active_subject=subject;
             pending[bank]=0;
             geometry_pending=0;
         } else {
@@ -247,9 +250,9 @@ static int select_preset(u32 bank,u32 preset)
 }
 static int select_c1(u32 bank) { return select_preset(bank,1); }
 static int select_c2(u32 bank) { return select_preset(bank,2); }
-static int selected_c1(u32 bank) { return active==1 && active_bank==bank && !changing && matches(bank,1); }
-static int selected_c2(u32 bank) { return active==2 && active_bank==bank && !changing && matches(bank,2); }
-static int selected_small(u32 bank) { return active==SMALL && active_bank==bank && !changing && matches(bank,SMALL); }
+static int selected_c1(u32 bank) { return active==1 && active_bank==bank && !changing && matches(bank); }
+static int selected_c2(u32 bank) { return active==2 && active_bank==bank && !changing && matches(bank); }
+static int selected_small(u32 bank) { return active==SMALL && active_bank==bank && !changing && matches(bank); }
 static u32 backing_row(u32 bank) { return 4u+z72_af_subject(bank,Z72_SUBJECT_AF_WIDE); }
 
 static int leave(u32 bank)
@@ -286,8 +289,9 @@ static u32 read_subject(u32 target)
 {
     u32 bank=z72_af_bank();
     if (bank==Z72_AF_SWITCHING) return 0;
-    if (target==Z72_AF_WIDE_S) return selected_small(bank) ? small_subject[bank] : 0;
-    return unpack_subject(configuration[bank],target-Z72_AF_C1);
+    u32 preset=target==Z72_AF_WIDE_S ? SMALL : target-Z72_AF_C1+1;
+    if (active==preset && active_bank==bank && !changing && matches(bank)) return active_subject;
+    return preset==SMALL ? 0 : preset_subject(bank,preset);
 }
 
 static u32 first_label;
@@ -296,7 +300,8 @@ static u32 subject_label(u32 subject)
     static const unsigned char labels[]={TEXT_OFF,TEXT_PEOPLE,TEXT_ANIMALS};
     if (subject<WIDE_SUBJECT_BIRDS) return first_label+labels[subject];
     const struct wide_subject_provider *provider=wide_subject_provider(subject);
-    return provider ? provider->label : first_label+TEXT_SUBJECT;
+    if (subject>=WIDE_SUBJECT_COUNT) return first_label+TEXT_SUBJECT;
+    return provider ? provider->label : 0;
 }
 
 static int select_subject(u32 bank,u32 target,u32 subject)
@@ -306,6 +311,36 @@ static int select_subject(u32 bank,u32 target,u32 subject)
     u32 index=target-Z72_AF_C1;
     u32 size=preset_size(bank,index);
     return activate(bank,index+1,size,subject,SELECT,with_preset(bank,index,size,subject));
+}
+
+static int switch_subject(u32 target,u32 subject)
+{
+    const u32 bank=Z72_AF_PHOTO;
+    u32 preset=target==Z72_AF_WIDE_S ? SMALL : target-Z72_AF_C1+1;
+    int from_native_small=preset==SMALL && !active && z72_af_area(bank)==SMALL;
+    if (changing || z72_af_bank()!=bank || !z72_af_available(bank) ||
+        (!from_native_small && (active!=preset || active_bank!=bank || !matches(bank))) ||
+        !prepare_subject(subject)) return 0;
+
+    u32 prop=z72_af_subject_property(bank,Z72_SUBJECT_AF_WIDE),previous=z72_af_read(prop);
+    changing=1;
+    int ok=z72_af_write(prop,backing_subject(subject));
+    if (ok && from_native_small) {
+        ok=wide_geometry_transfer_small() && z72_af_write(z72_af_area_property(bank),Z72_SUBJECT_AF_WIDE);
+        if (ok) {
+            active_bank=bank;
+            active=SMALL;
+            pending[bank]=0;
+            geometry_pending=0;
+            __atomic_store_n(&live_size,WIDE_SMALL_SIZE,__ATOMIC_RELEASE);
+        } else geometry_pending=!apply_size(bank,0);
+    }
+    if (ok) {
+        active_subject=subject;
+        activate_subject(bank,subject);
+    } else z72_af_write(prop,previous);
+    changing=0;
+    return ok;
 }
 
 static int edit_preset(u32 bank,unsigned index,u32 size,u32 subject)
@@ -331,7 +366,7 @@ static void update_presets(void)
     if (changing) return;
     u32 bank=z72_af_bank();
     if (active && bank!=active_bank) suspend();
-    else if (active && !matches(bank,active) && bank==z72_af_bank()) {
+    else if (active && !matches(bank) && bank==z72_af_bank()) {
         deactivate();
         save_selection(bank,0,0,configuration[bank]);
     }
@@ -361,7 +396,8 @@ static struct z72_photo_af_area areas[]={
     {.target=Z72_AF_C1,.base_row=4,.available=z72_af_available,.selected=selected_c1,.select=select_c1,.leave=leave,.backing_row=backing_row},
     {.target=Z72_AF_C2,.base_row=4,.available=z72_af_available,.selected=selected_c2,.select=select_c2,.leave=leave,.backing_row=backing_row},
     {.target=Z72_AF_WIDE_S,.base_row=3,.available=z72_af_available,.selected=selected_small,.leave=leave,
-     .backing_row=backing_row,.icon=0x10b9,.outline=0x10ba,.read_subject=read_subject,.select_subject=select_subject},
+     .backing_row=backing_row,.icon=0x10b9,.outline=0x10ba,.read_subject=read_subject,
+     .select_subject=select_subject,.switch_subject=switch_subject},
     {0}
 };
 #define IMAGE(data) {0x100,sizeof(data),{0,0},data}
@@ -376,6 +412,7 @@ static void bind(u32 after_labels,u32 icon)
         areas[i].subject_label=subject_label;
         areas[i].read_subject=read_subject;
         areas[i].select_subject=select_subject;
+        areas[i].switch_subject=switch_subject;
         areas[i].icon=icon+i*2;
         areas[i].outline=areas[i].icon+1;
     }

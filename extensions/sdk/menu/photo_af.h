@@ -7,6 +7,12 @@ enum { Z72_AF_NATIVE=10, Z72_AF_MOVIE_NATIVE=8, Z72_AF_ROWS=23, Z72_AF_AIRCRAFT=
        Z72_AF_VEHICLE_WIDE=18, Z72_AF_AIRCRAFT_WIDE=19, Z72_AF_USB_WIDE=20, Z72_AF_USB_AUTO=21,
        Z72_AF_DYNAMIC_M=22, Z72_AF_DYNAMIC_L=23, Z72_AF_MAX=Z72_AF_DYNAMIC_L };
 enum { Z72_AF_WIDE_S=4, Z72_AF_C1=11, Z72_AF_C2=12, Z72_AF_TRACKING=13, Z72_AF_BIRD_WIDE=14, Z72_AF_BIRD_AUTO=15 };
+enum { Z72_AF_SUBJECT_COUNT=7 };
+struct z72_photo_af_subject {
+    unsigned char subject,wide,automatic;
+};
+extern __attribute__((visibility("hidden"))) const struct z72_photo_af_subject
+    z72_photo_af_subjects[Z72_AF_SUBJECT_COUNT];
 struct z72_af_display_rect {
     short x,y,width,height;
     z72_u32 attributes;
@@ -28,6 +34,7 @@ struct z72_photo_af_area {
     z72_u32 (*subject_label)(z72_u32 subject);
     z72_u32 (*read_subject)(z72_u32 target);
     int (*select_subject)(z72_u32 bank,z72_u32 target,z72_u32 subject);
+    int (*switch_subject)(z72_u32 target,z72_u32 subject); /* Live photo override. */
     /* Type 6 contains the primary rectangle followed by up to eight dots. */
     z72_u32 (*assist_points)(const struct z72_af_display_rect *rect,z72_u32 count,
                              const short *viewport,struct z72_af_display_rect *out);
@@ -51,6 +58,8 @@ void z72_photo_af_dial_order(unsigned char *order,z72_u32 stock,const z72_u32 *i
 /* Full list for f2 cycling, including each available native subject variant. */
 z72_u32 z72_photo_af_cycle_targets(z72_u32 *ids);
 z72_u32 z72_photo_af_current(void);
+z72_u32 z72_photo_af_subject_label(z72_u32 subject);
+void z72_photo_af_cycle_subject(z72_u32 mask);
 z72_u32 z72_photo_af_selected_target(void);
 z72_u32 z72_photo_af_sync_icon(void);
 int z72_photo_af_hud_ready(void);

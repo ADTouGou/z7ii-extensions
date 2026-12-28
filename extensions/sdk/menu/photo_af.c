@@ -16,6 +16,12 @@ static struct af_page {
 
 static const unsigned char native_areas[Z72_AF_NATIVE]={0,1,2,3,4,4,4,6,6,6};
 static const unsigned char native_subjects[Z72_AF_NATIVE]={0,0,0,0,0,1,2,0,1,2};
+const struct z72_photo_af_subject z72_photo_af_subjects[Z72_AF_SUBJECT_COUNT]={
+    {1,6,9},{2,7,10},{3,Z72_AF_BIRD_WIDE,Z72_AF_BIRD_AUTO},
+    {5,Z72_AF_VEHICLE_WIDE,Z72_AF_VEHICLE_AUTO},
+    {4,Z72_AF_AIRCRAFT_WIDE,Z72_AF_AIRCRAFT},
+    {6,Z72_AF_USB_WIDE,Z72_AF_USB_AUTO},{0,5,8}
+};
 
 /* Movie AF has its own native callbacks, eight rows, and one fewer event
  * per row. Keep the ten photo IDs stable for f2 and existing CFG files. */
@@ -161,6 +167,54 @@ u32 z72_photo_af_current(void)
     for (u32 r=0;r<Z72_AF_NATIVE;++r)
         if (native_areas[r]==area && native_subjects[r]==subject) return r+1;
     return 0;
+}
+
+u32 z72_photo_af_subject_label(u32 subject)
+{
+    const struct z72_photo_af_area *wide=extra[Z72_AF_C1];
+    return wide && wide->subject_label && subject<Z72_AF_SUBJECT_COUNT ? wide->subject_label(subject) : 0;
+}
+
+static u32 subject_target(const struct z72_photo_af_subject *subject,u32 native_area)
+{
+    return native_area==Z72_SUBJECT_AF_AUTO ? subject->automatic : subject->wide;
+}
+
+void z72_photo_af_cycle_subject(u32 mask)
+{
+    const u32 bank=Z72_AF_PHOTO;
+    if (z72_af_bank()!=bank || !z72_af_available(bank)) return;
+    u32 native_area=z72_af_area(bank);
+    u32 current=z72_photo_af_current();
+    const struct z72_photo_af_area *preset=extra[current];
+    int custom=preset && preset->switch_subject;
+    if (!custom && (current==Z72_AF_TRACKING ||
+        (native_area!=Z72_SUBJECT_AF_WIDE && native_area!=Z72_SUBJECT_AF_AUTO))) return;
+
+    u32 active_subject=custom ? preset->read_subject(current) : 0;
+    u32 index=0;
+    for (;index<Z72_AF_SUBJECT_COUNT;++index) {
+        const struct z72_photo_af_subject *entry=&z72_photo_af_subjects[index];
+        if (custom ? entry->subject==active_subject : subject_target(entry,native_area)==current) break;
+    }
+    if (index==Z72_AF_SUBJECT_COUNT) return;
+    for (u32 step=1;step<Z72_AF_SUBJECT_COUNT;++step) {
+        if (++index==Z72_AF_SUBJECT_COUNT) index=0;
+        const struct z72_photo_af_subject *entry=&z72_photo_af_subjects[index];
+        u32 target=subject_target(entry,custom ? Z72_SUBJECT_AF_WIDE : native_area);
+        if (!(mask&(1u<<entry->subject)) ||
+            (target>Z72_AF_NATIVE && (!extra[target] || !extra[target]->available(bank)))) continue;
+        if (custom) {
+            if (preset->switch_subject(current,entry->subject)) z72_photo_af_sync_icon();
+        } else if (target<=Z72_AF_NATIVE) {
+            if (!leave_others(bank,0)) return;
+            z72_af_write(z72_af_subject_property(bank,native_area),entry->subject);
+            z72_photo_af_sync_icon();
+        } else {
+            z72_photo_af_select(bank,target);
+        }
+        return;
+    }
 }
 
 /* The movie table has no Pinpoint or Dynamic row. The shared extension
