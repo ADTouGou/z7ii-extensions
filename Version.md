@@ -39,6 +39,11 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 - 修复照片后屏使用测光和对焦组合快捷键时的显示问题。张数及括号遵循当前 DISP 预设，调整对焦模式时继续显示已启用的电量百分比。已通过 Z 7 II 实机验证。 [自定义 DISP](docs/custom-disp.md#v0470)
 - Fixed photo monitor display issues when holding the metering and focus shortcuts. The shot count and its brackets follow the selected DISP preset, and the battery percentage stays visible when enabled during focus adjustments. Verified on a Z 7 II. [Custom DISP](docs/custom-disp.md#v0470)
 
+### 照片 f2 自定义控制 / Photo f2 Custom controls
+
+- 修复照片 f2 总览的触摸错位。点按图块会高亮对应按键并打开它的分配页。已通过 Z 7 II 实机验证。 [照片 f2 自定义控制](docs/f2-custom-controls.md#v0470)
+- Fixed touch selection in the photo f2 overview. Tapping a tile highlights the corresponding button and opens its assignment page. Verified on a Z 7 II. [Photo f2 Custom controls](docs/f2-custom-controls.md#v0470)
+
 ## v0.46.0
 
 ### 卡载模块 / Card modules
