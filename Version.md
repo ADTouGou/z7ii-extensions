@@ -63,6 +63,8 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 
 ### 连拍分组回放 / Burst playback
 
+- 在「设定菜单 → 操作改进」新增「连拍分组回放」开关，默认 ON。关闭后逐张播放，重新开启可继续使用已有分组。设置随模块加载卡保存，已通过 Z 7 II 实机验证。 [开关说明](docs/burst-playback.md#开启或关闭分组)
+- Added a **Burst playback** switch under **Setup Menu → Operation improvements**. It defaults to On. Turn it off to browse photos individually and back on to use the saved groups. The module card remembers the setting. Verified on a Z 7 II. [Switch instructions](docs/burst-playback.md#turn-grouping-on-or-off)
 - 修复自动回放或全屏回放删除组内单张后，缩略图仍显示旧张数的问题。组内只剩一张时，缩略图恢复普通照片编号。已通过 Z 7 II 实机验证。 [连拍分组回放](docs/burst-playback.md#v0470)
 - Fixed a stale burst count in the thumbnail grid after deleting one shot during automatic image review or full-frame playback. When one photo remains, its thumbnail shows the regular file number. Verified on a Z 7 II. [Burst playback](docs/burst-playback.md#v0470)
 - 修复 RAW 和 JPEG 分卡记录时只删除当前回放卡的连拍组的问题。组删会处理两张卡上的配对文件，其中任一份受保护时保留整对。已通过 Z 7 II 实机验证。 [连拍分组回放](docs/burst-playback.md#v0470)

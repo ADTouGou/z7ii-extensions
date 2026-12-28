@@ -8,6 +8,12 @@
 
 ![Z 7II 九张缩略图视图，黄色选框内的叠片图标旁标有 006](images/burst-playback/grid.png)
 
+## 开启或关闭分组
+
+从 v0.47.0 起，打开 **设定菜单 → 操作改进 → 连拍分组回放**，选择 **ON** 或 **OFF**。默认 ON。关闭后逐张播放，重新开启可继续使用已有分组。
+
+开关保存在实际加载模块的卡上，重启后恢复上次设置。exFAT 卡使用 `EXTENSIONS/BURSTDEV.CFG`，FAT32 卡使用 `Z72EXT/BURSTDEV.CFG`。
+
 ## 查看照片
 
 选中封面按 **OK** 进入全屏，即可逐张查看。在组内任意一张都可以按 **X** 放大、按 **W** 缩小。全屏未放大时按 **W** 返回缩略图，焦点回到该组封面。
@@ -21,7 +27,7 @@
 | 全屏时上下拨动副选择器 | 向上看组内上一张，向下看下一张，到组首或组尾停住 |
 | 全屏时按多重选择器左右键 | 按原厂顺序逐张翻看，可跨组 |
 
-开启[筛选的播放](filtered-playback.md)后会暂停分组，逐张显示符合条件的照片。关闭筛选即可恢复分组。
+开启[筛选的播放](filtered-playback.md)后会暂停分组，逐张显示符合条件的照片。关闭筛选后，连拍分组开关为 ON 时恢复分组。
 
 ## 删除组内未保护的照片
 
@@ -50,6 +56,12 @@ Starting with v0.38.0, press playback and then **W** to see each burst as a sing
 
 In the [camera screenshot](images/burst-playback/grid.png), the yellow selection on the left of the second row marks a six-shot burst.
 
+### Turn grouping on or off
+
+Starting with v0.47.0, open **Setup Menu → Operation improvements → Burst playback** and select **On** or **Off**. The default is On. Turn grouping off to browse photos individually, and back on to use the saved groups.
+
+The card that loaded the module stores the setting in `EXTENSIONS/BURSTDEV.CFG` on exFAT or `Z72EXT/BURSTDEV.CFG` on FAT32. The camera restores it after restarting.
+
 ### Browse photos
 
 Select a cover and press **OK** to browse individual shots full frame. Press **X** to zoom in and **W** to zoom out on any shot in the burst. From the unzoomed full-frame view, press **W** to return to the burst cover in the grid.
@@ -63,7 +75,7 @@ The four-image grid opens faster in large folders by calculating the thumbnail t
 | Sub-selector up or down in full frame | Go to the previous or next shot within the burst, stopping at either end |
 | Multi-selector left or right in full frame | Browse one photo at a time across bursts |
 
-[Filtered playback](filtered-playback.md) temporarily disables grouping so every matching photo remains visible. Turn filtering off to restore groups.
+[Filtered playback](filtered-playback.md) temporarily disables grouping so every matching photo remains visible. When filtering is off, grouping resumes if **Burst playback** is On.
 
 ### Delete unprotected photos in a burst
 
@@ -87,6 +99,21 @@ Starting with v0.47.0, when RAW and JPEG are recorded to separate cards, you can
 ## 版本更新 / Version history
 
 ### v0.47.0
+
+「操作改进」新增[连拍分组回放开关](#开启或关闭分组)，默认 ON。菜单保留原厂八行布局，向下滚动可查看第九项。已通过 Z 7 II 实机验证。
+
+[Burst playback](#turn-grouping-on-or-off) is now an On/Off switch under **Operation improvements**. The list shows eight rows at a time and scrolls to the ninth. Verified on a Z 7 II.
+
+<details>
+<summary>首轮实机测试截图 / Initial camera test screenshot</summary>
+
+![首轮测试中连拍分组回放显示为 ON，操作改进列表出现错位 / Burst playback set to On in the initial test, with the list misaligned](images/burst-playback/operation-improvements-initial-test.png)
+
+这张截图记录了首轮测试中菜单错位和滚动条缺失的问题。修正后的布局已通过实机复测。
+
+This screenshot shows the misaligned menu and missing scrollbar from the initial test. The corrected layout passed camera testing.
+
+</details>
 
 在拍摄后自动回放或全屏回放中删除一张照片后，缩略图会刷新连拍组的张数。组内只剩一张时，缩略图显示普通照片编号。已在 Z 7 II 上用低速连拍 4 张/秒、RAW 实机复测自动回放。升级前残留的旧计数可能仍会显示。
 

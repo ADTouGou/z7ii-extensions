@@ -19,6 +19,7 @@ enum { BURST_CONFIRMED=1, BURST_REMOVED=2 };
 enum { BURST_PEER_CONFLICT=1 };
 static u32 press,used,restored;
 static u32 down,bursts,grouping;
+static u32 enabled=1;
 static struct burst_record { u32 key,press; } notices[LIMIT];
 static u32 confirmed[LIMIT],revision;
 static u32 media_generation[2],capture_generation[LIMIT];
@@ -26,6 +27,19 @@ static u32 capture_peer[LIMIT];
 struct burst_file_identity { u32 time,size,high; };
 static struct burst_file_identity capture_files[LIMIT][2];
 static int capture_identity(u32 index,u32 type);
+
+static int valid(u32 value) { return value<=1; }
+static struct extension_settings_file config=Z72_EXTENSION_SETTINGS("BURSTDEV",0x31435342u,valid);
+
+int burst_playback_enabled(void) { return LOAD(enabled)!=0; }
+
+int burst_playback_set_enabled(u32 value)
+{
+    if (value==(u32)burst_playback_enabled()) return 1;
+    if (!extension_settings_save(&config,value)) return 0;
+    STORE(enabled,value);
+    return 1;
+}
 
 static void shutter(u32 event)
 {
@@ -148,7 +162,7 @@ int burst_snapshot(int allow)
         photos[i].notice=notice;
         STORE(photos[i].key,key);
     }
-    STORE(grouping,allow && LOAD(bursts));
+    STORE(grouping,allow && burst_playback_enabled() && LOAD(bursts));
     return LOAD(grouping);
 }
 
@@ -264,6 +278,12 @@ static u32 burst_target(u32 site,u32 target)
 #include "navigation.h"
 #include "index.h"
 
+static void load_settings(void)
+{
+    STORE(enabled,extension_settings_select(&config)!=0);
+    load_index();
+}
+
 static void bind(u32 text,u32 icon)
 {
     (void)text;
@@ -284,7 +304,7 @@ static const struct z72_photo_capture_events capture={
 };
 __attribute__((visibility("hidden"))) const struct z72_feature z72_burst_playback={
     .prepare_hooks=z72_shutter_input_ready,.install_hooks=install,.observe_shutter=shutter,
-    .load_settings=load_index,
+    .load_settings=load_settings,
     .photo_events=&capture,.resources=&resources,.update_live=update,.observe_input=final_stick,
     .playback=&client,.observe_raw_input=map_stick
 };

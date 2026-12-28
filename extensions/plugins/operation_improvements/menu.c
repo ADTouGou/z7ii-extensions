@@ -3,6 +3,7 @@
 #include "menu_font.h"
 #include "setup_switch.h"
 #include "value_images.h"
+#include "../burst_playback/burst.h"
 #include "../control_panel_battery/panel.h"
 #include "../iso_double_click/iso.h"
 #include "../lcd_hold/lcd_hold.h"
@@ -12,11 +13,11 @@
 #include "../release_mode/settings.h"
 
 typedef z72_u32 u32;
-enum { ANIMATION=LCD_OPTIONS, ISO_SHORTCUT, AUTO_ROTATE, RELEASE_AUTO, PANEL_BATTERY, ROWS };
+enum { ANIMATION=LCD_OPTIONS, ISO_SHORTCUT, AUTO_ROTATE, RELEASE_AUTO, BURST_PLAYBACK, PANEL_BATTERY, ROWS };
 enum { ROOT_ID=0x3810u, CHOICE_ID=ROOT_ID+ROWS };
 enum { FIRST_TITLE=1, FIRST_HELP=FIRST_TITLE+ROWS, LABEL_COUNT=FIRST_HELP+LCD_OPTIONS };
 static struct {
-    u32 header[6],layout[4],title[24],rows[ROWS][7],maps[ROWS];
+    u32 header[6],title[24],rows[ROWS][7],maps[ROWS];
     u32 events[ROWS][ROTATION_EVENTS+1][4],callbacks[5];
 } root;
 static struct setup_switch_menu choice;
@@ -30,6 +31,7 @@ static u32 selected(u32 row)
     case ISO_SHORTCUT: return iso_enabled();
     case AUTO_ROTATE: return rotation_enabled();
     case RELEASE_AUTO: return release_auto_apply_enabled();
+    case BURST_PLAYBACK: return burst_playback_enabled();
     case PANEL_BATTERY: return panel_enabled();
     default: return (lcd_hold_settings()>>row)&1u;
     }
@@ -37,7 +39,7 @@ static u32 selected(u32 row)
 
 static void refresh(void)
 {
-    for (u32 row=0;row<root.layout[0];++row)
+    for (u32 row=0;row<(root.header[5]&0xffffu);++row)
         z72_value_image(root.rows[row],selected(row) ? Z72_VALUE_ON : Z72_VALUE_OFF);
 }
 
@@ -65,7 +67,7 @@ static u32 edit(u32 a,u32 b,u32 c,u32 d)
     if (Z72_SWITCH_WORD(ROTATION_PAGE+0x28)!=(u32)root.header) return 1;
     const volatile unsigned short *cursor=(const volatile unsigned short *)(ROTATION_PAGE+0x16);
     u32 row=cursor[0]+cursor[1];
-    if (row>=root.layout[0]) return 1;
+    if (row>=(root.header[5]&0xffffu)) return 1;
     editing=row;
     choice.title[0]=root.rows[row][0];
     return z72_setup_menu_show_child(root.header,choice.header,choice.callbacks);
@@ -87,6 +89,7 @@ static u32 save(u32 enabled)
     case ISO_SHORTCUT: saved=iso_set_enabled(enabled); break;
     case AUTO_ROTATE: saved=rotation_set_enabled(enabled); break;
     case RELEASE_AUTO: saved=release_auto_apply_save(enabled); break;
+    case BURST_PLAYBACK: saved=burst_playback_set_enabled(enabled); break;
     case PANEL_BATTERY: saved=panel_set_enabled(enabled); break;
     default: saved=lcd_hold_save(editing,enabled); break;
     }
@@ -106,17 +109,15 @@ static struct z72_menu_page bind_page(u32 text,z72_open_setup_choice opener)
     open_page=opener;
     setup_switch_prepare(&choice,CHOICE_ID,actions,choice_init);
     choice.title[1]=1;
-    /* Use the Setup list's value column and the switch page's title and
-     * navigation. Both pages share the one extension slot. */
+    /* Keep Setup's eight visible rows and value column. The low half of
+     * header[5] holds the full list count for native scrolling. */
     root.header[0]=list[0];
-    root.header[1]=(u32)root.layout;
+    root.header[1]=list[1];
     root.header[2]=(u32)root.title;
     root.header[3]=(u32)root.rows;
     root.header[4]=(u32)root.maps;
     const u32 count=panel_supported() ? ROWS : PANEL_BATTERY;
-    root.header[5]=(count<<16)|count;
-    root.layout[0]=count;
-    for (u32 i=1;i<4;++i) root.layout[i]=((const u32 *)list[1])[i];
+    root.header[5]=(list[5]&0xffff0000u)|count;
     for (u32 i=0;i<24;++i) root.title[i]=choice.title[i];
     root.title[0]=text;
     root.callbacks[0]=(u32)root_init;
@@ -167,6 +168,7 @@ static const unsigned short *label(u32 language,u32 offset)
         [ISO_SHORTCUT]={u"Double-press ISO shortcut",u"按两次 ISO 切换",u"按兩次 ISO 切換"},
         [AUTO_ROTATE]={u"Auto rotate info",u"自动旋转信息显示",u"自動旋轉資訊顯示"},
         [RELEASE_AUTO]={u"Auto apply release mode",u"释放模式自动确认",u"快門釋放模式自動確認"},
+        [BURST_PLAYBACK]={u"Burst playback",u"连拍分组回放",u"連拍分組重播"},
         [PANEL_BATTERY]={u"Control panel battery %",u"控制面板电量显示",u"控制面板電量顯示"}
     };
     static const unsigned short *const help[LCD_OPTIONS][3]={

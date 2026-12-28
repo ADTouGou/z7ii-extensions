@@ -14,7 +14,7 @@
 
 三个显示选项保存在模块加载卡的 `EXTENSIONS/LCDHOLD.CFG` 中。FAT32 卡使用 `Z72EXT/LCDHOLD.CFG`。沿用旧版设置时，两个 LCD 开关保留原值，**保持取景器开启** 默认关闭。
 
-同一子菜单还提供[优雅动画](menu-scroll.md)、[按两次 ISO 切换](user-settings.md)、[自动旋转信息显示](portrait-ui.md)、[释放模式自动确认](user-settings.md#释放模式)和[控制面板电量显示](control-panel-battery.md)。
+同一子菜单还提供[优雅动画](menu-scroll.md)、[按两次 ISO 切换](user-settings.md)、[自动旋转信息显示](portrait-ui.md)、[释放模式自动确认](user-settings.md#释放模式)、[连拍分组回放](burst-playback.md#开启或关闭分组)和[控制面板电量显示](control-panel-battery.md)。
 
 [旧版设定菜单截图（两个 LCD 开关均关闭） / Earlier Setup Menu showing both LCD switches off](images/lcd-hold/playback-and-menus.png)
 
@@ -40,4 +40,4 @@ In **Automatic display switch** mode, if you press MENU during playback, **Keep 
 
 The module card stores all three display settings in `EXTENSIONS/LCDHOLD.CFG` or `Z72EXT/LCDHOLD.CFG` on FAT32. When you upgrade from a version with only the two LCD switches, both preferences carry over and **Keep EVF on** starts disabled.
 
-The submenu also includes [Elegant animation](menu-scroll.md#english), the [Double-press ISO shortcut](user-settings.md#english), [Auto rotate info](portrait-ui.md), [Auto apply release mode](user-settings.md#release-mode), and [Control panel battery %](control-panel-battery.md#english).
+The submenu also includes [Elegant animation](menu-scroll.md#english), the [Double-press ISO shortcut](user-settings.md#english), [Auto rotate info](portrait-ui.md), [Auto apply release mode](user-settings.md#release-mode), [Burst playback](burst-playback.md#turn-grouping-on-or-off), and [Control panel battery %](control-panel-battery.md#english).

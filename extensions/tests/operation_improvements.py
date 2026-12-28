@@ -26,6 +26,7 @@ FEATURE = 'z72_operation_improvements'
 ISO = 'z72_iso_double_click'
 ROTATION = 'z72_portrait_display'
 RELEASE = 'z72_release_mode'
+BURST = 'z72_burst_playback'
 PANEL = 'z72_control_panel_battery'
 REGS = (UC_ARM_REG_R0, UC_ARM_REG_R1, UC_ARM_REG_R2, UC_ARM_REG_R3)
 
@@ -114,10 +115,12 @@ def replay(firmware):
             focus = value
         elif address == 0x1063a7a6:
             result = 1
+        elif address == 0x10638562:
+            result = 1  # Every row in the bound list is visible to the native scrollbar.
         elif address == 0x1061daae:
             result = PAGE+44*value
         elif address == symbol('extension_settings_module_drive') & ~1:
-            result = ord('B')
+            result = drive
         elif address == symbol('extension_settings_slot_exists') & ~1:
             result = int(arg in iso_slots)
         elif address == symbol('extension_settings_read_slot') & ~1:
@@ -159,7 +162,7 @@ def replay(firmware):
         cpu.reg_write(UC_ARM_REG_PC, cpu.reg_read(UC_ARM_REG_LR))
 
     def boot(*results):
-        nonlocal cpu, attempts
+        nonlocal cpu, attempts, drive
         sites.clear()
         attempts = list(results)
         cpu = Uc(UC_ARCH_ARM, UC_MODE_THUMB)
@@ -172,6 +175,9 @@ def replay(firmware):
         cpu.mem_write(dst, firmware[src-BASE:src-BASE+size])
         cpu.mem_write(MODULE, bytes(image))
         cpu.hook_add(UC_HOOK_CODE, service)
+        drive = 0
+        call(read(symbol(BURST)+8))
+        drive = ord('B')
         assert call('z72_user_settings_load')
         call(read(symbol(ROTATION)+8))
         call('load_auto_apply')
@@ -205,11 +211,14 @@ def replay(firmware):
     def event(row, code):
         action, _, destination = route(row, code)
         assert action and destination == 0x430
-        write(PAGE+22, row, 2)
+        slots = read(page()+22, 2)
+        top = max(0, row-slots+1)
+        write(PAGE+22, row-top, 2)
+        write(PAGE+24, top, 2)
         return call(action, 0, 0, 0, 0)
 
     sites, attempts, card, iso_slots = set(), [], {}, {}
-    samples = focus = profile = eye = now = read_list = dial = 0
+    samples = focus = profile = eye = now = read_list = dial = drive = 0
     writable, cpu = True, None
     boot()
     assert not sites
@@ -219,29 +228,41 @@ def replay(firmware):
     write(0xb1810798, 0x4000)
     call('z72_features_menu_bind', view, 0, rows, maps, 61, 0, LABEL, symbol('z72_setup_menu_open'))
     root = read(view)
-    assert read(root+20) == 0x70007 and not call('panel_supported')
+    assert read(root+20) == 0x80008 and not call('panel_supported')
+    assert read(root+4) == read(SETUP+4) and read(read(root+4)) == 8
     assert not call('panel_set_enabled', 1) and b'PANELBAT' not in card
     # The stock master has no r5 host. Simulate the flag published at r5 startup.
     write(symbol('panel_host_supported'), 1)
     call('z72_features_menu_bind', view, 0, rows, maps, 61, 0, LABEL, symbol('z72_setup_menu_open'))
     call('z72_setup_menu_publish_choice', root, read(view+4))
     assert call(read(added+4), 0, 0, 0, 0) == 0
-    assert page() == root and read(root+20) == 0x80008
-    assert [caption(i) for i in range(9)] == [
+    assert page() == root and read(root+20) == 0x80009
+    assert read(root+4) == read(SETUP+4)
+    bar_index, bar_count = view+8, view+10
+    call(0x10638624, PAGE, bar_index, bar_count)
+    assert (read(bar_index, 2), read(bar_count, 2)) == (0, 2)
+    write(PAGE+22, 7, 2)
+    write(PAGE+24, 1, 2)
+    call(0x10638624, PAGE, bar_index, bar_count)
+    assert (read(bar_index, 2), read(bar_count, 2)) == (1, 2)
+    assert [caption(i) for i in range(10)] == [
         'Operation improvements', 'Keep playback on LCD', 'Keep menus on LCD', 'Keep EVF on',
-        'Elegant animation', 'Double-press ISO shortcut', 'Auto rotate info', 'Auto apply release mode', 'Control panel battery %']
+        'Elegant animation', 'Double-press ISO shortcut', 'Auto rotate info', 'Auto apply release mode',
+        'Burst playback', 'Control panel battery %']
     assert caption(0, 8) == '操作改进' and caption(0, 9) == '操作改進'
-    for row in range(8):
+    assert caption(8, 8) == '连拍分组回放' and caption(8, 9) == '連拍分組重播'
+    for row in range(9):
         item = read(root+12)+28*row
-        assert read(item) == LABEL+1+row and read(item+20) == (0xd2 if row == 5 else 0xd1)
+        enabled = row in (5, 7)
+        assert read(item) == LABEL+1+row and read(item+20) == (0xd2 if enabled else 0xd1)
         if row < 3:
-            assert read(item+4) == LABEL+9+row and read(item+8) == read(item)
-            assert all(caption(9+row, lang) for lang in range(36))
+            assert read(item+4) == LABEL+10+row and read(item+8) == read(item)
+            assert all(caption(10+row, lang) for lang in range(36))
             assert route(row, 0x252) == (0x1063af3b, 0x1063af95, 0x430)
             assert route(row, 0x27f) == (0x1063af39, 0x1063afcb, 6)
         assert event(row, 0x270) == 0 and page() != root
         assert read(read(page()+8)) == read(item)
-        assert init() == read(read(page()+12)+28*(row != 5)+24)
+        assert init() == read(read(page()+12)+28*(not enabled)+24)
         assert event(1, 0x256) == 0 and page() == root and init() == read(item+24)
         assert not card
     for row in (0, 1, 2, 3):
@@ -290,15 +311,31 @@ def replay(firmware):
     assert event(0, 0x257) == 0 and page() == root and call('release_auto_apply_enabled')
     assert read(read(root+12)+28*6+20) == 0xd2 and card[b'RELAUTO'] == 1
 
+    write(symbol('bursts'), 1)
+    assert call('burst_snapshot', 1) and not call('burst_snapshot', 0)
     assert event(7, 0x257) == 0
+    writable = False
+    assert event(1, 0x257) == 1 and page() != root
+    assert b'BURSTDEV' not in card and call('burst_snapshot', 1)
+    writable = True
+    assert event(1, 0x257) == 0 and page() == root
+    assert read(read(root+12)+28*7+20) == 0xd1 and card[b'BURSTDEV'] == 0
+    assert not call('burst_snapshot', 1)
+    assert event(7, 0x257) == 0 and init() == read(read(page()+12)+28+24)
+    assert event(0, 0x257) == 0 and page() == root
+    assert read(read(root+12)+28*7+20) == 0xd2 and card[b'BURSTDEV'] == 1
+    assert call('burst_snapshot', 1)
+    assert event(7, 0x257) == 0 and event(1, 0x257) == 0
+
+    assert event(8, 0x257) == 0
     writable = False
     assert event(0, 0x257) == 1 and page() != root and not call('panel_enabled')
     assert b'PANELBAT' not in card
     writable = True
     assert event(0, 0x257) == 0 and page() == root and call('panel_enabled')
-    assert read(read(root+12)+28*7+20) == 0xd2 and card[b'PANELBAT'] == 1
-    assert event(7, 0x257) == 0 and event(1, 0x257) == 0
-    assert read(read(root+12)+28*7+20) == 0xd1 and card[b'PANELBAT'] == 0
+    assert read(read(root+12)+28*8+20) == 0xd2 and card[b'PANELBAT'] == 1
+    assert event(8, 0x257) == 0 and event(1, 0x257) == 0
+    assert read(read(root+12)+28*8+20) == 0xd1 and card[b'PANELBAT'] == 0
     print('Passed the panel switch, r5-only menu visibility, and write failure handling.')
 
     # Restore the old favorites as a single link to the parent.
@@ -314,6 +351,7 @@ def replay(firmware):
     assert read_list and call(read_list, 0x3b1d, view, 40) == 1
     assert read(view, 40) == 0x7000+index
     boot()
+    assert not call('burst_playback_enabled')
     assert call('release_auto_apply_enabled')
     assert not call('iso_enabled') and not call('rotation_enabled')
     dial = 0
