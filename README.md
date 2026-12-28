@@ -119,6 +119,7 @@ macOS 用户可在本机[构建 Z7II Tools 和五个独立命令行工具](tools
 | [RAW 视频录制](docs/movie-raw.md)                 | 机内录制 RAW12 ZRV，支持普通视频双录、分段和 CinemaDNG 导出                    |
 | [视频慢门](docs/movie-slow-shutter.md)            | 视频 M 档在 FX 1080p 和 4K 下扩展快门速度，最长 1 秒                           |
 | [解除录像时长限制](docs/movie-recording-limit.md) | 普通视频突破 29:59，已验证 1080/60p 连续录制 38:52                             |
+| [录制正计时](docs/movie-record-countup.md)       | 视频拍摄菜单开关，默认关闭。开启后，每段录像从 00:00 开始显示已录时长          |
 | [提升视频码率](docs/movie-bitrate.md)             | 视频拍摄菜单提供八个原厂高画质规格及三个 1372P 档位的码率提升                  |
 | [视频自动方向](docs/video-rotation.md)            | 每个 MOV／MP4 文件开档时锁定方向，写入视频轨元数据                             |
 

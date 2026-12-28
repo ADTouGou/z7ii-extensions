@@ -39,6 +39,11 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 - 视频 AF-C 和 AF-F 支持主体跟踪及遮挡后找回。视频拍摄菜单也提供主体识别 AF 防遮挡和非 CPU 镜头合焦辅助。AF-F 半按快门锁定期间防遮挡暂停改选测距点。 [主体跟踪](docs/subject-tracking.md) · [防遮挡](docs/subject-af-shield.md)
 - Movie AF-C and AF-F support Subject tracking and Reacquire after occlusion. The Movie Shooting Menu also offers Subject AF occlusion guard and Non-CPU lens focus assist. The guard leaves phase-sample selection to the camera while a half-press locks AF-F. [Subject tracking](docs/subject-tracking.md#english) · [Occlusion guard](docs/subject-af-shield.md#english)
 
+### 录制正计时 / Recording count-up timer
+
+- 视频拍摄菜单新增「录制正计时」，默认 OFF。开启后，每段录像从 `00:00` 开始显示已录时长，待机时显示可录剩余时间。已通过 Z 7 II 实机验证。 [使用说明与实机截图](docs/movie-record-countup.md)
+- Added **Recording count-up timer** to the Movie Shooting Menu. It defaults to OFF. When enabled, each clip counts up from `00:00`, and standby shows available recording time. Verified on a Z 7 II. [Guide and on-camera screenshot](docs/movie-record-countup.md#english)
+
 ### 操作改进 / Operation improvements
 
 - 合入 PR #74。设定菜单新增「操作改进」，集中放置双击 ISO、自动旋转信息、肩屏电量、优雅动画和 LCD 显示选项。「保持取景器开启」默认 OFF。在「仅取景器」模式下开启后，移开眼睛仍可取景，机身待机超时照常熄屏。 [PR #74](https://github.com/JKWTCN/z7ii-extensions/pull/74) · [设置说明与实机截图](docs/lcd-hold.md)
