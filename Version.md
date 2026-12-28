@@ -87,6 +87,20 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 - 修复照片 f2 总览的触摸错位。点按图块会高亮对应按键并打开它的分配页。已通过 Z 7 II 实机验证。 [照片 f2 自定义控制](docs/f2-custom-controls.md#v0470)
 - Fixed touch selection in the photo f2 overview. Tapping a tile highlights the corresponding button and opens its assignment page. Verified on a Z 7 II. [Photo f2 Custom controls](docs/f2-custom-controls.md#v0470)
 
+### 桌面工具 / Desktop tools
+
+- 本次 Release 新增 ztools 的 Windows x64 压缩包 `ztools-windows-x64.zip`。此前随本项目发布的独立二进制工具正逐步迁移到 ztools。 [ztools 项目](https://github.com/JKWTCN/ztools)
+- This release adds the ztools Windows x64 archive, `ztools-windows-x64.zip`. Standalone utilities previously distributed with this project are gradually moving to ztools. [ztools project](https://github.com/JKWTCN/ztools)
+
+### 感谢贡献 / Contributors
+
+感谢以下 PR 作者。 Thanks to the authors of these pull requests.
+
+- `jackControls` · 把扩展对焦区域带到视频，在设定菜单中集中整理操作选项，并为仅取景器模式加入常亮开关 / Brought extended AF areas to movies, grouped operation settings, and added the option to keep the EVF on in Viewfinder only mode. [PR #56](https://github.com/JKWTCN/z7ii-extensions/pull/56) · [PR #74](https://github.com/JKWTCN/z7ii-extensions/pull/74)
+- `LocasTheWolf` · 让释放模式随选框移动立即生效，拨到想要的档位就能拍 / Made release-mode changes take effect as you move the highlight, saving an extra button press. [PR #71](https://github.com/JKWTCN/z7ii-extensions/pull/71)
+- `tylermcm` · 修准了裁切 NEF 放大回放的取景位置，让放大查看对得上拍摄时的构图 / Fixed zoom positioning for cropped NEF playback so magnified review follows the framing you shot. [PR #75](https://github.com/JKWTCN/z7ii-extensions/pull/75)
+- `ADTouGou` · 改进主体 AF 防遮挡，通过复核线状遮挡并按独立识别帧计数，让防遮挡判断更扎实 / Improved the subject AF occlusion guard by cross-checking line-shaped obstructions and counting distinct recognition frames. [PR #76](https://github.com/JKWTCN/z7ii-extensions/pull/76)
+
 ## v0.46.0
 
 ### 卡载模块 / Card modules
