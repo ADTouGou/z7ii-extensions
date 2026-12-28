@@ -101,6 +101,7 @@ Follow the feature links for menu locations, supported modes, and on-camera test
 | [Virtual horizon style](docs/virtual-horizon.md#english) | Select the central Type A, edge scales Type B or native Type C horizon per DISP page. |
 | [Framing grid](docs/framing-grid.md)                              | Off, 2×2, 3×3, 4×4, and Golden ratio, with persistent settings                                                                                                                                                                                                                                     |
 | [Portrait display](docs/portrait-ui.md)                           | Photo and movie i menus rotate on the rear screen and in the EVF. Rear-screen shooting information, audio meters and the histogram also rotate                                                                                                                                                        |
+| [Keep EVF on](docs/lcd-hold.md#english) | In **Viewfinder only** mode, the EVF stays on when you move your eye away and turns off at the usual timeout. Enable it under **Setup Menu → Operation improvements**. |
 | [Custom DISP pages](docs/custom-disp.md#english) | Customize five pages per display, separately for photos and movies, with a preview and touch scrolling. The photo monitor also supports the native information display. |
 | [Simple exposure comp display](docs/custom-disp.md#simple-exposure-comp-display) | Enable per DISP page to show compensation beside ±, including `0.0`. |
 | [Focal length display](docs/focal-length.md) | Show live focal length per page for lenses that report it electronically, including manual zoom lenses. |
@@ -133,7 +134,7 @@ Follow the feature links for menu locations, supported modes, and on-camera test
 | [My Menu](docs/my-menu.md#english)                                 | Add, remove, and rank extension favorites in Nikon My Menu. The module card stores the list and its order.                                            |
 | [U1, U2, and U3 extension settings](docs/user-settings.md#english) | Save and reset photo and movie extension settings per slot through the camera menus. Each extension has its own CFG on the module card.               |
 | [Screen capture](docs/screen-capture.md#english) | Capture photo live view, menus and playback with f2, or movie standby and menus with g2. Supports Open Gate, JPEG and BMP |
-| [Inertial menu scrolling](docs/menu-scroll.md#english)             | Enable **Elegant animation** in the Setup Menu to flick through vertical lists and tap to stop. Off by default.                                              |
+| [Inertial menu scrolling](docs/menu-scroll.md#english)             | Enable **Setup Menu → Operation improvements → Elegant animation** to flick through vertical lists and tap to stop. Off by default. |
 | [Menu help and values](docs/menu-help.md#english)                  | Press `?` for help in the Photo Shooting and Setup menus. Some settings show their current values as Nikon-style pictures.                            |
 | [Menu localization](docs/menu-localization.md)                     | English, Simplified Chinese, and Traditional Chinese labels for the extension settings                                                                |
 | [Export log](docs/firmware-version.md#导出日志--export-log)        | Save startup, focus box, and recording diagnostics to the module card from the Setup Menu                                                             |
@@ -142,7 +143,7 @@ Follow the feature links for menu locations, supported modes, and on-camera test
 
 | Feature                                                | Description                                                                                                                        |
 | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
-| [Keep playback and menus on LCD](docs/lcd-hold.md#english) | Two Setup Menu switches keep playback or full menus on the LCD when you cover the eye sensor. Press `?` for help.                  |
+| [Keep playback and menus on LCD](docs/lcd-hold.md#english) | Under **Setup Menu → Operation improvements**, choose whether playback and full menus stay on the LCD when you cover the eye sensor in **Automatic display switch** mode. |
 | [Upside-down photo playback](docs/inverted-playback.md) | Automatically rotates JPG and NEF photos upright. The dedicated Playback Menu switch is on by default.                             |
 | [Burst playback](docs/burst-playback.md#english)        | Group bursts in thumbnails, use the sub-selector to move between and within bursts in full frame, and keep groups across restarts. |
 | [Filtered playback](docs/filtered-playback.md)          | Filter full-frame and thumbnail playback by protection, image type, rating, and date                                               |
