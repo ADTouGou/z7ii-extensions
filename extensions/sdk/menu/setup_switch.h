@@ -22,17 +22,21 @@ struct setup_switch_menu {
     z72_u32 events[2][ROTATION_EVENTS][4], callbacks[5];
 };
 
-static inline void setup_switch_page_init(const z72_u32 *page,z72_u32 text,z72_u32 id)
+static inline void setup_switch_page_init_text(const z72_u32 *page,z72_u32 text,z72_u32 type,z72_u32 id)
 {
     z72_u32 title=Z72_SWITCH_CALL(0x10634623u,z72_u32,z72_u32,z72_u32,z72_u32)(page[9],0,ROTATION_TITLE_WIDGET);
     if (title && Z72_SWITCH_WORD(title)==ROTATION_TITLE_ID) {
         Z72_SWITCH_CALL(0x106361c9u,void,z72_u32,z72_u32,z72_u32)(title,0,0);
-        if (text) Z72_SWITCH_CALL(0x106361c9u,void,z72_u32,z72_u32,z72_u32)(title,text,1);
-        else Z72_SWITCH_CALL(0x106361c9u,void,z72_u32,z72_u32,z72_u32)(title,Z72_MENU_SLOT,2);
+        Z72_SWITCH_CALL(0x106361c9u,void,z72_u32,z72_u32,z72_u32)(title,text,type);
     }
     if (Z72_SWITCH_CALL(0x1063bf77u,z72_u32,void)()!=1)
         Z72_SWITCH_CALL(0x10638983u,void,const z72_u32 *,z72_u32)(page,id);
     Z72_SWITCH_CALL(0x1063ac0du,void,const z72_u32 *,z72_u32,z72_u32)(page,id,1);
+}
+
+static inline void setup_switch_page_init(const z72_u32 *page,z72_u32 text,z72_u32 id)
+{
+    setup_switch_page_init_text(page,text ? text : Z72_MENU_SLOT,text ? 1 : 2,id);
 }
 
 static inline int setup_switch_slot_busy(void)

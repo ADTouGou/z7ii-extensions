@@ -20,6 +20,11 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 
 ## v0.47.0
 
+### 开发者模式 / Developer mode
+
+- 在设定菜单最下面加入「开发者模式」，默认 OFF，保存到启动卡。开启后，可通过同一根 USB 线上传主副 E6 配对模块，机身读回校验后可提交一次性试启动。用机身电源开关重启生效，再次重启回到稳定组合。菜单显示、上传校验、试启动及回退已通过 Z 7II 实机验证。 [开发者模式](docs/developer-mode.md)
+- Added Developer mode at the bottom of the Setup Menu. It defaults to OFF and remembers its setting on the startup card. One USB connection can upload a main and secondary E6 pair, verify the uploaded bytes, and queue a one-time trial. Restart with the camera power switch to enter the trial. The next restart returns to the stable pair. Menu display, upload verification, trial boot, and rollback were verified on a Z 7II. [Developer mode](docs/developer-mode.md#english)
+
 ### 照片 AF 区域 / Photo AF-area mode
 
 - 照片 AF-C 新增**动态区域 AF（L）**，辅助测距候选范围扩大至 9 × 9。i 菜单和取景对焦拨盘均按 S、M、L 排列。三档图标按原厂状态栏尺寸对齐。已通过 Z 7II 实机验证。 [说明与实机截图](docs/photo-af-area.md#动态区域-sm-和-l-怎么选)
