@@ -39,6 +39,11 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 - 视频 AF-C 和 AF-F 支持主体跟踪及遮挡后找回。视频拍摄菜单也提供主体识别 AF 防遮挡和非 CPU 镜头合焦辅助。AF-F 半按快门锁定期间防遮挡暂停改选测距点。 [主体跟踪](docs/subject-tracking.md) · [防遮挡](docs/subject-af-shield.md)
 - Movie AF-C and AF-F support Subject tracking and Reacquire after occlusion. The Movie Shooting Menu also offers Subject AF occlusion guard and Non-CPU lens focus assist. The guard leaves phase-sample selection to the camera while a half-press locks AF-F. [Subject tracking](docs/subject-tracking.md#english) · [Occlusion guard](docs/subject-af-shield.md#english)
 
+### 主体识别 AF 防遮挡 / Subject AF occlusion guard
+
+- 合入 ADTouGou 的 PR #76。线状遮挡会复核候选线的两端和相邻扫描线，缓慢遮挡按不同识别帧计数。修复部分原厂人物和动物作业漏过灰度帧采集的问题。Z 7 II 照片 AF-C 人物模式已验证识别反馈可送达测距线程。 [PR #76](https://github.com/JKWTCN/z7ii-extensions/pull/76) · [功能说明](docs/subject-af-shield.md#v0470)
+- Merged PR #76 by ADTouGou. The guard checks both ends of a possible obstruction and confirms it against an adjacent scan line. Slow-occlusion evidence counts distinct recognition frames. Fixed grayscale frame capture for factory People and Animals jobs that bypassed the previous hook. Recognition feedback delivery was verified on a Z 7 II in photo AF-C with People detection. [PR #76](https://github.com/JKWTCN/z7ii-extensions/pull/76) · [Occlusion guard](docs/subject-af-shield.md#v0470)
+
 ### 录制正计时 / Recording count-up timer
 
 - 视频拍摄菜单新增「录制正计时」，默认 OFF。开启后，每段录像从 `00:00` 开始显示已录时长，待机时显示可录剩余时间。已通过 Z 7 II 实机验证。 [使用说明与实机截图](docs/movie-record-countup.md)

@@ -32,6 +32,13 @@ For timing, choose **Setup menu → Export log** and find `[subject_af_timing]`.
 
 ## 版本更新 / Version history
 
+### v0.47.0
+
+- 合入 ADTouGou 的 [PR #76](https://github.com/JKWTCN/z7ii-extensions/pull/76)。线状遮挡判定会核对候选线的两端和相邻扫描线。发生缓慢遮挡时，即使离焦值没有突变，也可用两张不同的识别帧提供连续证据。同一帧重复读到只计一次。实际改选还取决于主体内部备选测距格的读数是否一致。
+- 修复部分原厂人物和动物识别作业漏过灰度帧采集的问题。Z 7 II 照片 AF-C 人物模式已实机验证识别反馈能送达测距线程。
+- [PR #76](https://github.com/JKWTCN/z7ii-extensions/pull/76) by ADTouGou checks both ends of a possible obstruction and confirms it against an adjacent scan line. For slow obstructions without a sudden defocus change, the guard can use evidence from two distinct recognition frames. A phase-sample change also requires agreeing alternatives inside the subject.
+- Fixed grayscale frame capture for factory People and Animals recognition jobs that bypassed the previous hook. Delivery of recognition feedback to the AF worker was verified on a Z 7 II in photo AF-C with People detection.
+
 ### v0.39.0
 
 - 照片拍摄菜单新增「主体识别 AF 防遮挡」，默认关闭。在 `1.70-r5` 上开启后，AF-S 和 AF-C 会核对主体内的测距点，减少前景遮挡物对对焦的干扰。

@@ -15,6 +15,7 @@ from unicorn.arm_const import (UC_CPU_ARM_CORTEX_A15, UC_ARM_REG_LR, UC_ARM_REG_
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from extensions import build_modules
 from tools.build import BASE, STOCK_SHA, sha
+from tools.build_slave import thumb_branch
 
 MODULE, STOP, BUFFER = 0x20000000, 0x30010000, 0x30011000
 SELECTOR, DISPLAY_STATE = 0xb25519b8, 0xb202c016
@@ -22,7 +23,7 @@ PROPS = [(0x56b, 0x56c, 0x58a, 0x58b), (0xc29, 0xc2a, 0xc3b, 0xc3c)]
 FEATURES = ['subject_tracking', 'custom_wide_af', 'bird_af', 'aircraft_af', 'vehicle_af', 'usb_af']
 
 
-def replay(firmware):
+def replay(firmware, *, occlusion_only=False):
     packed, info = build_modules.build()
     cpu = Uc(UC_ARCH_ARM, UC_MODE_THUMB)
     cpu.ctl_set_cpu_model(UC_CPU_ARM_CORTEX_A15)
@@ -84,9 +85,12 @@ def replay(firmware):
     beeps, cursors, texts = [], [], {}
     pressed = set()
     ptp_data = []
+    guard_job = 0xb3143000
 
     def service(cpu, address, size, _):
         arg = cpu.reg_read(UC_ARM_REG_R0)
+        if address == 0x10271de4 and arg == guard_job:
+            return
         value = cpu.reg_read(UC_ARM_REG_R1)
         result = int(address in success)
         if address in (0x1063c7d4, 0x10360bce):
@@ -157,6 +161,127 @@ def replay(firmware):
         props[0x168c] = bank
         write(DISPLAY_STATE, 0, 2)
 
+    def check_occlusion_guard():
+        nonlocal pressed
+        call('z72_subject_af_meter_set', 1)
+        active_session = read(symbol('meter_session'))
+
+        def timing():
+            log, capacity = 0xb3150000, 16*1024
+            write(log+capacity, 0)
+            write(log+capacity+4, 0)
+            call(read(symbol('z72_subject_af_meter_diagnostics')+4), log)
+            assert read(log+capacity+4) == 0
+            text = bytes(cpu.mem_read(log, read(log+capacity))).decode('ascii')
+            return {key: int(value) for key, value in (line.split('=') for line in text.splitlines())}
+
+        # Present an eligible native face to the occlusion guard. timed_focus
+        # stays zero if this focus mode should leave phase selection to Nikon.
+        work, table, state = 0xb21ade80, 0xb3141000, 0xb3142000
+        meas = work+0xfb90
+        for address, value in [(work+0x14, 4), (work+0x84, 1), (0xb1862dc4, work),
+                               (0xb18636b8, work+4), (meas+0x64, 1), (meas+0xa4, 0xb21d8bdc),
+                               (0xb1863684, state), (work+0x8c, 1), (work+0x98, 0x1000100),
+                               (work+0x9c, 0x800080), (meas+0xa8, 0x1000100), (meas+0xac, 0x10001)]:
+            write(address, value)
+        write(table+4, 1, 2)
+        write(state+0x3c, 4, 1)
+        write(state+9, 1, 1)
+        switch(1)
+        props[0xc2a], props[0xc3c] = 6, 1
+        for mode, released, held in [(0, 0, 0), (1, 0, 1), (2, 0, 2), (4, 2, 0)]:
+            props[0xc29] = mode
+            for half_press, expected in enumerate((released, held)):
+                pressed = {0x58} if half_press else set()
+                write(BUFFER, 0)
+                call('meter_select', table, 1, active_session, BUFFER, BUFFER+32)
+                assert read(BUFFER) == expected, (mode, half_press, read(BUFFER))
+        pressed.clear()
+        print('PASS movie occlusion guard respects AF-S, AF-C, AF-F half-press lock and MF')
+
+        # Feed the same recognition frame through distinct AF requests and then
+        # republish it. The AF request's frame number is not the image ID.
+        props[0xc29] = 2
+        pressed = {0x58}
+        call('meter_select', table, 10, active_session, BUFFER, BUFFER+32)
+        feedback = list(struct.unpack('<9I', bytes(cpu.mem_read(symbol('meter_request'), 36))))
+        assert feedback[1] and feedback[7:9] == [10, active_session]
+        view, streak = symbol('meter_view'), symbol('meter_occlusion')+40
+
+        def check_occlusion(image, request, count, *, line=1, session=active_session, publish=True):
+            if publish:
+                feedback[7:9] = [request-1, session]
+                cpu.mem_write(view, struct.pack('<14I', *feedback, 0, line, 0, 0, image))
+            call('meter_select', table, request, session, BUFFER, BUFFER+32)
+            assert read(streak) == count, (image, request, count, read(streak))
+
+        check_occlusion(100, 11, 1)
+        check_occlusion(100, 12, 1, publish=False)
+        check_occlusion(100, 13, 1)
+        check_occlusion(101, 14, 2)
+        check_occlusion(101, 15, 2, publish=False)
+        check_occlusion(102, 16, 0, line=0)
+        check_occlusion(103, 17, 1)
+        next_session = active_session+2
+        check_occlusion(103, 18, 0, publish=False, session=next_session)
+        check_occlusion(103, 19, 1, session=next_session)
+        check_occlusion(103, 20, 1, session=next_session)
+        check_occlusion(104, 21, 2, session=next_session)
+        pressed.clear()
+        print('PASS occlusion streak counts distinct recognition frames and resets on a clear frame or new session')
+
+        # Replay C 1.70 up to the shared association callee, using job types
+        # outside the previous 0x200/0x203 hooks. The native packet is built by
+        # the firmware, and both jobs use the same gray frame descriptor.
+        site, island = 0x10271e96, 0x100ffa10
+        assert read(site) == 0xffecf07a and read(site+4) == 0xe92de7ae
+        assert read(island, 8) == 0
+        write(site, int.from_bytes(thumb_branch(site, island), 'little') | 0x40000000)
+        write(island, 0xf000f8df)
+        write(island+4, symbol('meter_associate') | 1)
+        associated = []
+
+        def native_association(cpu, address, size, _):
+            packet = cpu.reg_read(UC_ARM_REG_R0)
+            assert read(packet+0x24) == guard_job+0x1c4
+            associated.append(read(packet))
+            service(cpu, address, size, _)
+
+        hook = cpu.hook_add(UC_HOOK_CODE, native_association, None, 0x102ece72, 0x102ece72)
+        frame, descriptor, job_type, image = 0xb3145000, 0xb3146000, 0xb3147000, 0xafc3dc00
+        center, extent = 3440 | (2580 << 16), 688 | (688 << 16)
+        cpu.mem_write(guard_job, bytes(0x1300))
+        for address, value in [(work+0x98, center), (work+0x9c, extent), (meas+0xa8, center),
+                               (0xb25ef020, frame), (frame+0x7c, descriptor), (frame+0x14c, 4),
+                               (descriptor+0x44, image), (guard_job+0x0c, job_type),
+                               (guard_job+0x1c, 0x21), (guard_job+0xdc, image), (guard_job+0x180, frame),
+                               (guard_job+0x1c4, 1), (guard_job+0x1c8, 160 | (120 << 16)),
+                               (guard_job+0x1cc, 32 | (32 << 16))]:
+            write(address, value)
+        write(guard_job+0xac, 384, 2)
+        write(guard_job+0xba, 384, 2)
+        write(guard_job+0x178, 6, 1)
+        before = timing()['afc_model_runs']
+        for offset, (bank, subject, job_id, rows) in enumerate([(0, 1, 0x201, 256), (1, 2, 0x206, 216)]):
+            switch(bank)
+            focus, area, _, subject_prop = PROPS[bank]
+            props[focus], props[area], props[subject_prop] = 2, 6, subject
+            pressed = {0x58}
+            sequence = 200+offset
+            write(guard_job, sequence)
+            write(frame+8, sequence)
+            write(job_type+4, job_id, 2)
+            write(guard_job+0xbc, rows, 2)
+            call('meter_select', table, 50+offset, active_session, BUFFER, BUFFER+32)
+            call(0x10271de4, guard_job)
+            assert read(view+52) == sequence and timing()['afc_model_runs'] == before+offset+1
+        assert associated == [200, 201]
+        cpu.hook_del(hook)
+        write(site, 0xffecf07a)
+        write(island, 0, 8)
+        pressed.clear()
+        print('PASS native photo face and 216-line movie animal jobs run the model with a recycled frame descriptor')
+
     def update():
         for name in FEATURES:
             call(read(symbol('z72_'+name)+52))  # z72_feature.update_live
@@ -173,6 +298,9 @@ def replay(firmware):
     write(0xb181d3a4, 1)
     write(0xb181da91, 0, 1)
     switch(0)
+    if occlusion_only:
+        check_occlusion_guard()
+        return
     for i, name in enumerate(FEATURES):
         feature = symbol('z72_'+name)
         resources = read(feature+76)
@@ -793,29 +921,7 @@ def replay(firmware):
     check_detection((1, 0), (1, 0))
     print('PASS independent face and animal profiles, menu cursors, switching and failed writes')
 
-    # Present an eligible native face to the occlusion guard. timed_focus
-    # stays zero if this focus mode should leave phase selection to Nikon.
-    work, table, state = 0xb21ade80, 0xb3141000, 0xb3142000
-    meas = work+0xfb90
-    for address, value in [(work+0x14, 4), (work+0x84, 1), (0xb1862dc4, work),
-                           (0xb18636b8, work+4), (meas+0x64, 1), (meas+0xa4, 0xb21d8bdc),
-                           (0xb1863684, state), (work+0x8c, 1), (work+0x98, 0x1000100),
-                           (work+0x9c, 0x800080), (meas+0xa8, 0x1000100), (meas+0xac, 0x10001)]:
-        write(address, value)
-    write(table+4, 1, 2)
-    write(state+0x3c, 4, 1)
-    write(state+9, 1, 1)
-    switch(1)
-    props[0xc2a], props[0xc3c] = 6, 1
-    for mode, released, held in [(0, 0, 0), (1, 0, 1), (2, 0, 2), (4, 2, 0)]:
-        props[0xc29] = mode
-        for half_press, expected in enumerate((released, held)):
-            pressed = {0x58} if half_press else set()
-            write(BUFFER, 0)
-            call('meter_select', table, 1, 1, BUFFER, BUFFER+32)
-            assert read(BUFFER) == expected, (mode, half_press, read(BUFFER))
-    pressed.clear()
-    print('PASS movie occlusion guard respects AF-S, AF-C, AF-F half-press lock and MF')
+    check_occlusion_guard()
 
     # Reload from a card with all four files, then one with only the two
     # legacy files. The settings loader must keep the existing photo values.
@@ -855,4 +961,4 @@ if __name__ == '__main__':
         if not hasattr(build, 'extract_master'):
             raise SystemExit('Expected the original C 1.70 master image')
         image = build.extract_master(image)
-    replay(image)
+    replay(image, occlusion_only='--occlusion-only' in sys.argv[2:])

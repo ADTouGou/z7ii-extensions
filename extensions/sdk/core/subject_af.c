@@ -301,18 +301,21 @@ static int subject_read(const struct z72_subject_af_detector *detector,u32 epoch
     return subject_follow_read(detector,epoch,tick,image,roi,hit,eye);
 }
 
-static u32 subject_image(u32 job,u32 area,u32 height)
+static u32 subject_gray(u32 job,u32 area,u32 height)
 {
-    u32 id=WORD(WORD(job+0x0cu)+4u);
-    if (id!=0x200u && id!=0x203u) return 0;
     u32 frame=WORD(job+0x180u),image=WORD(job+0xdcu),orientation=WORD(job+0x1b8u);
     if (z72_face_frame_status(job,frame,WORD(RECOGNITION_FRAME),image,area,height)!=ASSOC_NO_RESULT ||
         orientation>=8u || WORD(0xb186acc0u+4u*orientation)) return 0;
     return image;
 }
 
+static u32 subject_image(u32 job,u32 area,u32 height)
+{
+    u32 id=WORD(WORD(job+0x0cu)+4u);
+    return id==0x200u || id==0x203u ? subject_gray(job,area,height) : 0;
+}
+
 #if defined(Z72_BIRD_S4) && !defined(Z72_AF_SELECTION_TRIAL)
-static int associate_hook(void);
 /* Only the settings owner writes this generation. A fast OFF/ON must
  * invalidate old observations without restarting the subject detector. */
 static u32 meter_session;
@@ -408,9 +411,6 @@ static u32 subject_associate(u32 job)
 {
     u32 epoch=LOAD(generation);
     if (LOAD(installed) && subject_mode(epoch)) subject_apply(job,epoch);
-#if defined(Z72_BIRD_S4) && !defined(Z72_AF_SELECTION_TRIAL)
-    if (z72_subject_af_meter_enabled()) meter_capture(job);
-#endif
     /* Candidates are final here: Nikon's, or the module detector's above. */
     void (*watch)(u32)=LOAD(observer);
     if (watch) watch(job);
