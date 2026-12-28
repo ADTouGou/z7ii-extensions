@@ -43,6 +43,8 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 
 - 修复自动回放或全屏回放删除组内单张后，缩略图仍显示旧张数的问题。组内只剩一张时，缩略图恢复普通照片编号。已通过 Z 7 II 实机验证。 [连拍分组回放](docs/burst-playback.md#v0470)
 - Fixed a stale burst count in the thumbnail grid after deleting one shot during automatic image review or full-frame playback. When one photo remains, its thumbnail shows the regular file number. Verified on a Z 7 II. [Burst playback](docs/burst-playback.md#v0470)
+- 修复 RAW 和 JPEG 分卡记录时只删除当前回放卡的连拍组的问题。组删会处理两张卡上的配对文件，其中任一份受保护时保留整对。已通过 Z 7 II 实机验证。 [连拍分组回放](docs/burst-playback.md#v0470)
+- Fixed burst deletion leaving files on the other card when RAW and JPEG are recorded to separate slots. Group deletion now handles the matching files on both cards and keeps the pair if either file is protected. Verified on a Z 7 II. [Burst playback](docs/burst-playback.md#v0470)
 
 ### 自定义 DISP / Custom DISP
 

@@ -35,6 +35,8 @@
 
 同一卡、同一目录下同号的 RAW 和 JPEG 按一张照片处理，其中任一文件受保护时保留整对。
 
+从 v0.47.0 起，RAW 和 JPEG 分卡记录时，新拍的连拍组可从任一卡的缩略图封面发起组删。确认框显示「双卡」，删除和保留的张数按曝光计算。任一份受保护时，两张卡上对应的文件都会保留。配对记录保存后，重启仍可双卡组删。升级前已保存的分组继续按当前回放卡删除。
+
 ## 重启后保留分组
 
 - 相机会记录使用本功能后新拍的连拍，无法仅凭旧照片还原以前的快门操作。同一卡、同一目录下同号的 RAW 和 JPEG 只计一张。两张卡和不同目录分别分组。
@@ -73,6 +75,8 @@ Starting with v0.39.3, a burst with a protected cover opens the group confirmati
 
 A RAW and JPEG pair with the same number in the same folder on the same card counts as one photo. Protecting either file keeps both.
 
+Starting with v0.47.0, when RAW and JPEG are recorded to separate cards, you can start group deletion from either card's burst cover for newly captured bursts. The confirmation shows **Both cards** and counts exposures. Protecting either file keeps both. Group deletion across both cards works after a restart once the pairing has been saved. Groups saved before the update are still deleted from the current playback card.
+
 ### Keep groups across restarts
 
 - The module records new bursts taken with the camera shutter button. It cannot reconstruct earlier bursts from existing files. A RAW and JPEG pair with the same number in the same folder on the same card counts once. Cards and folders are grouped separately.
@@ -87,6 +91,10 @@ A RAW and JPEG pair with the same number in the same folder on the same card cou
 在拍摄后自动回放或全屏回放中删除一张照片后，缩略图会刷新连拍组的张数。组内只剩一张时，缩略图显示普通照片编号。已在 Z 7 II 上用低速连拍 4 张/秒、RAW 实机复测自动回放。升级前残留的旧计数可能仍会显示。
 
 Deleting a photo during automatic image review or full-frame playback now updates the burst count in the thumbnail grid. When one photo remains, its thumbnail shows the regular file number. Automatic image review was verified on a Z 7 II using RAW and Continuous L at 4 fps. Stale counts saved before the update may still appear.
+
+双卡分格式记录的连拍组可一次删除两张卡上的配对文件。已通过 Z 7 II 实机验证。 [双卡组删说明](#删除组内未保护的照片)
+
+With RAW and JPEG recorded to separate cards, one group deletion handles both files in each pair. Verified on a Z 7 II. [Group deletion instructions](#delete-unprotected-photos-in-a-burst)
 
 ### v0.39.3
 

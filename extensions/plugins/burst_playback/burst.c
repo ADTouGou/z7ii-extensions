@@ -16,11 +16,13 @@ typedef z72_u32 u32;
 #define STORE(x,v) __atomic_store_n(&(x),v,__ATOMIC_RELEASE)
 enum { HISTORY=2048, LIMIT=2*HISTORY, SLOTS=2*LIMIT };
 enum { BURST_CONFIRMED=1, BURST_REMOVED=2 };
+enum { BURST_PEER_CONFLICT=1 };
 static u32 press,used,restored;
 static u32 down,bursts,grouping;
 static struct burst_record { u32 key,press; } notices[LIMIT];
 static u32 confirmed[LIMIT],revision;
 static u32 media_generation[2],capture_generation[LIMIT];
+static u32 capture_peer[LIMIT];
 struct burst_file_identity { u32 time,size,high; };
 static struct burst_file_identity capture_files[LIMIT][2];
 static int capture_identity(u32 index,u32 type);
@@ -56,6 +58,15 @@ static u32 record(u32 id,u32 batch)
     return i+1;
 }
 
+static int record_peer(u32 index,u32 id)
+{
+    u32 old=0;
+    if (__atomic_compare_exchange_n(&capture_peer[index],&old,id,0,__ATOMIC_RELEASE,__ATOMIC_RELAXED)) return 1;
+    if (old==id) return 0;
+    STORE(capture_peer[index],BURST_PEER_CONFLICT);
+    return old!=BURST_PEER_CONFLICT;
+}
+
 /* Native file owner +0x10 contains up to two destinations, each with
  * one or two physical IDs. The first notification fixes the press. */
 static u32 file_before(u32 event,u32 arg)
@@ -67,10 +78,21 @@ static u32 file_before(u32 event,u32 arg)
     const u32 *group=(const u32 *)(owner+0x10);
     u32 count=group[0],batch=LOAD(press);
     if (count<1 || count>2) return 0;
+    u32 token[2]={0};
     for (u32 j=0;j<count;++j) {
         const u32 *entry=group+1+3*j;
         if (entry[0]<1 || entry[0]>2) continue;
-        record(entry[1],batch);
+        token[j]=record(entry[1],batch);
+    }
+    /* A split RAW/JPEG exposure has one physical ID per slot. Keep
+     * the allocator's exact pair even when folders or numbers differ. */
+    u32 first=group[2],second=group[5];
+    if (count==2 && group[1]==1 && group[4]==1 && dcim_card_id(first) && dcim_card_id(second) &&
+        dcim_id_card(first)!=dcim_id_card(second) && !((first|second)&16u) && ((first^second)&15u)==1) {
+        int changed=0;
+        for (u32 j=0;j<2;++j)
+            if (token[j]) changed|=record_peer(token[j]-1,token[j^1u] ? group[2+3*(j^1u)] : BURST_PEER_CONFLICT);
+        if (changed) __atomic_add_fetch(&revision,1,__ATOMIC_RELEASE);
     }
     return 0;
 }
