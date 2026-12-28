@@ -5,6 +5,7 @@
 #include "icons.h"
 #include "movie.h"
 #include "movie_af.h"
+#include "../digital_teleconverter/live_zoom.h"
 
 enum { WIDTH_BITS=6, SUBJECT_SHIFT=12, PRESET_BITS=14, SELECTION_SHIFT=28, SUBJECT_HIGH_SHIFT=30,
        PRESET_MASK=(1u<<PRESET_BITS)-1, SELECTION_MASK=3u<<SELECTION_SHIFT,
@@ -15,6 +16,7 @@ static u32 configuration=DEFAULT_PRESETS,active,pending_boot,live_size;
 static u32 small_subject;
 static u32 movie_configuration=DEFAULT_PRESETS,movie_active;
 static struct extension_settings_file movie_file=Z72_EXTENSION_SETTINGS("MOVWIDE",0x3144574du,0);
+static u32 crop; /* Of the teleconverter, as applied. Movies have none. */
 static int changing,geometry_pending;
 static const struct wide_subject_provider *providers[WIDE_SUBJECT_COUNT-WIDE_SUBJECT_BIRDS];
 static const struct wide_subject_provider *active_provider;
@@ -80,7 +82,7 @@ static void deactivate(void)
 {
     active=0;
     activate_subject(0);
-    __atomic_store_n(&live_size,0,__ATOMIC_RELEASE);
+    __atomic_fetch_and(&live_size,~(u32)WIDE_SIZE_BITS,__ATOMIC_RELEASE);
     geometry_pending=1;
 }
 
@@ -170,9 +172,14 @@ static int save_selection(u32 preset,u32 value)
  * corresponding banks have been published. A busy AF lock is retried on GUI. */
 static int apply_size(u32 size)
 {
-    int failed=size ? wide_geometry_set(size&255u,size>>8) : wide_geometry_clear();
-    if (!failed) __atomic_store_n(&live_size,size,__ATOMIC_RELEASE);
-    return !failed;
+    /* Always the latest: a movie preset must not get the crop of a photo. */
+    const u32 shape=size ? size : WIDE_DEFAULT_SIZE,now=tele_zoom_crop();
+    const int failed=size || now ? wide_geometry_set(shape&255u,shape>>8,now) : wide_geometry_clear();
+    if (failed) return 0;
+    crop=now;
+    __atomic_store_n(&live_size,size|(crop<<WIDE_CROP_SHIFT)|
+                     (wide_geometry_small_cropped() ? WIDE_CROP_SMALL : 0),__ATOMIC_RELEASE);
+    return 1;
 }
 
 u32 wide_af_live_scale(void)
@@ -345,7 +352,8 @@ static void update(void)
         deactivate();
         if (!movie) save_selection(0,configuration&~SELECTION_MASK);
     }
-    if (geometry_pending) geometry_pending=!apply_size(active ? wide_size(active-1) : 0);
+    /* A crop that waits for a busy AF is not a reason to refuse another area. */
+    if ((geometry_pending || tele_zoom_crop()!=crop) && apply_size(active ? wide_size(active-1) : 0)) geometry_pending=0;
     if (!pending_boot || movie || !z72_photo_af_live_ready()) return;
     if (z72_photo_af_selected_target()) return;
     activate(pending_boot,wide_size(pending_boot-1),wide_subject(pending_boot-1),configuration,0);
