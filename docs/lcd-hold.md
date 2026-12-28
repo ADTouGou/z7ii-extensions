@@ -1,29 +1,35 @@
-# 播放和菜单保持 LCD 显示 / Keep playback and menus on LCD
+# LCD 和取景器显示 / LCD and viewfinder settings
 
 简体中文 | [English](#english)
 
-按机身的显示屏模式按钮选择 **自动显示开关**。打开 **设定菜单**，在自定义 LCD 和 EVF 拍摄显示下方找到以下两个开关。两项默认关闭。分别选择 **启用** 或 **禁用**，右侧显示 ON 或 OFF。
+打开 **设定菜单 → 操作改进**。以下三个显示选项默认关闭，可分别选择 **启用** 或 **禁用**。选中任意一项，按 `?` 查看帮助。按机身的显示屏模式按钮选择对应模式。
 
-| 设定菜单 | 开启后的效果 |
-| --- | --- |
-| 播放时保持 LCD 显示 | 在后屏上播放照片或视频时，遮住眼感应器仍可继续在后屏上观看。拍摄后的自动图像查看保持原厂行为。 |
-| 菜单中保持 LCD 显示 | 用 MENU 键打开的菜单停留在后屏上。此开关不影响 i 菜单。 |
+| 操作改进 | 显示屏模式 | 启用后的效果 |
+| --- | --- | --- |
+| 播放时保持 LCD 显示 | 自动显示开关 | 在后屏上播放照片或视频时，遮住眼感应器仍可继续在后屏上观看。拍摄后的自动图像查看保持原厂行为。 |
+| 菜单中保持 LCD 显示 | 自动显示开关 | 用 MENU 键在后屏上打开的菜单停留在后屏上。此开关不影响 i 菜单。 |
+| 保持取景器开启 | 仅取景器 | 眼睛移开后，取景器仍保持开启。达到相机设定的超时时间后，取景器照常关闭。 |
 
-播放时按 MENU 键，菜单显示由第二项控制。关闭菜单返回播放后，第一项重新生效。回到实时取景时，眼感应器照常切换显示。两项设置都不会强制把取景器中的画面切回后屏，也不改变其他显示屏模式。
+在「自动显示开关」模式下，播放时按 MENU 键，**菜单中保持 LCD 显示** 控制菜单的显示位置。关闭菜单返回播放后，**播放时保持 LCD 显示** 重新生效。两项设置都不会把取景器中的画面切回后屏。回到实时取景时，眼感应器照常切换显示。
 
-两项设置保存在模块加载卡的 `EXTENSIONS/LCDHOLD.CFG` 中。FAT32 卡使用 `Z72EXT/LCDHOLD.CFG`。
+三个显示选项保存在模块加载卡的 `EXTENSIONS/LCDHOLD.CFG` 中。FAT32 卡使用 `Z72EXT/LCDHOLD.CFG`。沿用旧版设置时，两个 LCD 开关保留原值，**保持取景器开启** 默认关闭。
 
-![设定菜单中的回放和菜单 LCD 保持开关，两项均为 OFF / Keep playback on LCD and Keep menus on LCD, both shown OFF in the Setup Menu](images/lcd-hold/playback-and-menus.png)
+同一子菜单中的[优雅动画](menu-scroll.md)可开启竖向菜单的惯性滚动。
+
+[旧版设定菜单截图（两个 LCD 开关均关闭） / Earlier Setup Menu showing both LCD switches off](images/lcd-hold/playback-and-menus.png)
 
 ## English
 
-Press the monitor mode button to select **Automatic display switch**. In the **Setup Menu**, look just below the custom monitor and viewfinder shooting display settings. Both switches default to **OFF**. Choose **Enable** or **Disable** for each one. The row shows ON or OFF.
+Open **Setup Menu → Operation improvements**. The three display switches below default to **Off**. Choose **Enable** or **Disable** for each one, or highlight it and press `?` for help. Use the monitor mode button on the camera to select the corresponding mode.
 
-| Setup Menu | What happens when enabled |
-| --- | --- |
-| Keep playback on LCD | Covering the eye sensor leaves photos and movies playing on the rear LCD. Automatic image review after a shot is unchanged. |
-| Keep menus on LCD | Full menus opened with the MENU button stay on the rear LCD. This switch leaves the i menu unchanged. |
+| Operation improvements | Monitor mode | What happens when enabled |
+| --- | --- | --- |
+| Keep playback on LCD | Automatic display switch | Covering the eye sensor leaves photos and movies playing on the rear LCD. Automatic image review after a shot is unchanged. |
+| Keep menus on LCD | Automatic display switch | Full menus opened on the rear LCD with the MENU button stay there. This switch leaves the i menu unchanged. |
+| Keep EVF on | Viewfinder only | The viewfinder stays on when you move your eye away. The camera’s normal timeout still turns it off. |
 
-If you press MENU during playback, **Keep menus on LCD** controls the display until you return to playback. Automatic switching resumes in live view. Neither switch moves a viewfinder image to the LCD or changes other monitor modes.
+In **Automatic display switch** mode, if you press MENU during playback, **Keep menus on LCD** determines where the menu appears. **Keep playback on LCD** applies again when you return to playback. Neither LCD switch moves an image from the viewfinder to the monitor. Automatic switching resumes in live view.
 
-Both preferences are saved on the module card in `EXTENSIONS/LCDHOLD.CFG` or `Z72EXT/LCDHOLD.CFG` on FAT32.
+The module card stores all three display settings in `EXTENSIONS/LCDHOLD.CFG` or `Z72EXT/LCDHOLD.CFG` on FAT32. When you upgrade from a version with only the two LCD switches, both preferences carry over and **Keep EVF on** starts disabled.
+
+The same submenu includes [Elegant animation](menu-scroll.md#english) for inertial scrolling in vertical lists.
