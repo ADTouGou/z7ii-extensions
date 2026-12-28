@@ -210,6 +210,7 @@ static int burst_configure(void)
     static const u32 folder_checks[]={0x10667272,0x10668302};
     return z72_playback_patch_calls(sites,sizeof(sites)/sizeof(*sites),(u32)accept_image) &&
         z72_playback_patch_calls(folder_checks,sizeof(folder_checks)/sizeof(*folder_checks),(u32)candidate_folder) &&
+        prepare_stock_delete() &&
         prepare_group_delete();
 }
 

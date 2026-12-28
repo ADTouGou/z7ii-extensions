@@ -108,9 +108,9 @@ static void replace_card_catalog(u32 instance,u32 card_handle)
     DEL_CALL(0x1048e9ebu,void,u32,u32)(instance,card_handle);
 }
 
-static void remove_member(u32 index)
+static void remove_member(u32 index,u32 g)
 {
-    u32 key=LOAD(notices[index].key),g=deletion.group;
+    u32 key=LOAD(notices[index].key);
     u32 first=LOAD(groups[g].cover),last=LOAD(groups[g].last),count=LOAD(groups[g].count);
     STORE(confirmed[index],BURST_REMOVED);
     if (key==first || key==last) {
@@ -118,7 +118,7 @@ static void remove_member(u32 index)
         u32 n=LOAD(used);
         for (u32 i=0;i<n && i<LIMIT;++i) {
             u32 item=LOAD(notices[i].key);
-            if (LOAD(confirmed[i])!=BURST_CONFIRMED || photo_group(item)!=g || photos[slot(item)].notice!=i) continue;
+            if (photo_group(item)!=g || photos[slot(item)].notice!=i) continue;
             if (!first || item<first) first=item;
             if (item>last) last=item;
         }
@@ -128,6 +128,21 @@ static void remove_member(u32 index)
     STORE(groups[g].count,count-1);
     if (count==2) __atomic_sub_fetch(&bursts,1,__ATOMIC_RELEASE);
     __atomic_add_fetch(&revision,1,__ATOMIC_RELEASE);
+}
+
+static u32 delete_stock(u32 id,u32 mode)
+{
+    u32 key=id&~31u,g=photo_group(id),card=dcim_id_card(id);
+    u32 generation=g ? LOAD(media_generation[card]) : 0;
+    u32 result=DEL_CALL(z72_playback_translate(0x1063f28bu),u32,u32,u32)(id,mode);
+    /* Review and normal playback can delete a single file or the pair.
+     * Retire the exposure only after both physical entries are gone. */
+    struct burst_file_identity entry;
+    if (!result && g && generation==LOAD(media_generation[card]) &&
+        file_identity(key,&entry,0)==0 && file_identity(key|1u,&entry,0)==0 &&
+        generation==LOAD(media_generation[card]))
+        remove_member(photos[slot(key)].notice,g);
+    return result;
 }
 
 /* Operation 9, variant 1 uses the stock selected-picture worker. Give
@@ -164,8 +179,8 @@ static u32 delete_next(void)
 
 static u32 delete_member(u32 id,u32 mode)
 {
+    if (!deletion.running) return delete_stock(id,mode);
     u32 (*remove)(u32,u32)=(void *)z72_playback_translate(0x1063f28bu);
-    if (!deletion.running) return remove(id,mode);
     if (!LOAD(deletion.submitted) || !deletion.next || deletion.next>deletion.count) return DELETE_PROTECTED;
     u32 i=deletion.members[deletion.next-1],mask,key=LOAD(notices[i].key);
     if (!delete_card_current() || (id&~31u)!=key ||
@@ -183,7 +198,7 @@ static u32 delete_member(u32 id,u32 mode)
         DEL_CALL(0x1060b489u,void,u32)(key|type);
         DEL_CALL(0x1065fe99u,void,u32)(key|type);
     }
-    remove_member(i);
+    remove_member(i,deletion.group);
     return 0;
 }
 
@@ -356,8 +371,17 @@ static int prepare_group_delete(void)
     deletion.header[4]=(u32)&deletion.map;
     return z72_playback_patch_call(0x1063dda2u,(u32)delete_selected) &&
         z72_playback_patch_call(0x106707ceu,(u32)delete_count) &&
-        z72_playback_patch_call(0x106707ecu,(u32)delete_next) &&
-        z72_playback_patch_call(0x1067080au,(u32)delete_member);
+        z72_playback_patch_call(0x106707ecu,(u32)delete_next);
+}
+
+static int prepare_stock_delete(void)
+{
+    /* C 1.70 playback callers of 1063f28a. The selected-picture worker
+     * at 1067080a also services the private group request. */
+    static const u32 sites[]={0x1065fdd6u,0x1066eda6u,0x1066ee18u,0x1066ee26u,
+                              0x1066ee46u,0x1066ee6eu,0x1066ee86u,0x106700e6u,
+                              0x10670730u,0x1067080au,0x106709b8u,0x10670b0cu};
+    return z72_playback_patch_calls(sites,sizeof(sites)/sizeof(*sites),(u32)delete_member);
 }
 
 static void install_group_delete(void)

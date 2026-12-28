@@ -40,7 +40,7 @@
 - 相机会记录使用本功能后新拍的连拍，无法仅凭旧照片还原以前的快门操作。同一卡、同一目录下同号的 RAW 和 JPEG 只计一张。两张卡和不同目录分别分组。
 - 分组索引在后台保存。拍完后等写卡灯熄灭，再留约 3 秒让索引写完，确认写卡灯不亮后再关机。重新开机直接回放即可。若连续两次全按间隔很短，上一组仍在写卡，组别可能不准。
 - 索引保存在实际加载 `Z72APP.BIN` 的卡上。`EXTENSIONS/BURST.IDX` 和 `EXTENSIONS/BURST.BAK` 轮流保存，开机读取最新的有效记录。备份时请同时保留两个文件。若机身不支持长目录名，目录为 `Z72EXT`。加载卡不可写时，不会转到另一张卡保存。
-- 索引最多保留近期 2048 条照片登记，单拍也占记录。超过容量时淘汰最早的记录，并略过容量边界上不完整的组。卡槽、文件夹和文件编号用于匹配照片。删除照片、换卡或重用文件编号后，组内张数或封面可能不准确。
+- 索引最多保留近期 2048 条照片登记，单拍也占记录。超过容量时淘汰最早的记录，并略过容量边界上不完整的组。卡槽、文件夹和文件编号用于匹配照片。从电脑删除照片、换卡或重用文件编号后，组内张数或封面可能不准确。
 
 ## English
 
@@ -78,9 +78,15 @@ A RAW and JPEG pair with the same number in the same folder on the same card cou
 - The module records new bursts taken with the camera shutter button. It cannot reconstruct earlier bursts from existing files. A RAW and JPEG pair with the same number in the same folder on the same card counts once. Cards and folders are grouped separately.
 - The index saves in the background. Allow about three seconds after the card access lamp goes out, then check that it is off before switching the camera off. Open playback after restarting to see the saved groups. Starting another burst while the previous one is still being written can affect grouping.
 - The card that loaded `Z72APP.BIN` stores alternating copies in `EXTENSIONS/BURST.IDX` and `EXTENSIONS/BURST.BAK`. The newest valid copy is loaded at startup. Keep both files together when backing up. Cameras that reject long directory names use `Z72EXT`. If the module card is not writable, the camera does not save the index to a different card.
-- The index holds up to 2,048 recent photo records, including single shots. Older records expire, and a burst cut by the limit is omitted. Matching uses the card slot, folder and file number. Deleting photos, swapping cards or reusing numbers can affect covers and counts.
+- The index holds up to 2,048 recent photo records, including single shots. Older records expire, and a burst cut by the limit is omitted. Matching uses the card slot, folder and file number. Deleting photos from a computer, swapping cards or reusing numbers can affect covers and counts.
 
 ## 版本更新 / Version history
+
+### v0.47.0
+
+在拍摄后自动回放或全屏回放中删除一张照片后，缩略图会刷新连拍组的张数。组内只剩一张时，缩略图显示普通照片编号。已在 Z 7 II 上用低速连拍 4 张/秒、RAW 实机复测自动回放。升级前残留的旧计数可能仍会显示。
+
+Deleting a photo during automatic image review or full-frame playback now updates the burst count in the thumbnail grid. When one photo remains, its thumbnail shows the regular file number. Automatic image review was verified on a Z 7 II using RAW and Continuous L at 4 fps. Stale counts saved before the update may still appear.
 
 ### v0.39.3
 
