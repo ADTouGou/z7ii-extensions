@@ -39,6 +39,11 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 - 视频 AF-C 和 AF-F 支持主体跟踪及遮挡后找回。视频拍摄菜单也提供主体识别 AF 防遮挡和非 CPU 镜头合焦辅助。AF-F 半按快门锁定期间防遮挡暂停改选测距点。 [主体跟踪](docs/subject-tracking.md) · [防遮挡](docs/subject-af-shield.md)
 - Movie AF-C and AF-F support Subject tracking and Reacquire after occlusion. The Movie Shooting Menu also offers Subject AF occlusion guard and Non-CPU lens focus assist. The guard leaves phase-sample selection to the camera while a half-press locks AF-F. [Subject tracking](docs/subject-tracking.md#english) · [Occlusion guard](docs/subject-af-shield.md#english)
 
+### 裁切照片回放 / Cropped photo playback
+
+- 合入 tylermcm 的 PR #75，修复裁切 NEF 放大回放时取景位置错误的问题。修复裁切 JPG 拍后自动回显仍显示整幅预览或原厂尺寸的问题，使回显使用裁切构图和实际像素尺寸。已在 Z 7 II 上验证 FX L、RAW+JPEG、1:1 裁切。 [PR #75](https://github.com/JKWTCN/z7ii-extensions/pull/75) · [取景区域](docs/viewfinder-area.md)
+- Merged PR #75 by tylermcm to fix the zoom position during playback of cropped NEF photos. Automatic image review of cropped JPEGs now shows the cropped framing and actual pixel dimensions. Verified on a Z 7 II with FX Large, RAW+JPEG, and a 1:1 crop. [PR #75](https://github.com/JKWTCN/z7ii-extensions/pull/75) · [Viewfinder area](docs/viewfinder-area.md#english)
+
 ### 连拍分组回放 / Burst playback
 
 - 修复自动回放或全屏回放删除组内单张后，缩略图仍显示旧张数的问题。组内只剩一张时，缩略图恢复普通照片编号。已通过 Z 7 II 实机验证。 [连拍分组回放](docs/burst-playback.md#v0470)
