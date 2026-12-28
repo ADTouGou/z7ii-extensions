@@ -26,6 +26,40 @@ static int meter_same(const struct meter_key *a,const struct meter_key *b)
         meter_delta(a->aim>>16,b->aim>>16)<=43u;
 }
 
+static inline int meter_occluded_refined(
+    int best_line_idx,
+    int best_slot,
+    const u32 line_sums[40],
+    const signed char line_pol[40],
+    struct meter_line best_line,
+    u32 ends_lo,
+    u32 ends_hi)
+{
+    /* 1. Dual-end penetration gate: occluder must cross both sides of 31x31 patch. */
+    if (ends_lo < 22u || ends_hi < 22u) {
+        return 0;
+    }
+
+    /* 2. Same-polarity adjacent parallel-line consensus (50% threshold for thin branches). */
+    int base = best_line_idx - best_slot;
+    signed char pol = line_pol[best_line_idx];
+    int hits = 1;
+    u32 thr = best_line.sum >> 1;
+
+    if (best_slot > 0 && line_pol[base + best_slot - 1] == pol && line_sums[base + best_slot - 1] >= thr) {
+        hits++;
+    }
+    if (best_slot < 4 && line_pol[base + best_slot + 1] == pol && line_sums[base + best_slot + 1] >= thr) {
+        hits++;
+    }
+    if (hits < 2) {
+        return 0;
+    }
+
+    /* 3. Final check by the offline-fitted decision tree. */
+    return meter_occluded(best_line);
+}
+
 /* Eight directions through a five-pixel strip. Sample the center of a
  * possible ridge and both flanks. Training uses the same order for ties. */
 static int meter_line_test(const unsigned char *p)
@@ -33,8 +67,10 @@ static int meter_line_test(const unsigned char *p)
     /* Only the sum ranks the 40 lines. Compute the remaining descriptors
      * once, on the winner. Light precedes dark for equal sums. */
     struct meter_line best={0};
+    u32 line_sums[40];
+    signed char line_pol[40];
     const unsigned char *winner=p;
-    int advance=0,flank=0,polarity=1;
+    int advance=0,flank=0,polarity=1,idx=0,best_idx=0,best_slot=0;
     for (int swap=0;swap<2;++swap) {
         int across=swap ? 1 : FACE_WIDTH,along=swap ? FACE_WIDTH : 1;
         for (int slope=-2+swap;slope<=2-swap;++slope) {
@@ -50,16 +86,24 @@ static int meter_line_test(const unsigned char *p)
                     else if (m<lo) dark+=lo-m>80 ? 80 : lo-m;
                 }
                 u32 sum=light>=dark ? light : dark;
-                if (sum<=best.sum) continue;
-                best.sum=sum;
-                winner=center;
-                advance=step;
-                flank=3*across;
-                polarity=light>=dark ? 1 : -1;
+                signed char pol=light>=dark ? 1 : -1;
+                line_sums[idx]=sum;
+                line_pol[idx]=pol;
+                if (sum>best.sum) {
+                    best.sum=sum;
+                    best_idx=idx;
+                    best_slot=offset+2;
+                    winner=center;
+                    advance=step;
+                    flank=3*across;
+                    polarity=pol;
+                }
+                ++idx;
             }
         }
     }
     int last=0,left=0,right=0;
+    u32 ends_lo=0,ends_hi=0;
     for (int i=-4;i<=4;++i) {
         const unsigned char *q=winner+i*advance;
         int m=*q,a=q[-flank],b=q[flank];
@@ -73,10 +117,11 @@ static int meter_line_test(const unsigned char *p)
         if (z<=0) continue;
         if (z>80) z=80;
         best.hits+=z>=14;
-        if (i<=-3 || i>=3) best.ends+=z;
+        if (i<=-3) { best.ends+=z; ends_lo+=(u32)z; }
+        else if (i>=3) { best.ends+=z; ends_hi+=(u32)z; }
         if (i>=-1 && i<=1) best.middle+=z;
     }
-    return meter_occluded(best);
+    return meter_occluded_refined(best_idx,best_slot,line_sums,line_pol,best,ends_lo,ends_hi);
 }
 
 /* Sharpness proxy outside the central strip. A decrease after a lens

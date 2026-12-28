@@ -124,6 +124,40 @@ struct meter_history {
     u32 defocus,predicted;
 };
 static struct meter_history meter_last;
+static uint8_t meter_vis_occ_streak;
+
+/* Adjust switch eligibility and vote threshold using only unsigned meter_delta
+ * (no unverified defocus sign assumption). Runs after Nikon already chose `old`. */
+static inline void meter_refine_choose_thresholds(
+    uint8_t *vis_occ_streak,
+    int visual_occ,
+    int recent,
+    int jump,
+    int center,
+    int supported,
+    int *in_out_allow_switch,
+    unsigned *in_out_need)
+{
+    if (visual_occ) {
+        if (*vis_occ_streak < 8u) (*vis_occ_streak)++;
+    } else {
+        *vis_occ_streak = 0u;
+    }
+
+    /* Close the slow-occlusion gap when recent=1 and jump=0:
+     * allow escaping the unsupported center `old` cell after 2+ occluded frames. */
+    if (recent && !jump && *vis_occ_streak >= 2u && (!center || !supported)) {
+        *in_out_allow_switch = 1;
+    }
+
+    /* Lower neighbor-vote requirement (cap at 2) so switching away from an
+     * occluded center `old` cell to an unoccluded neighbor is easier. */
+    if (*vis_occ_streak >= 2u && (!center || !supported)) {
+        if (*in_out_need > 2u) {
+            *in_out_need = 2u;
+        }
+    }
+}
 
 /* Only independent center + neighbor agreement can establish a reference.
  * Forecast one AF cycle in native signed defocus units, at fixed lens position.
@@ -140,6 +174,7 @@ static u32 meter_choose(u32 table,const struct meter_cell *cells,u32 n,u32 old,u
     u32 d=center ? cells[best].defocus : merged;
     struct meter_history prev=meter_last;
     meter_last.key.frame=0;
+    if (prev.key.session && prev.key.session!=key->session) meter_vis_occ_streak=0u;
     int recent=prev.key.frame && key->frame-prev.key.frame==1u && key->tick-prev.key.tick<=CAPTURE_INTERVAL_MS &&
         key->lens==prev.key.lens && meter_same(key,&prev.key);
     int supported=0;
@@ -159,7 +194,12 @@ static u32 meter_choose(u32 table,const struct meter_cell *cells,u32 n,u32 old,u
      * Exploit independent inner samples only with temporal or image evidence.
      * A correction cannot refresh the history it used. */
     int jump=recent && meter_delta(d,prev.predicted)>band;
-    if (choice && (!center || !supported) && (jump || (!recent && visual))) {
+    int allow_switch=jump || (!recent && visual);
+    unsigned need=jump || choice>=2 || visual==2 ? 2u : 3u;
+    if (jump && continuous && center && choice==1 && n==2) need=1;
+    meter_refine_choose_thresholds(&meter_vis_occ_streak,visual!=0,recent,jump,
+                                   center,supported,&allow_switch,&need);
+    if (choice && (!center || !supported) && allow_switch) {
         unsigned winner=n,votes=0;
         for (unsigned i=0;i<n;++i) {
             u32 candidate=cells[i].defocus;
@@ -177,8 +217,6 @@ static u32 meter_choose(u32 table,const struct meter_cell *cells,u32 n,u32 old,u
         /* Without a previous plane, require a strict majority among the
          * alternatives. For broad subject boxes also require detail loss
          * or a third vote so a fuselage edge cannot redirect AF alone. */
-        unsigned need=jump || choice>=2 || visual==2 ? 2u : 3u;
-        if (jump && continuous && center && choice==1 && n==2) need=1;
         if (votes>=need && votes*2u>n-(unsigned)center) {
             u32 candidate=cells[winner].defocus;
             if (meter_delta(merged,candidate)<=band || meter_veto(table,key->aim,d,candidate,band))
