@@ -46,7 +46,7 @@ The **Wide-area AF (S)** shortcut selects standard S. To enable detection in S, 
 | --- | --- |
 | Pinpoint / 微点 | Pinpoint AF / 微点 AF |
 | Single-point / 单点 | Single-point AF / 单点 AF |
-| Dynamic-area / 动态区域 | [S, M (AF-C) / S、M（仅 AF-C）](photo-af-area.md) |
+| Dynamic-area / 动态区域 | [S, M, L (AF-C) / S、M、L（仅 AF-C）](photo-af-area.md) |
 | Wide-area / 宽区域 | S and L, including separate subject variants for L / S、L，L 可按主体分别选择 |
 | Custom wide-area / 自定义宽区域 | [C1, C2 / C1、C2](custom-wide-area-af.md) |
 | Subject tracking / 主体跟踪 | [Subject tracking in photo AF-C / 照片 AF-C 主体跟踪](subject-tracking.md) |

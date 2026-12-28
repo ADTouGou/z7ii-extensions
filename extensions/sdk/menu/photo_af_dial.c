@@ -9,7 +9,7 @@
 enum {
     AF_DIAL_MODE=0xb1811ee9u, AF_DIAL_AF_MODE=12,
     AF_DIAL_TASK=0xb1f7cf00u, AF_DIAL_TASK_NATIVE=0x1029ee75u,
-    AF_DIAL_ROWS=0xb1816c9cu, AF_DIAL_STOCK=14,
+    AF_DIAL_ROWS=0xb1816c9cu, AF_DIAL_STOCK=14, AF_DIAL_DYNAMIC_AREA=2,
     AF_DIAL_OVERLAY=0xb182389cu, AF_DIAL_OVERLAY_ALT=0xb18238c0u,
     AF_DIAL_OVERLAY_NATIVE=0x104ec0a3u, AF_DIAL_OVERLAY_ALT_NATIVE=0x104ec125u,
     AF_DIAL_UPDATE_OFFSET=0x1c, AF_DIAL_UNUSED=0x7fffffffu
@@ -73,22 +73,26 @@ static void af_dial_update(void)
     z72_u32 automatic=z72_af_subject(bank,Z72_SUBJECT_AF_AUTO);
     z72_u32 count=AF_DIAL_STOCK+extras, choices=extras;
     z72_u32 enabled=((1u<<extras)-1u)<<AF_DIAL_STOCK;
-    z72_u32 current=count;
+    unsigned char order[AF_DIAL_STOCK+Z72_AF_MAX-Z72_AF_NATIVE];
+    z72_u32 current=count,after_dynamic=0;
     for (z72_u32 row=0;row<AF_DIAL_STOCK;++row) {
         /* A newly selected movie bank can still see the photo enable
          * flags until Nikon refreshes the shared dial table. */
         z72_u32 target=rows[row][0];
+        if (bank==Z72_AF_PHOTO && target==AF_DIAL_DYNAMIC_AREA) after_dynamic=row+1;
         if (rows[row][3] && !(bank==Z72_AF_MOVIE && (target==0 || target==2))) {
             enabled|=1u<<row;
             ++choices;
         }
-        if (rows[row][0]==area && (rows[row][1]==AF_DIAL_UNUSED || rows[row][1]==wide) &&
+        if (target==area && (rows[row][1]==AF_DIAL_UNUSED || rows[row][1]==wide) &&
             (rows[row][2]==AF_DIAL_UNUSED || rows[row][2]==automatic)) current=row;
     }
     for (z72_u32 i=0;i<extras;++i)
         if (selected==ids[i]) current=AF_DIAL_STOCK+i;
     if (current==count) return;
-    z72_u32 next=current;
+    z72_photo_af_dial_order(order,AF_DIAL_STOCK,ids,extras,after_dynamic);
+    z72_u32 next=0;
+    while (order[next]!=current) ++next;
     z72_u32 stride=steps<0 ? count-1 : 1;
     z72_u32 moves=steps<0 ? 0u-(z72_u32)steps : (z72_u32)steps;
     /* A disabled current row still needs one detent to reach the ring. */
@@ -101,8 +105,9 @@ static void af_dial_update(void)
         do {
             next+=stride;
             if (next>=count) next-=count;
-        } while (!(enabled&(1u<<next)));
+        } while (!(enabled&(1u<<order[next])));
     }
+    next=order[next];
     if (next==current || z72_af_bank()!=bank) return;
     if (next>=AF_DIAL_STOCK) {
         z72_photo_af_select(bank,ids[next-AF_DIAL_STOCK]);

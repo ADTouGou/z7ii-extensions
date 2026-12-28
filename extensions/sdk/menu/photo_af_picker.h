@@ -52,7 +52,7 @@ static void af_picker_open(struct af_picker *p,z72_u32 available,z72_u32 selecte
     p->area_count=p->area=p->row=0;
     p->subject_label=0;
     static const unsigned char order[]={
-        AF_PINPOINT,AF_SINGLE,AF_DYNAMIC,Z72_AF_DYNAMIC_M,AF_WIDE_S,AF_WIDE_L,
+        AF_PINPOINT,AF_SINGLE,AF_DYNAMIC,Z72_AF_DYNAMIC_M,Z72_AF_DYNAMIC_L,AF_WIDE_S,AF_WIDE_L,
         Z72_AF_C1,Z72_AF_C2,Z72_AF_TRACKING,AF_AUTO
     };
     const struct z72_photo_af_area *small=z72_photo_af_extension(AF_WIDE_S);

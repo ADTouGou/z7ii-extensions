@@ -20,6 +20,11 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 
 ## v0.47.0
 
+### 照片 AF 区域 / Photo AF-area mode
+
+- 照片 AF-C 新增**动态区域 AF（L）**，辅助测距候选范围扩大至 9 × 9。i 菜单和取景对焦拨盘均按 S、M、L 排列。三档图标按原厂状态栏尺寸对齐。已通过 Z 7II 实机验证。 [说明与实机截图](docs/photo-af-area.md#动态区域-sm-和-l-怎么选)
+- Photo AF-C adds **Dynamic-area AF (L)** with a 9 × 9 assist window. The i menu and live-view AF-area dial both list S, M and L in order. The icons match the size of the factory status-bar symbols. Verified on a Z 7II. [Guide and camera screenshots](docs/photo-af-area.md#dynamic-area-s-m-and-l)
+
 ### 视频自动对焦 / Movie autofocus
 
 - 合入 jackControls 的 PR #56。视频拍摄菜单、双排 i 菜单和对焦拨盘支持扩展 AF 区域。视频 C1／C2 支持人物、动物、鸟类、飞机、车辆、外接识别和关闭，继续与照片分别设置，沿用视频 g2 按键分配。 [PR #56](https://github.com/JKWTCN/z7ii-extensions/pull/56) · [视频 AF 区域选择](docs/photo-af-area.md#视频-af-区域模式)

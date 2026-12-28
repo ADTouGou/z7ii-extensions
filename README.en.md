@@ -55,7 +55,7 @@ Follow the feature links for menu locations, supported modes, and on-camera test
 
 | Feature                                                                          | Description                                                                                                                                                          |
 | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Photo AF-area mode](docs/photo-af-area.md#english) | Choose the area and subject on separate i-menu rows. Wide-area S supports detection, and AF-C offers Dynamic-area S and M |
+| [Photo AF-area mode](docs/photo-af-area.md#english) | Choose the area and subject on separate i-menu rows. Wide-area S supports detection, and AF-C offers Dynamic-area S, M and L |
 | [Bird AF](docs/bird-af.md#english)                                                | Detects birds in auto-area and wide-area AF. Falls back to the head when eye detection is uncertain                                                                  |
 | [Enhanced face detection](docs/enhanced-face-detection.md#english)                | Supplements Nikon’s detection with head, face, and eye detection in people modes and C1/C2                                                                          |
 | [Enhanced animal detection](docs/enhanced-animal-detection.md#english)            | One switch enables supplementary head and eye detection for cats and dogs. Nikon detection takes priority.                                                                        |

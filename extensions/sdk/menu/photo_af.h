@@ -3,9 +3,9 @@
 #define Z72_PHOTO_AF_H
 #include "features.h"
 #include "af_mode.h"
-enum { Z72_AF_NATIVE=10, Z72_AF_MOVIE_NATIVE=8, Z72_AF_ROWS=22, Z72_AF_AIRCRAFT=16, Z72_AF_VEHICLE_AUTO=17,
+enum { Z72_AF_NATIVE=10, Z72_AF_MOVIE_NATIVE=8, Z72_AF_ROWS=23, Z72_AF_AIRCRAFT=16, Z72_AF_VEHICLE_AUTO=17,
        Z72_AF_VEHICLE_WIDE=18, Z72_AF_AIRCRAFT_WIDE=19, Z72_AF_USB_WIDE=20, Z72_AF_USB_AUTO=21,
-       Z72_AF_DYNAMIC_M=22, Z72_AF_MAX=Z72_AF_DYNAMIC_M };
+       Z72_AF_DYNAMIC_M=22, Z72_AF_DYNAMIC_L=23, Z72_AF_MAX=Z72_AF_DYNAMIC_L };
 enum { Z72_AF_WIDE_S=4, Z72_AF_C1=11, Z72_AF_C2=12, Z72_AF_TRACKING=13, Z72_AF_BIRD_WIDE=14, Z72_AF_BIRD_AUTO=15 };
 struct z72_af_display_rect {
     short x,y,width,height;
@@ -46,6 +46,8 @@ z72_u32 z72_photo_af_icon(z72_u32 target);
 z72_u32 z72_photo_af_outline(z72_u32 foreground);
 /* The i menu filters the added targets for the current focus mode. */
 z72_u32 z72_photo_af_available_targets(z72_u32 *ids);
+void z72_photo_af_dial_order(unsigned char *order,z72_u32 stock,const z72_u32 *ids,
+                             z72_u32 extras,z72_u32 after_dynamic);
 /* Full list for f2 cycling, including each available native subject variant. */
 z72_u32 z72_photo_af_cycle_targets(z72_u32 *ids);
 z72_u32 z72_photo_af_current(void);

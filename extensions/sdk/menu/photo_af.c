@@ -112,6 +112,18 @@ u32 z72_photo_af_available_targets(u32 *ids)
     return n;
 }
 
+void z72_photo_af_dial_order(unsigned char *order,u32 stock,const u32 *ids,u32 extras,u32 after_dynamic)
+{
+    for (u32 row=0;row<stock;++row) order[row]=row;
+    for (u32 i=0;i<extras;++i) {
+        u32 row=stock+i;
+        order[row]=row;
+        if (!after_dynamic || (ids[i]!=Z72_AF_DYNAMIC_M && ids[i]!=Z72_AF_DYNAMIC_L)) continue;
+        for (u32 j=row;j>after_dynamic;--j) order[j]=order[j-1];
+        order[after_dynamic++]=row;
+    }
+}
+
 static int native_blocked(u32 bank,u32 id)
 {
     return (id==1 && (bank || CALL(0x10580591u,u32,u32,u32)(0x45,0))) ||
@@ -243,7 +255,7 @@ static u32 confirm(u32 bank,u32 row,u32 a,u32 b,u32 c,u32 d)
                 static u32 movie##n(u32 a,u32 b,u32 c,u32 d) { return confirm(1,n,a,b,c,d); }
 PICK(0) PICK(1) PICK(2) PICK(3) PICK(4) PICK(5) PICK(6) PICK(7)
 PICK(8) PICK(9) PICK(10) PICK(11) PICK(12) PICK(13) PICK(14)
-PICK(15) PICK(16) PICK(17) PICK(18) PICK(19) PICK(20) PICK(21)
+PICK(15) PICK(16) PICK(17) PICK(18) PICK(19) PICK(20) PICK(21) PICK(22)
 #undef PICK
 
 static void page_init(const u32 *p,u32 bank)
@@ -293,9 +305,9 @@ static void build_page(u32 bank)
 {
     static const z72_menu_callback actions[][Z72_AF_MAX]={
         {pick0,pick1,pick2,pick3,pick4,pick5,pick6,pick7,pick8,pick9,pick10,pick11,pick12,
-         pick13,pick14,pick15,pick16,pick17,pick18,pick19,pick20,pick21},
+         pick13,pick14,pick15,pick16,pick17,pick18,pick19,pick20,pick21,pick22},
         {movie0,movie1,movie2,movie3,movie4,movie5,movie6,movie7,movie8,movie9,movie10,movie11,
-         movie12,movie13,movie14,movie15,movie16,movie17,movie18,movie19,movie20,movie21}
+         movie12,movie13,movie14,movie15,movie16,movie17,movie18,movie19,movie20,movie21,movie22}
     };
     const struct af_native *n=&native[bank];
     struct af_page *page=&pages[bank];
@@ -303,16 +315,18 @@ static void build_page(u32 bank)
     copy(page->header,n->header,sizeof(page->header));
     copy(page->callbacks,n->callbacks,sizeof(page->callbacks));
     page->callbacks[0]=bank ? (u32)movie_init : (u32)photo_init;
-    /* Preserve the photo S/M pair next to each other. Movie native IDs
+    /* Keep photo S/M/L together. Movie native IDs
      * skip photo IDs 1 and 3, without changing the IDs stored by f2. */
     page->size=0;
     for (u32 id=1;id<=Z72_AF_NATIVE;++id) {
         if (bank && (id==1 || id==3)) continue;
         page->ids[page->size++]=id;
-        if (base_styles[id-1]) page->ids[page->size++]=base_styles[id-1]->target;
+        if (!base_styles[id-1]) continue;
+        for (u32 r=Z72_AF_NATIVE;r<count;++r)
+            if (extra[targets[r]]->base_row==id-1) page->ids[page->size++]=targets[r];
     }
     for (u32 r=Z72_AF_NATIVE;r<count;++r)
-        if (!extra[targets[r]]->base_label) page->ids[page->size++]=targets[r];
+        if (!base_styles[extra[targets[r]]->base_row]) page->ids[page->size++]=targets[r];
     for (u32 r=0;r<page->size;++r) {
         u32 id=page->ids[r];
         const struct z72_photo_af_area *area=id>Z72_AF_NATIVE ? extra[id] : 0;
@@ -346,7 +360,7 @@ int z72_photo_af_prepare(void)
                 continue;
             }
             if (id<=Z72_AF_NATIVE || id>Z72_AF_MAX || extra[id] || area->base_row>=Z72_AF_NATIVE ||
-                (area->base_row<4 && id!=Z72_AF_DYNAMIC_M) || count==Z72_AF_ROWS) return 0;
+                (area->base_row<4 && id!=Z72_AF_DYNAMIC_M && id!=Z72_AF_DYNAMIC_L) || count==Z72_AF_ROWS) return 0;
             if (area->base_label) {
                 if (base_styles[area->base_row] || !area->base_icon || !area->base_selected) return 0;
                 base_styles[area->base_row]=area;

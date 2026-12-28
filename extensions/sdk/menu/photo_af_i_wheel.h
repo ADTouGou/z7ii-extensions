@@ -11,6 +11,7 @@ enum {
 
 static unsigned short af_i_wheel_icons[AF_I_CHOICES];
 static z72_u32 af_i_wheel_titles[AF_I_CHOICES];
+static unsigned char af_i_wheel_order[AF_I_CHOICES];
 static z72_u32 af_i_wheel_stock,af_i_wheel_count,af_i_wheel_index,wheel_bank;
 static z72_u32 wheel_ids[Z72_AF_MAX-Z72_AF_NATIVE];
 
@@ -30,7 +31,9 @@ static z72_u32 af_i_wheel_available(void)
 
 static z72_u32 af_i_wheel_gap(z72_u32 index)
 {
-    return index<af_i_wheel_stock && CALL(wheel_bank ? 0x10607905u : 0x106075b1u,z72_u32,z72_u32)(index);
+    if (index>=af_i_wheel_count) return 0;
+    z72_u32 row=af_i_wheel_order[index];
+    return row<af_i_wheel_stock && CALL(wheel_bank ? 0x10607905u : 0x106075b1u,z72_u32,z72_u32)(row);
 }
 
 static z72_u32 af_i_wheel_step(z72_u32 key,z72_u32 steps)
@@ -46,14 +49,14 @@ static z72_u32 af_i_wheel_step(z72_u32 key,z72_u32 steps)
         } while (af_i_wheel_gap(next));
     }
     if (!moves) return 0;
+    z72_u32 row=af_i_wheel_order[next];
     z72_u32 refresh_tile=next!=af_i_wheel_index &&
-        (next>=af_i_wheel_stock || af_i_wheel_index>=af_i_wheel_stock);
+        (row>=af_i_wheel_stock || af_i_wheel_order[af_i_wheel_index]>=af_i_wheel_stock);
     if (next!=af_i_wheel_index) {
-        z72_u32 preset=next<af_i_wheel_stock ? 0 :
-            wheel_ids[next-af_i_wheel_stock];
+        z72_u32 preset=row<af_i_wheel_stock ? 0 : wheel_ids[row-af_i_wheel_stock];
         if (preset ? !z72_photo_af_select(wheel_bank,preset) : !z72_photo_af_leave_extensions(wheel_bank)) return 0;
         if (!preset)
-            z72_af_set_native(wheel_bank,WORD((wheel_bank ? AF_I_MOVIE_OPTIONS : AF_I_WHEEL_OPTIONS)+next*8));
+            z72_af_set_native(wheel_bank,WORD((wheel_bank ? AF_I_MOVIE_OPTIONS : AF_I_WHEEL_OPTIONS)+row*8));
         af_i_wheel_index=next;
     }
     for (z72_u32 move=0;move<moves;++move)
@@ -68,8 +71,7 @@ static z72_u32 af_i_wheel_step(z72_u32 key,z72_u32 steps)
 
 static void af_i_wheel_open(z72_u32 key)
 {
-    /* Stock AF wheel data builders. Keep its filtered options and put the
-     * registered icon/title records in private arrays, beyond the stock count. */
+    /* Keep each native wheel's filtered options and group the photo dynamic sizes. */
     z72_u32 bank=z72_af_bank(),index=0;
     if (bank==Z72_AF_SWITCHING) return;
     unsigned char count=0;
@@ -88,25 +90,35 @@ static void af_i_wheel_open(z72_u32 key)
     }
     wheel_bank=bank;
     af_i_wheel_stock=count;
-    z72_u32 selected=z72_photo_af_selected_target();
+    z72_u32 selected=z72_photo_af_selected_target(),after_dynamic=0;
+    z72_u32 title_table=bank ? AF_I_MOVIE_TITLES : AF_I_WHEEL_TITLES;
+    z72_u32 icon_table=bank ? AF_I_MOVIE_ICONS : AF_I_WHEEL_ICONS;
     for (z72_u32 i=0;i<count;++i) {
-        af_i_wheel_icons[i]=HALF((bank ? AF_I_MOVIE_ICONS : AF_I_WHEEL_ICONS)+2*i);
-        af_i_wheel_titles[i]=WORD((bank ? AF_I_MOVIE_TITLES : AF_I_WHEEL_TITLES)+4*i);
-        if (selected==Z72_AF_WIDE_S && af_i_wheel_titles[i]==z72_photo_af_name(selected)) index=i;
+        z72_u32 title=WORD(title_table+4*i);
+        if (selected==Z72_AF_WIDE_S && title==z72_photo_af_name(selected)) index=i;
         if (bank==Z72_AF_MOVIE) continue;
-        const struct z72_photo_af_area *style=z72_photo_af_base_style(af_i_wheel_titles[i]);
-        if (!style) continue;
-        af_i_wheel_titles[i]=style->base_label;
-        af_i_wheel_icons[i]=(unsigned short)style->base_icon;
+        const struct z72_photo_af_area *style=z72_photo_af_base_style(title);
+        if (style && style->target==Z72_AF_DYNAMIC_M) after_dynamic=i+1;
     }
-    af_i_wheel_count=count+z72_photo_af_available_targets(wheel_ids);
-    for (z72_u32 i=count;i<af_i_wheel_count;++i) {
-        z72_u32 id=wheel_ids[i-count];
-        if (id==selected) index=i;
-        af_i_wheel_icons[i]=(unsigned short)z72_photo_af_icon(id);
-        af_i_wheel_titles[i]=z72_photo_af_name(id);
+    z72_u32 extras=z72_photo_af_available_targets(wheel_ids);
+    af_i_wheel_count=count+extras;
+    for (z72_u32 i=0;i<extras;++i)
+        if (wheel_ids[i]==selected) index=count+i;
+    z72_photo_af_dial_order(af_i_wheel_order,count,wheel_ids,extras,after_dynamic);
+    for (z72_u32 i=0;i<af_i_wheel_count;++i) {
+        z72_u32 row=af_i_wheel_order[i];
+        if (row==index) af_i_wheel_index=i;
+        if (row<count) {
+            z72_u32 title=WORD(title_table+4*row);
+            const struct z72_photo_af_area *style=bank==Z72_AF_PHOTO ? z72_photo_af_base_style(title) : 0;
+            af_i_wheel_titles[i]=style ? style->base_label : title;
+            af_i_wheel_icons[i]=style ? (unsigned short)style->base_icon : HALF(icon_table+2*row);
+        } else {
+            z72_u32 id=wheel_ids[row-count];
+            af_i_wheel_titles[i]=z72_photo_af_name(id);
+            af_i_wheel_icons[i]=(unsigned short)z72_photo_af_icon(id);
+        }
     }
-    af_i_wheel_index=index;
     WORD(AF_I_APP_STATE+0x80)=af_i_wheel_index;
     CALL(0x105c2a01u,void,z72_u32)(4);
     CALL(0x105c73d3u,void,z72_u32,z72_u32,z72_u32,z72_u32,z72_u32)(
