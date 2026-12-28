@@ -34,6 +34,11 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 - 修复自动回放或全屏回放删除组内单张后，缩略图仍显示旧张数的问题。组内只剩一张时，缩略图恢复普通照片编号。已通过 Z 7 II 实机验证。 [连拍分组回放](docs/burst-playback.md#v0470)
 - Fixed a stale burst count in the thumbnail grid after deleting one shot during automatic image review or full-frame playback. When one photo remains, its thumbnail shows the regular file number. Verified on a Z 7 II. [Burst playback](docs/burst-playback.md#v0470)
 
+### 自定义 DISP / Custom DISP
+
+- 修复照片后屏使用测光和对焦组合快捷键时的显示问题。张数及括号遵循当前 DISP 预设，调整对焦模式时继续显示已启用的电量百分比。已通过 Z 7 II 实机验证。 [自定义 DISP](docs/custom-disp.md#v0470)
+- Fixed photo monitor display issues when holding the metering and focus shortcuts. The shot count and its brackets follow the selected DISP preset, and the battery percentage stays visible when enabled during focus adjustments. Verified on a Z 7 II. [Custom DISP](docs/custom-disp.md#v0470)
+
 ## v0.46.0
 
 ### 卡载模块 / Card modules

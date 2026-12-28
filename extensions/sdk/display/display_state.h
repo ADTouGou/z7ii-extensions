@@ -8,6 +8,7 @@
 #define Z72_ACTIVE_OUTPUT_BITS 0xb181d3a4u
 enum { Z72_LCD_OUTPUT=1, Z72_EVF_OUTPUT=4 };
 enum { Z72_PHOTO_LCD_PAGE=0x3b15u, Z72_PHOTO_EVF_PAGE=0x3b16u };
+enum { Z72_LIVE_AF_ADJUST=0x0bu, Z72_LIVE_METERING_ADJUST=0x0cu };
 
 /* The GUI adopts the new scene in its next draw. The physical target
  * and native page selector can already agree before that pass. */
