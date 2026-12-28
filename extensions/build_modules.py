@@ -72,7 +72,7 @@ CORE = (
 )
 # Keep accepted features here and add only the group currently under camera test.
 FEATURES = {
-    "z72_iso_double_click": ("iso_double_click/iso.c", "iso_double_click/menu.c"),
+    "z72_iso_double_click": ("iso_double_click/iso.c",),
     "z72_movie_limit": ("movie_limit/movie_limit.c",),
     "z72_movie_rotation": ("movie_rotation/movie_rotation.c",),
     "z72_movie_raw": ("movie_raw/record.c", "movie_raw/menu.c", "movie_raw/settings.c"),
@@ -179,6 +179,10 @@ FAVORITE_ALIASES = {
     "z72_lcd_playback": "z72_operation_improvements",
     "z72_lcd_menus": "z72_operation_improvements",
     "z72_menu_scroll": "z72_operation_improvements",
+    "z72_iso_double_click": "z72_operation_improvements",
+    "z72_portrait_display": "z72_operation_improvements",
+    "z72_release_mode": "z72_operation_improvements",
+    "z72_control_panel_battery": "z72_operation_improvements",
 }
 
 AUXILIARY = {

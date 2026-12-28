@@ -39,6 +39,13 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 - 视频 AF-C 和 AF-F 支持主体跟踪及遮挡后找回。视频拍摄菜单也提供主体识别 AF 防遮挡和非 CPU 镜头合焦辅助。AF-F 半按快门锁定期间防遮挡暂停改选测距点。 [主体跟踪](docs/subject-tracking.md) · [防遮挡](docs/subject-af-shield.md)
 - Movie AF-C and AF-F support Subject tracking and Reacquire after occlusion. The Movie Shooting Menu also offers Subject AF occlusion guard and Non-CPU lens focus assist. The guard leaves phase-sample selection to the camera while a half-press locks AF-F. [Subject tracking](docs/subject-tracking.md#english) · [Occlusion guard](docs/subject-af-shield.md#english)
 
+### 操作改进 / Operation improvements
+
+- 合入 PR #74。设定菜单新增「操作改进」，集中放置双击 ISO、自动旋转信息、肩屏电量、优雅动画和 LCD 显示选项。「保持取景器开启」默认 OFF。在「仅取景器」模式下开启后，移开眼睛仍可取景，机身待机超时照常熄屏。 [PR #74](https://github.com/JKWTCN/z7ii-extensions/pull/74) · [设置说明与实机截图](docs/lcd-hold.md)
+- Merged PR #74. **Setup Menu → Operation improvements** groups the ISO shortcut, info rotation, control-panel battery display, Elegant animation, and LCD options. **Keep EVF on** defaults to Off. In **Viewfinder only** mode, the EVF can stay on when you move your eye away and still turns off at the normal timeout. [PR #74](https://github.com/JKWTCN/z7ii-extensions/pull/74) · [Guide and on-camera screenshot](docs/lcd-hold.md#english)
+- 合入 PR #71。「释放模式自动确认」位于「操作改进」，默认 OFF。开启后，释放模式按钮和照片 i 菜单的选档页均可随选框移动立即应用档位。 [PR #71](https://github.com/JKWTCN/z7ii-extensions/pull/71) · [操作说明](docs/user-settings.md#释放模式)
+- Merged PR #71. **Auto apply release mode** is in **Operation improvements** and defaults to Off. When enabled, moving the highlight applies the selected mode in the release button and photo i-menu selectors. [PR #71](https://github.com/JKWTCN/z7ii-extensions/pull/71) · [Release mode](docs/user-settings.md#release-mode)
+
 ### 裁切照片回放 / Cropped photo playback
 
 - 合入 tylermcm 的 PR #75，修复裁切 NEF 放大回放时取景位置错误的问题。修复裁切 JPG 拍后自动回显仍显示整幅预览或原厂尺寸的问题，使回显使用裁切构图和实际像素尺寸。已在 Z 7 II 上验证 FX L、RAW+JPEG、1:1 裁切。 [PR #75](https://github.com/JKWTCN/z7ii-extensions/pull/75) · [取景区域](docs/viewfinder-area.md)

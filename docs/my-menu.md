@@ -14,7 +14,7 @@ v0.41.0 支持在 Z 7 II 原厂「我的菜单」中收藏扩展项。从收藏�
 
 卡载模块在 RAM 中接入原厂菜单，收藏操作无需刷宿主或写入机身 Flash。关机后移除卡载模块，再开机会看到机身原有的收藏。模块运行期间，「选择标签」和「最近的设定」只记录在本次开机的 RAM 中。
 
-如果之前收藏了「播放时保持 LCD 显示」「菜单中保持 LCD 显示」或「优雅动画」，升级后这些收藏会合并为一个[操作改进](lcd-hold.md)入口，保留最靠前的位置。
+如果之前收藏了「播放时保持 LCD 显示」「菜单中保持 LCD 显示」「优雅动画」「按两次 ISO 切换」「自动旋转信息显示」「释放模式自动确认」或「控制面板电量显示」，升级后这些收藏会合并为一个[操作改进](lcd-hold.md)入口，保留最靠前的位置。
 
 ## 实机截图 / Camera screenshots
 
@@ -42,7 +42,7 @@ The card that loaded `Z72APP.BIN` stores the favorites and their order in `EXTEN
 
 The module integrates the menu in RAM and saves favorite changes only to the card. The camera’s original favorites appear again after you power off, remove the module, and restart. While the module runs, **Choose tab** and **Recent Settings** are kept in RAM for the current session.
 
-If you previously saved **Keep playback on LCD**, **Keep menus on LCD**, or **Elegant animation** as favorites, the upgrade replaces them with one [Operation improvements](lcd-hold.md#english) shortcut at the first of those positions.
+If you previously saved **Keep playback on LCD**, **Keep menus on LCD**, **Elegant animation**, **Double-press ISO shortcut**, **Auto rotate info**, **Auto apply release mode**, or **Control panel battery %** as favorites, the upgrade replaces them with one [Operation improvements](lcd-hold.md#english) shortcut at the first of those positions.
 
 See the [camera screenshots](#实机截图--camera-screenshots).
 

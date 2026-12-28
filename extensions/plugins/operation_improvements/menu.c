@@ -3,12 +3,17 @@
 #include "menu_font.h"
 #include "setup_switch.h"
 #include "value_images.h"
+#include "../control_panel_battery/panel.h"
+#include "../iso_double_click/iso.h"
 #include "../lcd_hold/lcd_hold.h"
 #include "../menu_scroll/menu_scroll.h"
 #include "../menu_scroll/title_glyphs.h"
+#include "../portrait_display/portrait.h"
+#include "../release_mode/settings.h"
 
 typedef z72_u32 u32;
-enum { ANIMATION=LCD_OPTIONS, ROWS, ROOT_ID=0x3810u, CHOICE_ID=0x3814u };
+enum { ANIMATION=LCD_OPTIONS, ISO_SHORTCUT, AUTO_ROTATE, RELEASE_AUTO, PANEL_BATTERY, ROWS };
+enum { ROOT_ID=0x3810u, CHOICE_ID=ROOT_ID+ROWS };
 enum { FIRST_TITLE=1, FIRST_HELP=FIRST_TITLE+ROWS, LABEL_COUNT=FIRST_HELP+LCD_OPTIONS };
 static struct {
     u32 header[6],layout[4],title[24],rows[ROWS][7],maps[ROWS];
@@ -20,12 +25,19 @@ static u32 editing;
 
 static u32 selected(u32 row)
 {
-    return row==ANIMATION ? menu_scroll_enabled() : (lcd_hold_settings()>>row)&1u;
+    switch (row) {
+    case ANIMATION: return menu_scroll_enabled();
+    case ISO_SHORTCUT: return iso_enabled();
+    case AUTO_ROTATE: return rotation_enabled();
+    case RELEASE_AUTO: return release_auto_apply_enabled();
+    case PANEL_BATTERY: return panel_enabled();
+    default: return (lcd_hold_settings()>>row)&1u;
+    }
 }
 
 static void refresh(void)
 {
-    for (u32 row=0;row<ROWS;++row)
+    for (u32 row=0;row<root.layout[0];++row)
         z72_value_image(root.rows[row],selected(row) ? Z72_VALUE_ON : Z72_VALUE_OFF);
 }
 
@@ -53,7 +65,7 @@ static u32 edit(u32 a,u32 b,u32 c,u32 d)
     if (Z72_SWITCH_WORD(ROTATION_PAGE+0x28)!=(u32)root.header) return 1;
     const volatile unsigned short *cursor=(const volatile unsigned short *)(ROTATION_PAGE+0x16);
     u32 row=cursor[0]+cursor[1];
-    if (row>=ROWS) return 1;
+    if (row>=root.layout[0]) return 1;
     editing=row;
     choice.title[0]=root.rows[row][0];
     return z72_setup_menu_show_child(root.header,choice.header,choice.callbacks);
@@ -69,7 +81,15 @@ static u32 back(u32 a,u32 b,u32 c,u32 d)
 static u32 save(u32 enabled)
 {
     if (Z72_SWITCH_WORD(ROTATION_PAGE+0x28)!=(u32)choice.header) return 1;
-    int saved=editing==ANIMATION ? menu_scroll_save(enabled) : lcd_hold_save(editing,enabled);
+    int saved;
+    switch (editing) {
+    case ANIMATION: saved=menu_scroll_save(enabled); break;
+    case ISO_SHORTCUT: saved=iso_set_enabled(enabled); break;
+    case AUTO_ROTATE: saved=rotation_set_enabled(enabled); break;
+    case RELEASE_AUTO: saved=release_auto_apply_save(enabled); break;
+    case PANEL_BATTERY: saved=panel_set_enabled(enabled); break;
+    default: saved=lcd_hold_save(editing,enabled); break;
+    }
     return saved ? back(0,0,0,0) : 1;
 }
 
@@ -93,15 +113,16 @@ static struct z72_menu_page bind_page(u32 text,z72_open_setup_choice opener)
     root.header[2]=(u32)root.title;
     root.header[3]=(u32)root.rows;
     root.header[4]=(u32)root.maps;
-    root.header[5]=(ROWS<<16)|ROWS;
-    root.layout[0]=ROWS;
+    const u32 count=panel_supported() ? ROWS : PANEL_BATTERY;
+    root.header[5]=(count<<16)|count;
+    root.layout[0]=count;
     for (u32 i=1;i<4;++i) root.layout[i]=((const u32 *)list[1])[i];
     for (u32 i=0;i<24;++i) root.title[i]=choice.title[i];
     root.title[0]=text;
     root.callbacks[0]=(u32)root_init;
     for (u32 i=1;i<5;++i) root.callbacks[i]=choice.callbacks[i];
 
-    for (u32 row=0;row<ROWS;++row) {
+    for (u32 row=0;row<count;++row) {
         u32 *item=root.rows[row];
         for (u32 i=0;i<7;++i) item[i]=((const u32 *)list[3])[i];
         item[0]=text+FIRST_TITLE+row;
@@ -142,7 +163,11 @@ static const unsigned short *label(u32 language,u32 offset)
         [LCD_PLAYBACK]={u"Keep playback on LCD",u"播放时保持 LCD 显示",u"重播時保持 LCD 顯示"},
         [LCD_MENUS]={u"Keep menus on LCD",u"菜单中保持 LCD 显示",u"選單中保持 LCD 顯示"},
         [EVF_KEEP_ON]={u"Keep EVF on",u"保持取景器开启",u"保持觀景器開啟"},
-        [ANIMATION]={u"Elegant animation",u"优雅动画",u"優雅動畫"}
+        [ANIMATION]={u"Elegant animation",u"优雅动画",u"優雅動畫"},
+        [ISO_SHORTCUT]={u"Double-press ISO shortcut",u"按两次 ISO 切换",u"按兩次 ISO 切換"},
+        [AUTO_ROTATE]={u"Auto rotate info",u"自动旋转信息显示",u"自動旋轉資訊顯示"},
+        [RELEASE_AUTO]={u"Auto apply release mode",u"释放模式自动确认",u"快門釋放模式自動確認"},
+        [PANEL_BATTERY]={u"Control panel battery %",u"控制面板电量显示",u"控制面板電量顯示"}
     };
     static const unsigned short *const help[LCD_OPTIONS][3]={
         [LCD_PLAYBACK]={

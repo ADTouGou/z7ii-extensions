@@ -23,6 +23,10 @@ MODULE, STOP, PAGE, SETUP = 0x20000000, 0x30010000, 0xb2bb720c, 0xb1853e64
 LABEL, MODE, EYE_SITE = 0x9e5, 0xb181b46c, 0x1069579e
 OUTPUT, ACTIVE, SUSPEND = 0xb181b484, 0xb181d3a4, 0xb181a63c
 FEATURE = 'z72_operation_improvements'
+ISO = 'z72_iso_double_click'
+ROTATION = 'z72_portrait_display'
+RELEASE = 'z72_release_mode'
+PANEL = 'z72_control_panel_battery'
 REGS = (UC_ARM_REG_R0, UC_ARM_REG_R1, UC_ARM_REG_R2, UC_ARM_REG_R3)
 
 
@@ -40,7 +44,7 @@ def replay(firmware):
     index = list(build_modules.FEATURES).index(FEATURE)
     registry = info['symbols']['z72_feature_registry']
     for i, name in enumerate(build_modules.FEATURES):
-        if name not in (FEATURE, 'z72_menu_scroll'):
+        if name not in (FEATURE, 'z72_menu_scroll', ISO, ROTATION, PANEL):
             struct.pack_into('<I', image, registry+4*i, 0x30000000)
 
     def read(address, size=4):
@@ -84,7 +88,7 @@ def replay(firmware):
                 sites.add(site)
         elif address == symbol('extension_settings_select') & ~1:
             result = card.get(stem(arg), 0xffffffff)
-        elif address == symbol('extension_settings_save') & ~1:
+        elif address == symbol('extension_settings_save') & ~1 and stem(arg) != b'ISO':
             if writable:
                 card[stem(arg)] = value
                 result = 1
@@ -112,17 +116,44 @@ def replay(firmware):
             result = 1
         elif address == 0x1061daae:
             result = PAGE+44*value
+        elif address == symbol('extension_settings_module_drive') & ~1:
+            result = ord('B')
+        elif address == symbol('extension_settings_slot_exists') & ~1:
+            result = int(arg in iso_slots)
+        elif address == symbol('extension_settings_read_slot') & ~1:
+            assert stem(arg) == b'ISO'
+            slot = read(cpu.reg_read(UC_ARM_REG_SP))
+            if slot in iso_slots:
+                write(value, iso_slots[slot])
+                result = 1
+        elif address == symbol('extension_settings_write_slot') & ~1:
+            assert stem(arg) == b'ISO'
+            if writable:
+                slot = read(cpu.reg_read(UC_ARM_REG_SP))
+                if slot:
+                    iso_slots[slot] = read(value)
+                else:
+                    card[b'ISO'] = read(value)
+                result = 1
+        elif address == 0x1063c7d4:
+            result = dial if arg == 0 else 0
         elif address == symbol('extension_settings_load_record') & ~1:
-            assert stem(arg) == b'MYMENU'
-            for i, name in enumerate(('z72_lcd_playback', 'z72_menu_scroll', 'z72_lcd_menus')):
-                write(value+4*i, build_modules.favorite_key(name))
-            cpu.mem_write(value+12, bytes(17*4))
-            result = 20
+            if stem(arg) == b'ISO':
+                if b'ISO' in card:
+                    write(value, card[b'ISO'])
+                    result = 1
+            else:
+                assert stem(arg) == b'MYMENU'
+                old = (ISO, 'z72_lcd_playback', 'z72_menu_scroll', 'z72_lcd_menus', ROTATION, RELEASE, PANEL)
+                for i, name in enumerate(old):
+                    write(value+4*i, build_modules.favorite_key(name))
+                cpu.mem_write(value+4*len(old), bytes(4*(20-len(old))))
+                result = 20
         elif address == symbol('z72_inline_replace_install') & ~1:
             if read(arg) == 0x1063c7d8:
                 read_list = value
             result = 1
-        elif address not in (0x1063c7d4, 0x1063bf76, 0x1063ab74, 0x10635a8a, 0x103e3714, 0x103e3768):
+        elif address not in (0x1063bf76, 0x1063ab74, 0x10635a8a, 0x103e3714, 0x103e3768):
             return
         cpu.reg_write(UC_ARM_REG_R0, result)
         cpu.reg_write(UC_ARM_REG_PC, cpu.reg_read(UC_ARM_REG_LR))
@@ -141,6 +172,10 @@ def replay(firmware):
         cpu.mem_write(dst, firmware[src-BASE:src-BASE+size])
         cpu.mem_write(MODULE, bytes(image))
         cpu.hook_add(UC_HOOK_CODE, service)
+        assert call('z72_user_settings_load')
+        call(read(symbol(ROTATION)+8))
+        call('load_auto_apply')
+        call(read(symbol(PANEL)+8))
         for name in (FEATURE, 'z72_menu_scroll'):
             call(read(symbol(name)+8))  # load_settings
             call(read(symbol(name)+4))  # install_hooks
@@ -173,8 +208,8 @@ def replay(firmware):
         write(PAGE+22, row, 2)
         return call(action, 0, 0, 0, 0)
 
-    sites, attempts, card = set(), [], {}
-    samples = focus = profile = eye = now = read_list = 0
+    sites, attempts, card, iso_slots = set(), [], {}, {}
+    samples = focus = profile = eye = now = read_list = dial = 0
     writable, cpu = True, None
     boot()
     assert not sites
@@ -184,23 +219,29 @@ def replay(firmware):
     write(0xb1810798, 0x4000)
     call('z72_features_menu_bind', view, 0, rows, maps, 61, 0, LABEL, symbol('z72_setup_menu_open'))
     root = read(view)
+    assert read(root+20) == 0x70007 and not call('panel_supported')
+    assert not call('panel_set_enabled', 1) and b'PANELBAT' not in card
+    # The stock master has no r5 host. Simulate the flag published at r5 startup.
+    write(symbol('panel_host_supported'), 1)
+    call('z72_features_menu_bind', view, 0, rows, maps, 61, 0, LABEL, symbol('z72_setup_menu_open'))
     call('z72_setup_menu_publish_choice', root, read(view+4))
     assert call(read(added+4), 0, 0, 0, 0) == 0
-    assert page() == root and read(root+20) == 0x40004
-    assert [caption(i) for i in range(5)] == [
-        'Operation improvements', 'Keep playback on LCD', 'Keep menus on LCD', 'Keep EVF on', 'Elegant animation']
+    assert page() == root and read(root+20) == 0x80008
+    assert [caption(i) for i in range(9)] == [
+        'Operation improvements', 'Keep playback on LCD', 'Keep menus on LCD', 'Keep EVF on',
+        'Elegant animation', 'Double-press ISO shortcut', 'Auto rotate info', 'Auto apply release mode', 'Control panel battery %']
     assert caption(0, 8) == '操作改进' and caption(0, 9) == '操作改進'
-    for row in range(4):
+    for row in range(8):
         item = read(root+12)+28*row
-        assert read(item) == LABEL+1+row and read(item+20) == 0xd1
+        assert read(item) == LABEL+1+row and read(item+20) == (0xd2 if row == 5 else 0xd1)
         if row < 3:
-            assert read(item+4) == LABEL+5+row and read(item+8) == read(item)
-            assert all(caption(5+row, lang) for lang in range(36))
+            assert read(item+4) == LABEL+9+row and read(item+8) == read(item)
+            assert all(caption(9+row, lang) for lang in range(36))
             assert route(row, 0x252) == (0x1063af3b, 0x1063af95, 0x430)
             assert route(row, 0x27f) == (0x1063af39, 0x1063afcb, 6)
         assert event(row, 0x270) == 0 and page() != root
         assert read(read(page()+8)) == read(item)
-        assert init() == read(read(page()+12)+28+24)  # Off
+        assert init() == read(read(page()+12)+28*(row != 5)+24)
         assert event(1, 0x256) == 0 and page() == root and init() == read(item+24)
         assert not card
     for row in (0, 1, 2, 3):
@@ -225,7 +266,42 @@ def replay(firmware):
     assert event(1, 0x257) == 0
     assert call(0x1069577c) == 0 and card[b'LCDHOLD'] == 3
 
-    # Restore three old favorites as a single link to the parent.
+    # Save the moved controls through the same settings owners as before.
+    assert event(4, 0x257) == 0
+    writable = False
+    assert event(0, 0x257) == 1 and page() != root and not call('iso_enabled')
+    writable = True
+    assert event(0, 0x257) == 0 and page() == root and call('iso_enabled')
+    assert read(read(root+12)+28*4+20) == 0xd2
+    assert card[b'ISO'] == 1
+
+    dial = 7
+    assert event(4, 0x257) == 0 and event(1, 0x257) == 0
+    assert iso_slots == {1: 0} and card[b'ISO'] == 1 and not call('iso_enabled')
+    assert event(5, 0x257) == 0 and event(1, 0x257) == 0
+    assert card[b'ROTDEV'] == 0 and not call('rotation_enabled')
+    assert read(read(root+12)+28*5+20) == 0xd1
+
+    assert event(6, 0x257) == 0
+    writable = False
+    assert event(0, 0x257) == 1 and page() != root and not call('release_auto_apply_enabled')
+    assert b'RELAUTO' not in card
+    writable = True
+    assert event(0, 0x257) == 0 and page() == root and call('release_auto_apply_enabled')
+    assert read(read(root+12)+28*6+20) == 0xd2 and card[b'RELAUTO'] == 1
+
+    assert event(7, 0x257) == 0
+    writable = False
+    assert event(0, 0x257) == 1 and page() != root and not call('panel_enabled')
+    assert b'PANELBAT' not in card
+    writable = True
+    assert event(0, 0x257) == 0 and page() == root and call('panel_enabled')
+    assert read(read(root+12)+28*7+20) == 0xd2 and card[b'PANELBAT'] == 1
+    assert event(7, 0x257) == 0 and event(1, 0x257) == 0
+    assert read(read(root+12)+28*7+20) == 0xd1 and card[b'PANELBAT'] == 0
+    print('Passed the panel switch, r5-only menu visibility, and write failure handling.')
+
+    # Restore the old favorites as a single link to the parent.
     for number, callbacks, header in [(0x3c4, 0x1096ba14, 0xb1852f64), (0x3e0, 0x1096bc6c, 0xb1853204)]:
         address = PAGE+44*number
         write(address, (number << 16) | 2)
@@ -237,6 +313,13 @@ def replay(firmware):
     call('z72_my_menu_install')
     assert read_list and call(read_list, 0x3b1d, view, 40) == 1
     assert read(view, 40) == 0x7000+index
+    boot()
+    assert call('release_auto_apply_enabled')
+    assert not call('iso_enabled') and not call('rotation_enabled')
+    dial = 0
+    boot()
+    assert call('iso_enabled') and not call('rotation_enabled')
+    print('Passed grouped release, ISO and rotation settings, U1 isolation, and favorite migration.')
 
     # Replay the native GUI eye query, live output mask, playback table,
     # full-menu input gate and GUI elapsed-time predicate.
