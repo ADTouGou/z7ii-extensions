@@ -45,6 +45,11 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 - 照片拍摄菜单新增「追焦优化」，默认关闭。使用照片 AF-C 拍摄鸟类或飞机时，原厂仍能跟住同一目标就可继续更新位置，减少旧识别结果把对焦框拉回原位的情况。自动区域 AF（鸟类）还会在跟丢时尝试从附近找回鸟头。已通过 Z 7II 实机验证。 [使用说明与实机截图](docs/afc-tracking.md)
 - The Photo Shooting Menu adds **AF-C tracking optimization**, off by default. In photo AF-C with Birds or Aircraft selected, the camera can keep tracking the same subject between detections, reducing jumps back to an older position. Auto-area AF (birds) can also search near the last detected head when tracking is lost. Verified on a Z 7II. [Guide](docs/afc-tracking.md#english)
 
+### 增强动物识别 / Enhanced animal detection
+
+- 合入 ADTouGou 的 PR #79。照片和视频的猫狗补检采用双分支模型。R2 改进了双眼间距较小时的锁定判断，并在识别区域变化时清空旧眼点。Z 7 II 机内回放使用 21 个不同的 384×216 输入，触发双眼锁定的样本从 0 个增至 3 个。 [PR #79](https://github.com/JKWTCN/z7ii-extensions/pull/79) · [使用说明与机内回放](docs/enhanced-animal-detection.md#v0480-双眼锁定)
+- Merged PR #79 by ADTouGou. Enhanced animal detection uses separate head and eye branches for cats and dogs in photo and movie modes. R2 improves eye lock for closely spaced eyes and clears old eye positions when the detection area changes. In a Z 7 II replay of 21 distinct 384×216 inputs, the number that triggered eye lock rose from zero to three. [PR #79](https://github.com/JKWTCN/z7ii-extensions/pull/79) · [Guide and camera results](docs/enhanced-animal-detection.md#v0480-eye-lock)
+
 ## v0.47.0
 
 ### 开发者模式 / Developer mode
