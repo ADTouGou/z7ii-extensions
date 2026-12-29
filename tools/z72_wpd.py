@@ -1,11 +1,17 @@
 """Z 7II vendor MTP commands through the stock Windows portable device driver."""
 
+from contextlib import contextmanager
 import ctypes as ct
 import os
 from pathlib import Path
 
 from comtypes import COMError, GUID
 from comtypes.client import CreateObject, GetModule
+
+if __package__:
+    from .usb_scheduler import progress, usb_operation
+else:
+    from usb_scheduler import progress, usb_operation
 
 
 SYSTEM = Path(os.environ['SystemRoot']) / 'System32'
@@ -41,7 +47,13 @@ def device_id():
     return matches[0]
 
 
-class Camera:
+@contextmanager
+def Camera():
+    with usb_operation(), _Camera() as camera:
+        yield camera
+
+
+class _Camera:
     def __enter__(self):
         try:
             self.device = CreateObject(API.PortableDevice)
@@ -119,6 +131,7 @@ class Camera:
             response = ended.GetUnsignedIntegerValue(key(1003))
             if response != 0x2001:
                 raise RuntimeError(f'PTP 0x{opcode:04X} returned 0x{response:04X}.')
+            progress()
             return data
         except COMError as exc:
             raise RuntimeError(f'Windows MTP failed for PTP 0x{opcode:04x}: {exc}') from exc
