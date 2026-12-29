@@ -20,6 +20,11 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 
 ## v0.48.0
 
+### 照片数码增距 / Photo digital teleconverter
+
+- 合入 PR #62。照片拍摄菜单和 f2 自定义控制支持 1.4× 和 2.0× 数码增距。JPEG 按裁切后的尺寸保存，NEF 保留完整 RAW 像素及可撤销的裁切框。保留照片与视频各自的 C1/C2 设置和 PR #75 的拍后回显与放大修复。R2 修复 f2 快捷键注册上限，并使用 v0.48.0 试用包完成 Z 7 II 实机验收。 [PR #62](https://github.com/JKWTCN/z7ii-extensions/pull/62) · [使用说明与实机截图](docs/digital-teleconverter.md)
+- Merged PR #62. The Photo Shooting Menu and f2 custom controls offer 1.4× and 2.0× digital teleconverter modes. JPEGs are saved at the cropped size. NEFs retain all RAW pixels and a reversible crop. Photo and movie C1/C2 settings remain independent, and the image review and playback zoom fixes from PR #75 carry over. R2 raised the f2 shortcut capacity and passed the Z 7 II camera test using a v0.48.0 trial package. [PR #62](https://github.com/JKWTCN/z7ii-extensions/pull/62) · [Guide and camera screenshots](docs/digital-teleconverter.md#english)
+
 ### 开发者模式自动试启动和回退 / Automatic trial boot and return to stable
 
 - 开发者模式新增 `deploy` 和 `restart`。电脑可自动识别启动卡，上传并校验主副 E6 模块，重启试用，USB 重连后核对包号和双 E6 状态。试用结束且没有其他包排队时，运行 `restart` 即可回到稳定组合。Windows 支持通过系统 MTP 驱动操作。自动启动已上传的包和回退均已通过 Z 7II 实机验证。 [使用说明](docs/developer-mode.md)
