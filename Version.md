@@ -25,6 +25,11 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 - 开发者模式新增 `deploy` 和 `restart`。电脑可自动识别启动卡，上传并校验主副 E6 模块，重启试用，USB 重连后核对包号和双 E6 状态。试用结束且没有其他包排队时，运行 `restart` 即可回到稳定组合。Windows 支持通过系统 MTP 驱动操作。自动启动已上传的包和回退均已通过 Z 7II 实机验证。 [使用说明](docs/developer-mode.md)
 - Developer mode adds `deploy` and `restart`. The tool selects the startup card, uploads and verifies both E6 modules, restarts the camera and checks the package ID and both processors after USB reconnects. With no other trial queued, run `restart` to return to the stable pair. Windows can use the built-in MTP driver. Automatic startup of a staged pair and return to stable were verified on a Z 7II. [Guide](docs/developer-mode.md#english)
 
+### 连拍分组回放 / Burst playback
+
+- 修复文件编号重用后，新拍的单张照片被折叠到旧连拍组、切换缩略图时长时间黑屏的问题。升级后可保留原有连拍索引。已通过 Z 7II 实机验证。 [回放说明](docs/burst-playback.md#v0480)
+- Fixed a long black screen when switching thumbnail views and single shots being grouped with an older burst after file numbers were reused. You can keep the existing burst index. Verified on a Z 7II. [Playback guide](docs/burst-playback.md#v0480)
+
 ## v0.47.0
 
 ### 开发者模式 / Developer mode
