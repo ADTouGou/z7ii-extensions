@@ -25,7 +25,7 @@ struct z72_menu_page {
     const z72_u32 *header,*callbacks;
 };
 enum z72_menu_group { Z72_SETUP_GROUP, Z72_MOVIE_GROUP, Z72_PLAYBACK_GROUP, Z72_PLAYBACK_TOP_GROUP, Z72_PHOTO_GROUP,
-                      Z72_SETUP_BOTTOM_GROUP, Z72_MOVIE_BOTTOM_GROUP };
+                      Z72_SETUP_BOTTOM_GROUP, Z72_MOVIE_BOTTOM_GROUP, Z72_MOVIE_AF_GROUP };
 typedef z72_u32 (*z72_open_setup_choice)(const z72_u32 *header,const z72_u32 *callbacks);
 typedef void (*z72_card_peer_handler)(z72_u32 event,z72_u32 packet);
 
@@ -46,6 +46,9 @@ struct z72_feature_setup {
     z72_u32 (*value_text_slot)(void);
     z72_u32 help; /* Optional nonzero help label offset within the feature's label block. */
     int (*visible)(void); /* Optional row visibility, fixed for this boot. */
+    /* Optional movie row for a photo page. Reuse the same setup for shared
+     * settings or supply separate open/value callbacks for per-mode settings. */
+    const struct z72_feature_setup *movie;
 };
 
 struct z72_icon_resource {
@@ -117,11 +120,11 @@ struct z72_feature {
     const struct z72_diagnostics_source *diagnostics;
     int (*holds_wifi)(void); /* Defer only the native idle timeout. */
     z72_u32 (*photo_status_icon)(void); /* Bound bitmap ID while enabled, otherwise zero. */
-    /* The same, on the left. One feature at a time. Its bitmap is 36 x 36 pixels for the
-     * rear screen, but Z72_PHOTO_STATUS_BAR_WIDTH x 36 for the viewfinder (Z72_EVF_OUTPUT). */
-    z72_u32 (*photo_status_left_icon)(z72_u32 output);
     z72_u32 (*movie_status_icon)(void);
     const struct extension_settings_profile *settings_profiles; /* File-terminated list for native U modes. */
+    /* Like photo_status_icon, but on the left, for one feature at a time. Its bitmap is 36 x 36 pixels for the
+     * rear screen, but Z72_PHOTO_STATUS_BAR_WIDTH x 36 for the viewfinder (Z72_EVF_OUTPUT). */
+    z72_u32 (*photo_status_left_icon)(z72_u32 output);
 };
 
 extern __attribute__((visibility("hidden"))) const struct z72_feature *const

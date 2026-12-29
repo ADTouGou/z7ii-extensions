@@ -1,87 +1,98 @@
 # SPDX-License-Identifier: MIT
-"""Playback uses the real size of a cropped full-size JPEG inside a NEF. Compiled for ARM, no firmware bytes."""
+"""Playback with the crops of the teleconverter: the cases of test_playback_zoom.py, and the review after the shot.
+
+Compiled for ARM, no firmware bytes."""
 from pathlib import Path
 import struct
 import sys
 import unittest
-from unicorn import Uc, UC_ARCH_ARM, UC_MODE_THUMB, UC_HOOK_CODE
-from unicorn.arm_const import (UC_ARM_REG_CPSR, UC_ARM_REG_LR, UC_ARM_REG_PC, UC_ARM_REG_R0, UC_ARM_REG_SP,
-                               UC_CPU_ARM_CORTEX_A15)
+from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parent / 'live_zoom'))
-import arm_build
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import test_playback_zoom as zoom
 
-FILE, VIEW, RECORD = 0xb1001000, 0xb1002000, 0xb1003000
-SIZE_QUERY, FULL, MEDIUM, SMALL = 0x1055dd58, 1, 5, 6
-# The entry stubs continue in native code, which later pops these registers and the return address.
-CONTINUED = {0x1055f0ba: 10, 0x1056587a: 6}
-SIZES = {(8256, 5504): ((5952, 3968), (4032, 2688)), (8256, 4640): ((5952, 3344), (4032, 2264)),
-         (5408, 3600): ((3872, 2576), (2720, 1808))}
+FX, WIDE, DX = (8256, 5504), (8256, 4640), (5408, 3600)
+TELE_1_4, TELE_2_0, SQUARE = 8, 9, 2
+SIZES = {FX: ((5952, 3968), (4032, 2688)), WIDE: ((5952, 3344), (4032, 2264)), DX: ((3872, 2576), (2720, 1808))}
+SHOT = 0x0333b560
 
 
 def setUpModule():
-    arm_build.Program.build({
-        'playback': '''#include "../plugins/photo_xpan/jpeg_playback.c"
-u32 test_size(u32 file) { return playback_size((u8 *)file); }
-u32 test_decode(u32 file) { return playback_decode((u8 *)file); }
-void test_ready(void) { ready=1; }
-''',
-        'stubs': '''#include "features.h"
-int z72_inline_entry_install(const z72_u32 *site,z72_u32 target);
-int z72_inline_entry_install(const z72_u32 *site,z72_u32 target) { (void)site; (void)target; return 1; }
-const struct z72_feature *const z72_feature_registry[]={0};
-'''}, ('test_size', 'test_decode', 'test_ready'), 1)
+    zoom.setUpModule()
+    replaced = mock.patch.multiple(zoom, SIZES=SIZES, CROP=SIZES[FX][1])
+    replaced.start()
+    unittest.addModuleCleanup(replaced.stop)
 
 
-class Camera(arm_build.Program):
-    def __init__(self, embedded):
-        self.uc, self.embedded = Uc(UC_ARCH_ARM, UC_MODE_THUMB), embedded
-        self.uc.ctl_set_cpu_model(UC_CPU_ARM_CORTEX_A15)
-        for address, size in ((arm_build.BASE, 0x100000), (arm_build.STACK - 0x100000, 0x200000),
-                              (arm_build.STOP, 0x1000), (0x10000000, 0x1000000), (0xb1000000, 0x100000)):
-            self.uc.mem_map(address, size)
-        for address, data in self.image:
-            self.uc.mem_write(address, data)
-        self.uc.hook_add(UC_HOOK_CODE, self.stand_in, begin=0x10000000, end=0x10ffffff)
-
-    def stand_in(self, uc, address, size, user):
-        kind, _, _, out = [uc.reg_read(UC_ARM_REG_R0 + i) for i in range(4)]
-        back = uc.reg_read(UC_ARM_REG_LR)
-        if address == SIZE_QUERY:
-            uc.mem_write(out, struct.pack('<2H', *{FULL: self.embedded, MEDIUM: (1620, 1080)}.get(kind, (640, 424))))
-            uc.reg_write(UC_ARM_REG_R0, 0)
-        else:
-            sp, count = uc.reg_read(UC_ARM_REG_SP), CONTINUED[address]
-            back, = struct.unpack('<I', uc.mem_read(sp + 4 * (count - 1), 4))
-            uc.reg_write(UC_ARM_REG_SP, sp + 4 * count)
-        uc.reg_write(UC_ARM_REG_PC, back)
-        uc.reg_write(UC_ARM_REG_CPSR, uc.reg_read(UC_ARM_REG_CPSR) | 0x20)
-
-    def zoom_in(self, stock):
-        """A NEF for which the camera assumes the stock size; returns the sizes it uses then."""
-        self.call('test_ready')
-        self.uc.mem_write(FILE, struct.pack('<IBBH', 0x11, 1, 0, 0))
-        self.uc.mem_write(FILE + 0xc, struct.pack('<I', VIEW))
-        self.uc.mem_write(FILE + 0x1c, struct.pack('<I', RECORD))
-        self.uc.mem_write(VIEW + 0x398, struct.pack('<2H', *stock))
-        self.uc.mem_write(RECORD, struct.pack('<4I', 1, 1, *stock))
-        self.call('test_size', FILE)
-        self.call('test_decode', FILE)
-        return struct.unpack('<2H', self.uc.mem_read(VIEW + 0x398, 4)), struct.unpack('<2I', self.uc.mem_read(RECORD + 8, 8))
+class PlaybackSizeTests(zoom.PlaybackSizeTests):
+    def test_a_crop_of_another_image_area_is_left_alone(self):
+        for stock, crops in SIZES.items():
+            for other in SIZES:
+                for crop in crops if other != stock else ():
+                    with self.subTest(crop=crop, photo=other):
+                        self.assertEqual(zoom.Camera(crop, other).zoom_in(), (other, other))
 
 
-class PlaybackSizeTests(unittest.TestCase):
-    def test_teleconverter_crops_are_recognized(self):
+class NewPhotoTests(zoom.NewPhotoTests):
+    pass
+
+
+class CaptureInfoTests(unittest.TestCase):
+    def shoot(self, camera, area, stock, file=SHOT):
+        camera.poke(camera.symbols['test_crop_area'], area)
+        camera.poke(zoom.VIEW, 11, 22, 33, zoom.word(stock), 55, 66, 77)
+        camera.call('test_shot_jpeg', zoom.RECORD, file, zoom.VIEW)
+        return camera.published[-1]
+
+    def review(self, camera, source, dest, file=SHOT):
+        """The parts of the picture and of the screen that the review uses."""
+        view, image = bytearray(0x30), bytearray(0x38)
+        struct.pack_into('<I', view, 0, file)
+        struct.pack_into('<H', view, 0xc, 2)
+        struct.pack_into('<2H', view, 0x22, *dest)
+        struct.pack_into('<4H', image, 0x2e, *source, *source)
+        camera.uc.mem_write(zoom.FILE, bytes(view))
+        camera.uc.mem_write(zoom.RECORD, bytes(image))
+        camera.call('test_review_draw', zoom.FILE, zoom.RECORD)
+        return camera.drawn[-1], (bytes(view), bytes(image))
+
+    def test_a_new_jpeg_has_the_size_of_the_crop(self):
+        for stock, crops in SIZES.items():
+            for area, crop in zip((TELE_1_4, TELE_2_0), crops):
+                with self.subTest(stock=stock, area=area):
+                    camera = zoom.CaptureInfoCamera()
+                    self.assertEqual(self.shoot(camera, area, stock), (zoom.RECORD, (11, 22, 33, zoom.word(crop), 55, 66, 77)))
+        # The NEF of the same shot describes the whole photo.
+        self.assertEqual(self.shoot(zoom.CaptureInfoCamera(), TELE_2_0, FX, SHOT | 1)[1][3], zoom.word(FX))
+
+    def test_the_file_task_keeps_the_size_of_the_crop(self):
+        parts, jpeg = zoom.RECORD + 0x100, zoom.RECORD + 0x200
         for stock, crops in SIZES.items():
             for crop in crops:
                 with self.subTest(stock=stock, crop=crop):
-                    self.assertEqual(Camera(crop).zoom_in(stock), (crop, crop))
+                    camera = zoom.CaptureInfoCamera()
+                    camera.poke(zoom.FILE, SHOT, 0, 0, parts)
+                    camera.poke(parts + 0x28, jpeg)
+                    camera.uc.mem_write(jpeg, struct.pack('<4HII', 0, *crop, 0, 0, 4096))
+                    camera.poke(zoom.VIEW, 11, 22, 33, zoom.word(stock), 55, 66, 77)
+                    camera.call('test_saved_jpeg', zoom.RECORD, zoom.FILE, zoom.VIEW)
+                    self.assertEqual(camera.published[-1][1][3], zoom.word(crop))
 
-    def test_other_sizes_are_left_alone(self):
-        for stock in SIZES:
-            for embedded in (stock, (6192, 4128), (4128, 2752)):
-                with self.subTest(stock=stock, embedded=embedded):
-                    self.assertEqual(Camera(embedded).zoom_in(stock), (stock, stock))
+    def test_the_review_does_not_crop_a_preview_a_second_time(self):
+        """A preview with this crop has the shape of a whole picture, so its size does not show the crop."""
+        for stock, source, dest in ((FX, (1620, 1080), (1024, 682)), (WIDE, (1620, 910), (1024, 576)), (DX, (1620, 1080), (1024, 682))):
+            for area in (TELE_1_4, TELE_2_0):
+                with self.subTest(stock=stock, area=area):
+                    camera = zoom.CaptureInfoCamera()
+                    self.shoot(camera, SQUARE, FX, SHOT + (16 << 5))  # An earlier photo with the same place in the list.
+                    self.shoot(camera, area, stock)
+                    drawn, given = self.review(camera, source, dest)
+                    self.assertEqual(drawn, given)
+        # The crops of Viewfinder area are still drawn cropped.
+        camera = zoom.CaptureInfoCamera()
+        self.shoot(camera, SQUARE, FX)
+        drawn, given = self.review(camera, (1620, 1080), (1024, 682))
+        self.assertNotEqual(drawn, given)
 
 
 if __name__ == '__main__':
