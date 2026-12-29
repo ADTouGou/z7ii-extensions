@@ -15,7 +15,7 @@ cp "$HERE"/{slave_peer,post_task,post_window}.h "$D/"
 CC="${HARNESS_CC:-cc}"
 read -ra args <<< "${HARNESS_CFLAGS:--O2}"
 flags=("${args[@]}" -std=gnu11 -pthread -w -include "$W/harness.h"
-       -I"$D" -I"$D/core" -I"$W/inc" -I"$E/sdk/core" -I"$E/sdk/abi" -I"$E/sdk")
+       -I"$D" -I"$D/core" -I"$W/inc" -I"$E/sdk/core" -I"$E/sdk/abi" -I"$E/sdk" -I"$E/sdk/playback" -I"$E/sdk/settings" -I"$E/sdk/movie" -I"$E/sdk/menu" -I"$E/sdk/display")
 objects=()
 for unit in ps_common ps_align ps_merge ps_dng ps_lens; do
   "$CC" "${flags[@]}" -c "$P/core/$unit.c" -o "$D/$unit.o"
@@ -27,4 +27,4 @@ slave=(-DZ72_PIXEL_MERGE_PEER -DZ72_SUBJECT_AF_SLAVE)
 "$CC" "${flags[@]}" "${slave[@]}" -Dps_merge=host_slave_merge -Dps_merge_memory=host_slave_memory \
   -c "$D/core/ps_merge.c" -o "$D/slave.o"
 "$CC" "${flags[@]}" -DZ72_PIXEL_MERGE_PEER -DHARNESS_DUAL "$W/card_sim.c" "$W/nef_file.c" \
-  "$HERE/host.c" "$D/post.o" "$D/slave.o" "${objects[@]}" -o "$W/dual_sim"
+  "$HERE/host.c" "$W/proxy.o" "$W/dcf_jpeg.o" "$W/link_sim.o" "$D/post.o" "$D/slave.o" "${objects[@]}" -o "$W/dual_sim"

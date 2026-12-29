@@ -26,6 +26,15 @@
  *   HARNESS_POLL_US=n         helper sleep between offers in microseconds (default 100)
  *   FAULT_TRACE=path write one line per card operation: index, kind, target, bytes, percent
  *   FAULT_TIMEOUT=s  watchdog (default 600 s): exit 76 with "HANG" when exceeded
+ *   HARNESS_PROXY=1  load the link index, and after a successful merge save the playback
+ *                    proxy and link it (proxy.c, link.c; dcf_stubs.h)
+ * Usage: card_sim delete CARD [ID...]
+ *   A later start of the camera: load the link index, delete each proxy ID like a stock
+ *   delete and run the link worker. Takes the FAULT_AT, FAULT_KIND and FAULT_TRACE of
+ *   above, HARNESS_MERGING=1 (link_sim.c) and
+ *   HARNESS_PLAIN=1       a delete site that does not cascade
+ *   HARNESS_RESULT=n      the stock delete fails with n and deletes nothing
+ *   HARNESS_SWAP=1|2      the card changes during the delete, or before the worker runs
  * Output: one line "status=... ops=... polls=... violations=... open_handles=..." on stdout.
  * violations counts every write-capable access (open for writing, create, rename, delete,
  * write) to a path under \DCIM\: it must stay 0. Exit status 0 unless the watchdog fires,
@@ -44,7 +53,17 @@
 static void *output_call(unsigned long address);
 #define harness_call(address) output_call(address)
 #include "pm/output.c"
+#include "dcf_jpeg.h"
+#include "diagnostics.h"
+#include "delete_hooks.h"
+#include "features.h"
+#include "pm/link.h"
 #undef harness_call
+/* link_sim.c */
+extern const struct z72_feature z72_merge_link;
+extern unsigned link_sim_generation[2];
+void link_sim_step(void);
+unsigned link_sim_links(void);
 #ifdef HARNESS_DUAL
 void dual_finish(void);
 #endif
@@ -153,7 +172,7 @@ static u32 st_open(u32 *file,u32 mode,u32 flags)
     if (mode!=0 && in_dcim(path)) ++violations;
     if (f) return 1;
     int h=open_handle(path,mode==2 ? "r+b" : "rb",mode!=0);
-    if (h<0) return 1;
+    if (h<0) return errno==ENOENT ? 0x043a0084u : 1;
     fseek(handles[h].f,0,SEEK_END);
     file[0]=(u32)h; file[6]=(u32)ftell(handles[h].f); file[7]=0;
     fseek(handles[h].f,0,SEEK_SET);
@@ -291,8 +310,10 @@ static int st_pool(u32 id,u32 *info)
     info[2]=info[3]=(u32)strtoul(space,0,0);
     return 0;
 }
+#include "dcf_stubs.h"
 static void *st_image(u32 id){ return (void *)(uintptr_t)(id+1); }
 static const char *st_path(void *image){
+    if ((uintptr_t)image==DCF_OBJECT) return reserved_path;
     static char p[64]; snprintf(p,sizeof p,"B:\\DCIM\\100NZ7_2\\DSC_%04u.NEF",(unsigned)(uintptr_t)image); return p; }
 static void st_release(void *image){ (void)image; }
 
@@ -329,6 +350,8 @@ void *harness_call(unsigned long a)
     case 0x105bedc5u: return (void *)st_lookup;
     case 0x105bec39u: return (void *)st_mkdir;
     }
+    void *dcf=dcf_call(a);
+    if (dcf) return dcf;
     fprintf(stderr,"unstubbed firmware call %#lx\n",a); abort();
 }
 unsigned harness_word(unsigned long a)
@@ -365,8 +388,53 @@ static void *assist_worker(void *unused)
     return 0;
 }
 
+static void fault_setup(void)
+{
+    fault_at=env_u64("FAULT_AT",0);
+    const char *kind=getenv("FAULT_KIND");
+    fault_kind=!kind ? K_NONE : !strcmp(kind,"error") ? K_ERROR : !strcmp(kind,"short") ? K_SHORT :
+               !strcmp(kind,"remove") ? K_REMOVE : !strcmp(kind,"power") ? K_POWER : K_NONE;
+    seed^=env_u64("FAULT_SEED",1)*0x2545f4914f6cdd1dull;
+    if (getenv("FAULT_TRACE")) trace=fopen(getenv("FAULT_TRACE"),"w");
+    signal(SIGALRM,watchdog);
+    alarm((unsigned)env_u64("FAULT_TIMEOUT",600));
+}
+
+/* Stock deletes of DCIM photos on a freshly started camera. The stock delete itself is the
+ * host unlink, outside the counted card operations. */
+static int delete_main(int argc,char **argv)
+{
+    card=argv[2];
+    fault_setup();
+    z72_merge_link.load_settings();
+    const unsigned swap=(unsigned)env_u64("HARNESS_SWAP",0);
+    const u32 result=(u32)env_u64("HARNESS_RESULT",0),cascade=!getenv("HARNESS_PLAIN");
+    for (int i=3;i<argc;++i) {
+        const u32 id=(u32)strtoul(argv[i],0,0);
+        const u32 token=z72_merge_link.deletes->before(id,1,cascade);
+        if (!result) {
+            char path[64],host[512];
+            snprintf(path,sizeof path,"%c:\\DCIM\\100NZ7_2\\DSC_%04u.%s",'A'+(id>>29),
+                     (id>>5)&0x3fffu,id&1u ? "NEF" : "JPG");
+            host_path(path,host,sizeof host);
+            unlink(host);
+        }
+        if (swap==1) ++link_sim_generation[id>>29&1u];
+        z72_merge_link.deletes->after(token,result);
+    }
+    if (swap==2) { ++link_sim_generation[0]; ++link_sim_generation[1]; }
+    for (int i=0;i<300;++i) link_sim_step();
+    unsigned leaked=0;
+    for (int i=0;i<HANDLES;++i) if (handles[i].f) { ++leaked; fprintf(stderr,"leaked handle %s\n",handles[i].path); }
+    printf("status=0 links=%u ops=%llu violations=%llu open_handles=%u\n",
+           link_sim_links(),ops,violations,leaked);
+    if (trace) fclose(trace);
+    return violations || leaked ? 3 : 0;
+}
+
 int main(int argc,char **argv)
 {
+    if (argc>=3 && !strcmp(argv[1],"delete")) return delete_main(argc,argv);
     if (argc!=4) { fprintf(stderr,"usage: card_sim fast|adaptive|tif|nefx|jpeg|dng FRAMES CARD\n"); return 2; }
     static const char *const names[]={"tif","nefx","jpeg","dng","fast","adaptive"};
     unsigned format=0;
@@ -374,18 +442,13 @@ int main(int argc,char **argv)
     unsigned frames=(unsigned)atoi(argv[2]);
     card=argv[3];
     if (!format || frames<1 || frames>PIXEL_MAX_SHOTS) { fprintf(stderr,"bad arguments\n"); return 2; }
-    fault_at=env_u64("FAULT_AT",0);
-    const char *kind=getenv("FAULT_KIND");
-    fault_kind=!kind ? K_NONE : !strcmp(kind,"error") ? K_ERROR : !strcmp(kind,"short") ? K_SHORT :
-               !strcmp(kind,"remove") ? K_REMOVE : !strcmp(kind,"power") ? K_POWER : K_NONE;
     free_bytes=env_u64("FAULT_FREE",~0ull);
     full_short=getenv("FAULT_FULL") && !strcmp(getenv("FAULT_FULL"),"short");
     cancel_at=env_u64("FAULT_CANCEL",0);
     cancel_percent=(unsigned)env_u64("FAULT_CANCEL_PERCENT",0);
-    seed^=env_u64("FAULT_SEED",1)*0x2545f4914f6cdd1dull;
-    if (getenv("FAULT_TRACE")) trace=fopen(getenv("FAULT_TRACE"),"w");
-    signal(SIGALRM,watchdog);
-    alarm((unsigned)env_u64("FAULT_TIMEOUT",600));
+    /* As at power-up, before the counted operations. */
+    z72_merge_link.load_settings();
+    fault_setup();
 
     z72_u32 ids[PIXEL_MAX_SHOTS];
     for (unsigned i=0;i<frames;++i) ids[i]=i+1;
@@ -399,6 +462,11 @@ int main(int argc,char **argv)
 #ifdef HARNESS_DUAL
     dual_finish();
 #endif
+    if (!st && getenv("HARNESS_PROXY")) {
+        merge_proxy_save(stop);
+        merge_proxy_log(0);
+        fprintf(stderr,"proxy_published=%u links=%u\n",proxy_published,link_sim_links());
+    }
     if (helper) {
         __atomic_store_n(&finished,1,__ATOMIC_RELEASE);
         pthread_join(worker,0);

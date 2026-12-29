@@ -81,6 +81,15 @@ foreach(name test_nef_io test_placement test_camera_bands)
                              ${CMAKE_CURRENT_SOURCE_DIR}/../../extensions/sdk/core)
 endforeach()
 
+# Deletion rules of the merged-picture links, compiled with host stand-ins for the camera.
+foreach(name test_merge_link test_delete_hooks)
+  set(sdk ${CMAKE_CURRENT_SOURCE_DIR}/../../extensions/sdk)
+  target_include_directories(${name} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests/stubs_delete ${sdk}/abi ${sdk}/core
+                             ${sdk}/menu ${sdk}/movie ${sdk}/display ${sdk}/settings ${sdk}/playback ${sdk}/storage)
+  # The camera headers keep pointers in 32-bit words.
+  target_compile_options(${name} PRIVATE -Wno-pointer-to-int-cast -Wno-int-to-pointer-cast)
+endforeach()
+
 # The generated lens table (core/ps_lens_db.h) must match its inputs. test_lens also gets a
 # table generated from a made-up fixture (vignetting, TCA, distortion) in the build directory.
 find_package(Python3 COMPONENTS Interpreter)

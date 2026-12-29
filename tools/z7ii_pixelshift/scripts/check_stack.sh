@@ -4,6 +4,7 @@
 # (extensions/sdk/core/native_task.h: 8192-byte stack):
 #   pixel_merge/job.c       merge_worker (merge, gallery scan), menu_watcher, merge_helper
 #   lens_exif/service.c     lx_worker
+#   pixel_merge/link.c      link_worker
 # Companion tasks use their own image and budgets (mg_peer_worker 12288,
 # post_helper_task 8192). Check those from the A7 build separately.
 # Builds every translation unit of extensions/build_modules.py with the module flags of
@@ -149,6 +150,9 @@ MERGE_TYPES=(
   # adv_pump_peer passes adv_write_rows, which writes directly. Using the
   # sink's adv_emit_rows here instead would imply a recursive peer pump.
   --override 'merge_stream_service=adv_write_rows,adv_peer_packed,adv_peer_bytes,adv_read_rows'
+  # The shared DCF writer (sdk/storage/dcf_jpeg.c) calls back into its two users.
+  --override 'dcf_encode=proxy_allowed,shot_allowed,proxy_exif,shot_exif'
+  --override 'dcf_store=proxy_allowed,shot_allowed,proxy_copy,shot_stage'
 )
 #    z72_photo_capture_owned (sdk/core/features.c) calls every feature's owns_photo_capture
 #    hook: take the list from the sources so that a new hook is included automatically.
@@ -163,6 +167,9 @@ echo
 echo "== pixel_merge tasks (job.c) =="
 "${G[@]}" --stack 8192 --entry merge_worker --entry menu_watcher --entry merge_helper "${MERGE_TYPES[@]}" "${COMMON[@]}" \
   --trace ps_align --trace ps_merge "${stems[@]}" || rc=1
+echo
+echo "== merged-picture link task (link.c) =="
+"${G[@]}" --stack 8192 --entry link_worker "${stems[@]}" || rc=1
 echo
 echo "== lens_exif task (service.c) =="
 #    lens_exif worker: the power-off/capture poll that lens_exif_rewrite calls before each write.

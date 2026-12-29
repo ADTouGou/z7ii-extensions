@@ -1,9 +1,13 @@
 /* SPDX-License-Identifier: MIT */
+#include "dcf_jpeg.h"
 #include "features.h"
 #include "gallery.h"
+#include "link.h"
 #include "native_task.h"
 #include "photo_capture_state.h"
+#include "photo_capture_hooks.h"
 #include "pixel_merge.h"
+#include "proxy.h"
 #include "shutter_input.h"
 #include "../pixel_shift/pixel_shift.h"
 #ifdef Z72_PIXEL_MERGE_PEER
@@ -35,6 +39,7 @@ static void merge_diagnostics(struct z72_diagnostic_log *log)
     z72_diagnostics_u32(log,"state",LOAD(job.state));
     z72_diagnostics_u32(log,"result",LOAD(job.result));
     merge_output_log(log);
+    merge_proxy_log(log);
     z72_pixel_merge_peer_log(log);
 }
 
@@ -43,6 +48,8 @@ static const struct z72_diagnostics_source merge_diagnostic_source={"pixel_merge
 
 static void progress(unsigned percent)
 {
+    /* 100 waits for the playback copy. */
+    if (percent>99) percent=99;
     if (percent!=LOAD(job.percent)) STORE(job.percent,percent);
 }
 
@@ -69,6 +76,8 @@ static void merge_worker(void *arg)
             STORE(last_elapsed_ms,0);
             z72_pixel_merge_peer_reset();
 #endif
+            /* A linked delete that was already running finishes first. */
+            while (merge_link_busy() && !merge_stop_requested()) merge_sleep(20);
             unsigned result=merge_write_image(selected_group.ids,selected_group.count,merge_stop_requested,
                                               &ca,&used,output_format,progress,helper_started ? &assist : 0);
             STORE(assist.state,PS_ASLEEP);
@@ -79,6 +88,12 @@ static void merge_worker(void *arg)
 #ifdef Z72_PIXEL_MERGE_PEER
             STORE(last_elapsed_ms,merge_tick()-start);
 #endif
+            /* The job stays in MERGE_WRITING, so the shutter stays held. Cancelling now
+             * only skips the proxy. */
+            if (!result) {
+                merge_proxy_save(merge_stop_requested);
+                STORE(job.percent,100);
+            }
         } else {
             merge_sleep(50);
             continue;
@@ -215,8 +230,11 @@ static int prepare(void)
         WORD(REFRESH_STANDBY_TIMER&~1u)==0x22004931u && merge_menu_prepare();
 }
 
+static const struct z72_photo_capture_events photo_events={.defer_image=dcf_jpeg_defer_image};
+
 __attribute__((visibility("hidden"))) const struct z72_feature z72_pixel_merge={
     .prepare_hooks=prepare,.resources=&pixel_merge_resources,.menu_input=&pixel_merge_input,
+    .photo_events=&photo_events,
 #ifdef Z72_PIXEL_MERGE_PEER
     .diagnostics=&merge_diagnostic_source,
 #endif

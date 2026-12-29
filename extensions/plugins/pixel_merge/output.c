@@ -10,6 +10,8 @@
 #include "peer.h"
 #include "post_peer.h"
 #include "lossless.h"
+#include "link.h"
+#include "proxy.h"
 #ifdef Z72_PIXEL_MERGE_PEER
 #include "diagnostics.h"
 #endif
@@ -679,13 +681,55 @@ void merge_output_log(struct z72_diagnostic_log *log)
 }
 #endif
 
+/* What proxy.c reads back. The writers fill the layout, the commit fills the name. */
+static struct merge_picture merge_picture_state;
+static unsigned merge_picture_ready;
+
+static void merge_picture_layout(unsigned format,unsigned width,unsigned height,unsigned data,
+                                 const struct merge_color *color)
+{
+    struct merge_picture *picture=&merge_picture_state;
+    picture->format=format;
+    picture->width=width;
+    picture->height=height;
+    picture->data=data;
+    picture->orientation=color->orientation;
+    const int advanced=format==MERGE_DNG_FAST || format==MERGE_DNG_ADAPTIVE;
+    for (unsigned c=0;c<3;++c) {
+        /* The advanced DNG stores black-subtracted samples without white balance. */
+        picture->black[c]=advanced ? 0 : color->black[c];
+        picture->gain[c]=advanced ? merge_ratio(color->wb[c]*1024u,color->wb[1]) : color->gain[c];
+    }
+}
+
+/* Append the camera clock after the picture data, where every reader ignores it. A second
+ * merge of the same series is otherwise identical to the first. Best effort: a card error
+ * here does not discard the merge. */
+static void merge_make_unique(const char *temp)
+{
+    static _Alignas(64) unsigned char stamp[64];
+    for (unsigned i=0;i<sizeof(stamp);++i) stamp[i]=0;
+    CALL(0x103dbfd7u,z72_u32,void *,void *)(0,stamp);
+    nx_put(stamp+12,merge_tick(),4);
+    z72_u32 file[10];
+    if (!nx_open(file,temp)) return;
+    if (!file[7] && file[6]) (void)nx_write(file,file[6],stamp,16);
+    (void)nx_close(file);
+}
+
 static unsigned merge_commit_output(const char *temp,const char *final)
 {
+    _Static_assert((unsigned)MERGE_OUTPUT_PATH_SIZE<=sizeof(merge_picture_state.path),"Output name fits");
+    /* A link that still names this file belongs to an earlier one. If the index cannot
+     * confirm its removal, this file must not match that link after a restart. */
+    if (!merge_link_forget(final)) merge_make_unique(temp);
     if (CALL(0x105beb5bu,z72_u32,const char *,const char *)(temp,final)) return MERGE_OUTPUT_ERROR;
     z72_u32 file[10];
     if (!card_open(file,final)) return MERGE_OUTPUT_ERROR;
     unsigned bytes=file[7] ? 0 : file[6];
     if (!nx_close(file) || !bytes) return MERGE_OUTPUT_ERROR;
+    for (unsigned i=0;i<MERGE_OUTPUT_PATH_SIZE;++i) merge_picture_state.path[i]=final[i];
+    merge_picture_ready=1;
 #ifdef Z72_PIXEL_MERGE_PEER
     __atomic_store_n(&merge_output_bytes,bytes,__ATOMIC_RELAXED);
 #endif
@@ -981,6 +1025,7 @@ static unsigned merge_write_image_mode(const z72_u32 *ids,unsigned count,int (*s
     __atomic_store_n(&merge_workspace_pool,MERGE_POOL_NONE,__ATOMIC_RELAXED);
     __atomic_store_n(&merge_format_pool,MERGE_POOL_NONE,__ATOMIC_RELAXED);
     __atomic_store_n(&merge_motion_pool,MERGE_POOL_NONE,__ATOMIC_RELAXED);
+    merge_picture_ready=0;
 #ifdef Z72_PIXEL_MERGE_PEER
     __atomic_store_n(&merge_output_name,0,__ATOMIC_RELAXED);
     __atomic_store_n(&merge_output_bytes,0,__ATOMIC_RELAXED);
@@ -1293,7 +1338,12 @@ static unsigned merge_write_image_mode(const z72_u32 *ids,unsigned count,int (*s
         if (!status && format==MERGE_NEFX && !nefx_finish_preview(temp,&nefx,scale,stop_requested))
             status=stop_requested() ? MERGE_CANCELLED : MERGE_OUTPUT_ERROR;
         if (!status && stop_requested()) status=MERGE_CANCELLED;
-        if (!status) status=merge_commit_output(temp,final);
+        if (!status) {
+            const unsigned data=format==MERGE_NEFX ? nefx.raw_offset :
+                format==MERGE_DNG ? MERGE_DNG_HEADER : format==MERGE_TIFF ? MERGE_HEADER_BYTES : 0;
+            merge_picture_layout(format,MERGE_WIDTH*scale,MERGE_HEIGHT*scale,data,&color);
+            status=merge_commit_output(temp,final);
+        }
         if (status) CALL(0x105beb81u,z72_u32,const char *)(temp);
 
         if (!status) progress(100);
@@ -1321,4 +1371,114 @@ unsigned merge_write_image(const z72_u32 *ids,unsigned count,int (*stop_requeste
         return merge_write_image_mode(ids,count,stop_requested,ca_status,used,format,progress,0,assist);
     }
     return status;
+}
+
+const struct merge_picture *merge_picture_last(void)
+{
+    return merge_picture_ready ? &merge_picture_state : 0;
+}
+
+void merge_picture_render(unsigned short *samples,unsigned pixels)
+{
+    merge_render_prepare();
+    merge_render(samples,pixels,0,merge_picture_state.black,merge_picture_state.gain);
+}
+
+static unsigned merge_exif_text(struct merge_tiff_ifd *ifd,const char *text,unsigned *bytes)
+{
+    unsigned n=1;
+    while (text[n-1]) ++n;
+    *bytes=n;
+    return merge_tiff_data(ifd,(const unsigned char *)text,n);
+}
+
+/* "YYYY:MM:DD HH:MM:SS" from the camera clock. */
+static void merge_clock_text(char out[20],const unsigned char stamp[12])
+{
+    const unsigned parts[]={nx_u16(stamp),stamp[2],stamp[3],stamp[4],stamp[5],stamp[6]};
+    static const unsigned char positions[]={0,5,8,11,14,17};
+    static const char format[]="0000:00:00 00:00:00";
+    for (unsigned i=0;i<20;++i) out[i]=format[i];
+    for (unsigned n=0;n<6;++n) {
+        unsigned digits=n ? 2u : 4u;
+        unsigned value=parts[n],power=n ? 10u : 1000u;
+        for (unsigned d=0;d<digits;++d) {
+            char digit='0';
+            while (value>=power) { value-=power; ++digit; }
+            out[positions[n]+d]=digit;
+            power=power==1000u ? 100u : power==100u ? 10u : 1u;
+        }
+    }
+}
+
+void merge_picture_exif(unsigned char header[MERGE_HEADER_BYTES],unsigned width,unsigned height,
+                        const unsigned char stamp[12],unsigned thumbnail_bytes)
+{
+    enum { PROXY_EXIF=176, PROXY_INTEROP=448, PROXY_THUMB=480, PROXY_VALUES=576 };
+    _Static_assert(10+11*12+4<=PROXY_EXIF && PROXY_EXIF+2+22*12+4<=PROXY_INTEROP &&
+                   PROXY_INTEROP+2+2*12+4<=PROXY_THUMB && PROXY_THUMB+2+7*12+4<=PROXY_VALUES,
+                   "Proxy directories do not overlap");
+    _Static_assert(PROXY_VALUES+2*32+4*8+20+8+16+2*64+24+28+20+8<=MERGE_HEADER_BYTES,
+                   "Proxy values fit");
+    const struct merge_metadata *metadata=&merge_first_metadata;
+    unsigned values=PROXY_VALUES;
+    struct merge_tiff_ifd image={header,8,10,&values};
+    struct merge_tiff_ifd exif={header,PROXY_EXIF,PROXY_EXIF+2,&values};
+    struct merge_tiff_ifd interop={header,PROXY_INTEROP,PROXY_INTEROP+2,&values};
+    struct merge_tiff_ifd thumb={header,PROXY_THUMB,PROXY_THUMB+2,&values};
+    const unsigned orientation=merge_picture_state.orientation;
+    for (unsigned i=0;i<MERGE_HEADER_BYTES;++i) header[i]=0;
+    nx_put(header,0x002a4949u,4);
+    nx_put(header+4,image.start,4);
+
+    /* "MERGED PSnnnnnn.EXT" */
+    char description[24]="MERGED ";
+    const char *name=merge_picture_state.path+MERGE_OUTPUT_NAME_OFFSET;
+    for (unsigned i=0;7+i<sizeof(description)-1 && name[i];++i) description[7+i]=name[i];
+    char date[20];
+    merge_clock_text(date,stamp);
+    static const unsigned char resolution[]={72,0,0,0,1,0,0,0};
+    const unsigned dpi=merge_tiff_data(&image,resolution,sizeof(resolution));
+    unsigned bytes,at=merge_exif_text(&image,description,&bytes);
+    merge_tiff_tag(&image,0x10e,2,bytes,at);
+    merge_tiff_metadata_fields(&image,metadata,META_MAKE,META_EXPOSURE);
+    merge_tiff_tag(&image,0x112,3,1,orientation);
+    merge_tiff_tag(&image,0x11a,5,1,dpi);
+    merge_tiff_tag(&image,0x11b,5,1,dpi);
+    merge_tiff_tag(&image,0x128,3,1,2);
+    at=merge_exif_text(&image,"z7ii-extensions pixel merge",&bytes);
+    merge_tiff_tag(&image,0x131,2,bytes,at);
+    merge_tiff_tag(&image,0x132,2,sizeof(date),
+                   merge_tiff_data(&image,(const unsigned char *)date,sizeof(date)));
+    merge_tiff_tag(&image,0x213,3,1,1);
+    merge_tiff_tag(&image,0x8769,4,1,exif.start);
+    merge_tiff_finish(&image);
+
+    merge_tiff_metadata_fields(&exif,metadata,META_EXPOSURE,META_DATE);
+    merge_tiff_tag(&exif,0x9000,7,4,0x31333230u);
+    merge_tiff_metadata_fields(&exif,metadata,META_DATE,META_COMPENSATION);
+    merge_tiff_tag(&exif,0x9101,7,4,0x00030201u);
+    merge_tiff_metadata_fields(&exif,metadata,META_COMPENSATION,META_EXPOSURE_MODE);
+    merge_tiff_tag(&exif,0xa000,7,4,0x30303130u);
+    merge_tiff_tag(&exif,0xa001,3,1,1);
+    merge_tiff_tag(&exif,0xa002,4,1,width);
+    merge_tiff_tag(&exif,0xa003,4,1,height);
+    merge_tiff_tag(&exif,0xa005,4,1,interop.start);
+    merge_tiff_metadata_fields(&exif,metadata,META_EXPOSURE_MODE,META_FIELDS);
+    merge_tiff_finish(&exif);
+    merge_tiff_tag(&interop,1,2,4,0x00383952u);      /* R98 */
+    merge_tiff_tag(&interop,2,7,4,0x30303130u);
+    merge_tiff_finish(&interop);
+
+    if (thumbnail_bytes) {
+        nx_put(header+image.next,thumb.start,4);
+        merge_tiff_tag(&thumb,0x103,3,1,6);
+        merge_tiff_tag(&thumb,0x112,3,1,orientation);
+        merge_tiff_tag(&thumb,0x11a,5,1,dpi);
+        merge_tiff_tag(&thumb,0x11b,5,1,dpi);
+        merge_tiff_tag(&thumb,0x128,3,1,2);
+        merge_tiff_tag(&thumb,0x201,4,1,MERGE_HEADER_BYTES);
+        merge_tiff_tag(&thumb,0x202,4,1,thumbnail_bytes);
+        merge_tiff_finish(&thumb);
+    }
 }

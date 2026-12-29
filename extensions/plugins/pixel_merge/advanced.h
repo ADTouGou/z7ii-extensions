@@ -698,7 +698,10 @@ static unsigned merge_write_advanced_mode(unsigned count,unsigned format,const s
         if (!status) progress(98);
         if (CALL(0x105be9ddu,z72_u32,int)(adv.file) && !status) status=MERGE_OUTPUT_ERROR;
         if (!status && stop_requested()) status=MERGE_CANCELLED;
-        if (!status) status=merge_commit_output(temp,final);
+        if (!status) {
+            merge_picture_layout(format,meta->width,meta->height,header_bytes,color);
+            status=merge_commit_output(temp,final);
+        }
         if (status) CALL(0x105beb81u,z72_u32,const char *)(temp);
         if (!status) progress(100);
     }

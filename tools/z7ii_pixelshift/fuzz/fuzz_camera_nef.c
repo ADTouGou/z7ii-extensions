@@ -15,6 +15,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include "pm/output.c"
+/* The delete link is not modelled here. */
+int merge_link_forget(const char *path) { (void)path; return 1; }
 #include "nef_io.h"
 #include "fz_vfile.h"
 

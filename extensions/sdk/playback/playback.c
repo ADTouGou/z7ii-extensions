@@ -2,6 +2,7 @@
 #include "features.h"
 #include "playback.h"
 #include "playback_shadow.h"
+#include "delete_hooks.h"
 
 static int has_playback;
 static z72_u32 stub_offset;
@@ -48,7 +49,7 @@ static void playback_dispatch(const z72_u32 *message)
 int z72_playback_prepare(void)
 {
     for (z72_u32 i=0;i<Z72_FEATURE_COUNT;++i)
-        has_playback |= z72_feature_registry[i]->playback!=0;
+        has_playback |= z72_feature_registry[i]->playback!=0 || z72_feature_registry[i]->deletes!=0;
     if (!has_playback) return 1;
     if (*(volatile z72_u32 *)PLAYBACK_TASK_SLOT!=PLAYBACK_TASK_STOCK || playback_shadow_prepare(playback_target)) return 0;
     stub_offset=FILTER_NATIVE_BYTES+sizeof(filter_branches)/sizeof(*filter_branches)*8u;
@@ -56,6 +57,8 @@ int z72_playback_prepare(void)
         const struct z72_playback_client *client=z72_feature_registry[i]->playback;
         if (client && !client->configure()) return 0;
     }
+    /* After the clients: one of them may take over the delete calls. */
+    if (!z72_delete_hooks_prepare()) return 0;
     playback_shadow_sync();
     return 1;
 }

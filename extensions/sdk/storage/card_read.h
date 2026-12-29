@@ -4,7 +4,9 @@
 
 #include "z72.h"
 #define FS_OK 0x043a0080u
+#ifndef Z72_CARD_CALL /* Host tests redirect firmware calls. */
 #define Z72_CARD_CALL(a,r,...) ((r (*)(__VA_ARGS__))(a))
+#endif
 
 static inline void publish(volatile void *p,z72_u32 size)
 {
