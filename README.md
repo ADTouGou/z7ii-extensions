@@ -141,7 +141,7 @@ macOS 用户可在本机[构建 Z7II Tools 和五个独立命令行工具](tools
 | [菜单帮助与数值显示](docs/menu-help.md)                   | 照片拍摄和设定菜单提供机内 `?` 帮助，部分设置以原厂样式的图片显示当前值             |
 | [菜单本地化](docs/menu-localization.md)                   | 扩展设置支持简体中文、繁体中文和英文标签                                            |
 | [导出日志](docs/firmware-version.md#导出日志--export-log) | 将启动、对焦框和录像等诊断信息保存到模块加载卡                                      |
-| [开发者模式](docs/developer-mode.md) | 设定菜单最下面的开关，默认关闭。通过 USB 校验上传主副 E6 模块，支持一次性试启动和回退。 |
+| [开发者模式](docs/developer-mode.md) | 默认关闭。通过 USB 一键上传、校验并自动重启试用主副 E6 模块，试用结束后可远程重启回到稳定组合。 |
 
 ### 回放与传输
 

@@ -18,6 +18,13 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 
 <!-- 将新版本放在宿主固件要求下方、已有版本上方，使用 `## vX.Y.Z` 或 `## vX.Y.Z-preview.N` 作为标题。 -->
 
+## v0.48.0
+
+### 开发者模式自动试启动和回退 / Automatic trial boot and return to stable
+
+- 开发者模式新增 `deploy` 和 `restart`。电脑可自动识别启动卡，上传并校验主副 E6 模块，重启试用，USB 重连后核对包号和双 E6 状态。试用结束且没有其他包排队时，运行 `restart` 即可回到稳定组合。Windows 支持通过系统 MTP 驱动操作。自动启动已上传的包和回退均已通过 Z 7II 实机验证。 [使用说明](docs/developer-mode.md)
+- Developer mode adds `deploy` and `restart`. The tool selects the startup card, uploads and verifies both E6 modules, restarts the camera and checks the package ID and both processors after USB reconnects. With no other trial queued, run `restart` to return to the stable pair. Windows can use the built-in MTP driver. Automatic startup of a staged pair and return to stable were verified on a Z 7II. [Guide](docs/developer-mode.md#english)
+
 ## v0.47.0
 
 ### 开发者模式 / Developer mode

@@ -140,7 +140,7 @@ Follow the feature links for menu locations, supported modes, and on-camera test
 | [Menu help and values](docs/menu-help.md#english)                  | Press `?` for help in the Photo Shooting and Setup menus. Some settings show their current values as Nikon-style pictures.                            |
 | [Menu localization](docs/menu-localization.md)                     | English, Simplified Chinese, and Traditional Chinese labels for the extension settings                                                                |
 | [Export log](docs/firmware-version.md#导出日志--export-log)        | Save startup, focus box, and recording diagnostics to the module card from the Setup Menu                                                             |
-| [Developer mode](docs/developer-mode.md#english) | Off by default. Upload and verify a paired E6 build over USB, then run a one-time startup trial with rollback. |
+| [Developer mode](docs/developer-mode.md#english) | Off by default. One USB command uploads and verifies a paired E6 build, then restarts the camera for a single trial. Restart remotely to return to the stable pair. |
 
 ### Playback and transfer
 

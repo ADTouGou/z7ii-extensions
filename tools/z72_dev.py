@@ -28,6 +28,7 @@ STAGE_IDLE, STAGE_WRITING, STAGE_READING, STAGE_STAGED = range(4)
 STAGE_REPLY = struct.Struct('<4s7I')
 STAGE_CHUNK = 65536
 BOOT_STATUS, BOOT_SELECT, BOOT_ROLLBACK = range(4, 7)
+RESTART_CHECK, RESTART = 7, 8
 
 
 def device_info(data):
@@ -252,6 +253,13 @@ def boot_status(action=BOOT_STATUS, *params):
         try:
             raw = camera.request(STAGE_CONTROL, (action, *params), data_in=True)
         except RuntimeError as error:
+            if action in (RESTART_CHECK, RESTART):
+                if str(error) == 'Unexpected MTP reply size 0.':
+                    raise RuntimeError('No restart acknowledgement. Check the auto-restart manager, camera activity and boot-status.') from error
+                if str(error) == 'PTP 0x94E4 returned 0x201D.':
+                    raise RuntimeError('Install the auto-restart card manager before using deploy or restart.') from error
+                if str(error) == 'PTP 0x94E4 returned 0x2019.':
+                    raise RuntimeError('Restart unavailable. Check boot-status, camera activity and scheduled wake-ups.') from error
             if str(error) in ('PTP 0x94E4 returned 0x2005.', 'PTP 0x94E4 returned 0x201D.'):
                 raise RuntimeError('The developer trial boot manager is unavailable.') from error
             raise
@@ -293,7 +301,41 @@ def wait_boot(expected, timeout):
         time.sleep(min(1, remaining))
 
 
+def restart(current):
+    expected = current['queued']
+    if expected is None and current['running'] is None:
+        raise RuntimeError('Already running the stable pair with no trial queued.')
+    try:
+        accepted = boot_status(RESTART, package_id(expected) if expected else 0)
+        if accepted != current:
+            raise RuntimeError('Boot state changed at restart.')
+        time.sleep(4)
+        result = wait_boot(expected, 90)
+        if result['card'] != current['card'] or result['trial'] != expected:
+            raise RuntimeError(f'Unexpected boot after restart: {result}')
+        return result
+    except (RuntimeError, OSError) as error:
+        raise RuntimeError(f'{error} Check boot-status before retrying. Expected {expected or "stable"}.') from error
+
+
+def deploy(directory):
+    if (directory / 'Z72MAIN.BIN').exists() or (directory / 'Z72SMAIN.BIN').exists():
+        raise RuntimeError('Supply a feature pair, not the card manager installation folder.')
+    before = boot_status(RESTART_CHECK)
+    if before['queued'] or not (before['main_ready'] and before['slave_ready']):
+        raise RuntimeError(f'Camera is not ready for a new trial: {before}')
+    upload = stage(directory, {'A': 'cfb', 'B': 'sd'}[before['card']])
+    token = upload['package_id']
+    if boot_status() != before:
+        raise RuntimeError(f'Boot status changed during upload of {token}. No trial selected.')
+    queued = boot_status(BOOT_SELECT, package_id(token))
+    if queued != {**before, 'queued': token}:
+        raise RuntimeError(f'Unexpected selection for {token}: {queued}')
+    return {**upload, **restart(queued)}
+
+
 def main():
+    global Camera
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--gphoto2', default='gphoto2', help='Path to the gphoto2 executable.')
     commands = parser.add_subparsers(dest='action', required=True)
@@ -304,6 +346,9 @@ def main():
     upload.add_argument('directory', type=Path, help='Directory containing Z72APP.BIN and Z72SLV.BIN.')
     upload.add_argument('--card', choices=('sd', 'cfb'), required=True)
     commands.add_parser('boot-status', help='Read queued and running developer package IDs.')
+    deploy_pair = commands.add_parser('deploy', help='Upload to the boot card, restart once and verify both E6 modules.')
+    deploy_pair.add_argument('directory', type=Path)
+    commands.add_parser('restart', help='Boot the queued trial or return from the running trial to stable.')
     activate = commands.add_parser('activate', help='Queue a staged pair for a single startup trial.')
     activate.add_argument('package_id', type=package_id)
     commands.add_parser('rollback', help='Cancel a queued trial and report whether a restart is needed.')
@@ -316,6 +361,13 @@ def main():
         command.add_argument('output', type=Path, help='New output directory.')
     args = parser.parse_args()
     try:
+        if os.name == 'nt' and args.action in ('deploy', 'restart', 'boot-status', 'wait-boot', 'stage', 'activate', 'rollback'):
+            try:
+                from z72_wpd import Camera
+            except ModuleNotFoundError as error:
+                if error.name != 'comtypes':
+                    raise
+                # Windows installations using libusb can still use PyUSB.
         if args.action == 'status':
             result = status()
         elif args.action == 'check-pair':
@@ -324,6 +376,10 @@ def main():
             result = stage(args.directory, args.card)
         elif args.action == 'boot-status':
             result = boot_status()
+        elif args.action == 'deploy':
+            result = deploy(args.directory)
+        elif args.action == 'restart':
+            result = restart(boot_status())
         elif args.action == 'activate':
             result = {**boot_status(BOOT_SELECT, args.package_id), 'restart_required': True}
         elif args.action == 'rollback':
