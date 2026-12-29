@@ -40,6 +40,11 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 - 照片和视频取景时，后屏和电子取景器顶栏同时显示 AF 区域和当前选定的识别主体，支持宽区域 S、L、C1、C2 和自动区域。通过照片 f2 临时切换主体时，图标同步更新。已通过 Z 7II 实机验证。 [图标对照和实机截图](docs/photo-af-area.md#af-status)
 - In photo and movie live view, the monitor and viewfinder show the active AF area and selected subject type together for Wide-area S, L, C1, C2 and Auto-area AF. The icon follows temporary changes made with the photo f2 subject cycle. Verified on a Z 7II. [Icon chart and screenshots](docs/photo-af-area.md#af-status-english)
 
+### 追焦优化 / AF-C tracking optimization
+
+- 照片拍摄菜单新增「追焦优化」，默认关闭。使用照片 AF-C 拍摄鸟类或飞机时，原厂仍能跟住同一目标就可继续更新位置，减少旧识别结果把对焦框拉回原位的情况。自动区域 AF（鸟类）还会在跟丢时尝试从附近找回鸟头。已通过 Z 7II 实机验证。 [使用说明与实机截图](docs/afc-tracking.md)
+- The Photo Shooting Menu adds **AF-C tracking optimization**, off by default. In photo AF-C with Birds or Aircraft selected, the camera can keep tracking the same subject between detections, reducing jumps back to an older position. Auto-area AF (birds) can also search near the last detected head when tracking is lost. Verified on a Z 7II. [Guide](docs/afc-tracking.md#english)
+
 ## v0.47.0
 
 ### 开发者模式 / Developer mode
