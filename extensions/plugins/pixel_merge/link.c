@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MIT */
 #include "link.h"
 #include "link_platform.h"
+#include "import.h"
 #include "bank_file.h"
 #include "dcim_catalog.h"
 #include "dcim_identity.h"
@@ -49,6 +50,7 @@ static u32 links,changes,owed; /* owed: bank writes still to make. */
 static struct link_token pending,ring[LINK_RING];
 static u32 head,tail;
 static u32 table_lock,card_lock,ready,busy;
+static u32 deleting,delete_count;
 static u32 deleted,kept,dropped;
 static struct link_buffer buffers[2];
 static u32 active_bank;
@@ -111,10 +113,29 @@ static int valid_record(const struct link_record *record)
         record->file.path[0]==(char)('A'+dcim_id_card(record->proxy)) && record->file.size && !record->file.high;
 }
 
-static u32 find_link(u32 proxy)
+/* On exFAT the catalogue converts file times to the camera's time zone, so a new zone or
+ * summer time moves them by a multiple of 15 minutes. The high half is the time of day in
+ * FAT format: hour, minute, two seconds. The card keeps the rest of the identity. */
+static int same_time(u32 a,u32 b)
+{
+    if (((a^b)>>16)&31u) return 0;
+    u32 x=(a>>21)&63u,y=(b>>21)&63u;
+    while (x>=15) x-=15;
+    while (y>=15) y-=15;
+    return x==y;
+}
+
+/* Photos on two cards can share a DCF number, so a number may have several links. */
+static int same_photo(const struct link_record *link,u32 proxy,const struct z72_file_identity *now)
+{
+    return link->proxy==proxy && same_time(now->time,link->time) &&
+        now->size==link->size && now->high==link->high;
+}
+
+static u32 find_record(const struct link_record *record)
 {
     u32 i=0;
-    while (i<links && table[i].proxy!=proxy) ++i;
+    while (i<links && !same_record(&table[i],record)) ++i;
     return i;
 }
 
@@ -222,13 +243,76 @@ static int flush_index(void)
     return done;
 }
 
+/* The photo of a link: present unless the catalogue has nothing at its ID or has another
+ * file there (both size and time differ). A rated or rotated photo stays present. */
+static int linked_photo(const struct link_record *record)
+{
+    struct z72_file_identity now;
+    int found=z72_file_identity(record->proxy,&now,0);
+    if (found!=1) return found;
+    return (now.size==record->size && now.high==record->high) || same_time(now.time,record->time);
+}
+
+/* Drop the links whose photo and merged file are both certainly absent from the card in
+ * their slot, as after a format. Only for a full table: another card may own them. */
+static void drop_stale_links(void)
+{
+    int found=0;
+    for (u32 i=0;;) {
+        struct link_record record;
+        table_wait();
+        const int more=i<links;
+        if (more) record=table[i];
+        table_done();
+        if (!more) break;
+        ++i;
+        if (link_ready_drive(dcim_id_card(record.proxy))!=record.file.path[0] || linked_photo(&record)) continue;
+        u32 file[10]={0};
+        Z72_CARD_CALL(0x104d3c01u,void,u32 *,const char *)(file,record.file.path);
+        const u32 status=Z72_CARD_CALL(0x104d3c05u,u32,u32 *,u32,u32)(file,0,0);
+        if (status==FS_OK) (void)card_close(file);
+        if (status!=LINK_MISSING) continue;
+        table_wait();
+        const u32 at=find_record(&record);
+        if (at<links) {
+            remove_link(at);
+            if (!LOAD(owed)) STORE(owed,1);
+            found=1;
+        }
+        table_done();
+        i=0;
+    }
+    if (found) (void)flush_index();
+}
+
+int merge_link_make_room(void)
+{
+    if (links==LINK_CAPACITY) drop_stale_links();
+    return links<LINK_CAPACITY;
+}
+
 int merge_link_forget(const char *path)
 {
     if (!LOAD(ready)) return 0;
-    table_wait();
     int found=0;
-    for (u32 i=links;i--;)
-        if (same_path(table[i].file.path,path)) { remove_link(i); found=1; }
+    for (u32 i=0;;) {
+        struct link_record record;
+        table_wait();
+        while (i<links && !same_path(table[i].file.path,path)) ++i;
+        const int more=i<links;
+        if (more) record=table[i];
+        table_done();
+        if (!more) break;
+        ++i;
+        /* Without its photo here the link belongs to another card, or matches nothing. */
+        if (!linked_photo(&record)) continue;
+        table_wait();
+        const u32 at=find_record(&record);
+        if (at<links) { remove_link(at); found=1; }
+        table_done();
+        i=0;
+    }
+    table_wait();
     for (u32 i=tail;i!=head;++i) {
         struct link_record *record=&ring[i&(LINK_RING-1)].record;
         if (same_path(record->file.path,path)) record->file.path[0]=0;
@@ -273,7 +357,7 @@ int merge_big_file_identify(const char *path,struct merge_big_file *file)
     return ok;
 }
 
-int merge_link_add(u32 proxy_id,const struct merge_big_file *file)
+static int add_link(u32 proxy_id,const struct merge_big_file *file,int evict)
 {
     if (!LOAD(ready) || !dcim_card_id(proxy_id) || !link_path(file->path)) return 0;
     struct z72_file_identity copy;
@@ -281,21 +365,56 @@ int merge_link_add(u32 proxy_id,const struct merge_big_file *file)
     struct link_record record={proxy_id,copy.time,copy.size,copy.high,{{0},file->size,file->high,file->hash}};
     for (u32 i=0;file->path[i];++i) record.file.path[i]=file->path[i];
     if (!valid_record(&record)) return 0;
+    (void)merge_link_make_room();
     table_wait();
-    u32 i=find_link(proxy_id);
-    if (i<links) remove_link(i);
+    u32 i;
+    for (i=links;i--;) if (same_photo(&table[i],proxy_id,&copy)) remove_link(i);
+    if (links==LINK_CAPACITY && !evict) {
+        table_done();
+        return 0;
+    }
     /* The oldest link leaves: its big file simply stays. */
     if (links==LINK_CAPACITY) remove_link(0);
     table[links++]=record;
     ++changes;
     if (!LOAD(owed)) STORE(owed,1);
     table_done();
-    if (flush_index()) return 1;
+    /* An imported photo keeps its link in memory when the write fails: the link worker
+     * writes it later, and no second photo is made for the file meanwhile. */
+    if (flush_index() || !evict) return 1;
     table_wait();
-    i=find_link(proxy_id);
-    if (i<links && same_record(&table[i],&record)) remove_link(i);
+    i=find_record(&record);
+    if (i<links) remove_link(i);
     table_done();
     return 0;
+}
+
+int merge_link_add(u32 proxy_id,const struct merge_big_file *file) { return add_link(proxy_id,file,1); }
+int merge_link_add_new(u32 proxy_id,const struct merge_big_file *file) { return add_link(proxy_id,file,0); }
+
+int merge_link_import_ready(void) { return LOAD(ready) && z72_card_watch_ready(); }
+
+int merge_link_import_blocked(void)
+{
+    return LOAD(deleting) || LOAD(head)!=LOAD(tail) || LOAD(owed);
+}
+
+u32 merge_link_delete_count(void) { return LOAD(delete_count); }
+u32 merge_link_finished(void) { return deleted+kept+dropped; }
+
+void merge_link_hold(int held)
+{
+    STORE(busy,(u32)held);
+    __atomic_thread_fence(__ATOMIC_SEQ_CST);
+}
+
+int merge_link_probe(void)
+{
+    if (!LOAD(ready)) return 0;
+    table_wait();
+    if (!LOAD(owed)) STORE(owed,1);
+    table_done();
+    return flush_index();
 }
 
 int merge_link_busy(void)
@@ -318,28 +437,39 @@ static int copy_gone(u32 proxy)
     return z72_file_identity(proxy,&now,0)==0 && z72_file_identity(proxy|1u,&now,0)==0;
 }
 
-/* On exFAT the catalogue converts file times to the camera's time zone, so a new zone or
- * summer time moves them by a multiple of 15 minutes. The high half is the time of day in
- * FAT format: hour, minute, two seconds. The card keeps the rest of the identity. */
-static int same_time(u32 a,u32 b)
+int merge_link_present(const char *path)
 {
-    if (((a^b)>>16)&31u) return 0;
-    u32 x=(a>>21)&63u,y=(b>>21)&63u;
-    while (x>=15) x-=15;
-    while (y>=15) y-=15;
-    return x==y;
+    int result=0;
+    for (u32 i=0;;) {
+        struct link_record record;
+        table_wait();
+        while (i<links && !same_path(table[i].file.path,path)) ++i;
+        const int more=i<links;
+        if (more) record=table[i];
+        table_done();
+        if (!more) return result;
+        const int found=linked_photo(&record);
+        if (found==1) return 1;
+        if (found<0) result=-1;
+        else if (!result) result=-2;
+        ++i;
+    }
 }
 
 static u32 link_before(u32 id,u32 mode,u32 cascade)
 {
     (void)mode;
+    /* The importer waits from here until the link is gone or kept (link_after). */
+    STORE(deleting,1);
+    STORE(delete_count,delete_count+1);
+    __atomic_thread_fence(__ATOMIC_SEQ_CST);
     if (!LOAD(ready) || !z72_card_watch_ready() || !dcim_card_id(id) ||
         !table_try(PLAYBACK_TRIES)) return 0;
-    u32 i=find_link(id);
-    int found=i<links;
-    if (found) pending.record=table[i];
+    u32 i=0;
+    while (i<links && table[i].proxy!=id) ++i;
+    const int linked=i<links;
     table_done();
-    if (!found) return 0;
+    if (!linked) return 0;
     u32 card=dcim_id_card(id);
     pending.handle=z72_card_handle(card);
     pending.generation=z72_card_generation(card);
@@ -347,17 +477,25 @@ static u32 link_before(u32 id,u32 mode,u32 cascade)
     if (!pending.handle || link_ready_drive(card)!=(char)('A'+card)) return 0;
     struct z72_file_identity now;
     int protected=1;
-    return z72_file_identity(id,&now,&protected)==1 && !protected && same_time(now.time,pending.record.time) &&
-        now.size==pending.record.size && now.high==pending.record.high;
+    if (z72_file_identity(id,&now,&protected)!=1 || protected || !table_try(PLAYBACK_TRIES)) return 0;
+    /* Exactly one link must describe this photo. */
+    u32 matches=0;
+    for (i=0;i<links;++i)
+        if (same_photo(&table[i],id,&now)) {
+            pending.record=table[i];
+            ++matches;
+        }
+    table_done();
+    return matches==1;
 }
 
-static void link_after(u32 matched,u32 result)
+static void match_after(u32 matched,u32 result)
 {
     if (!matched || result || !copy_gone(pending.record.proxy) || !same_card(&pending) ||
         !table_try(PLAYBACK_TRIES)) return;
     /* A new merge may have purged the link meanwhile. */
-    u32 i=find_link(pending.record.proxy);
-    if (i<links && same_record(&table[i],&pending.record)) {
+    u32 i=find_record(&pending.record);
+    if (i<links) {
         remove_link(i);
         if (!LOAD(owed)) STORE(owed,1);
         if (pending.cascade) {
@@ -368,6 +506,12 @@ static void link_after(u32 matched,u32 result)
         }
     }
     table_done();
+}
+
+static void link_after(u32 matched,u32 result)
+{
+    match_after(matched,result);
+    STORE(deleting,0);
 }
 
 /* The only delete of a merged file. */
@@ -409,6 +553,7 @@ static void link_worker(void *unused)
     for (;;) {
         link_sleep(250);
         link_step();
+        merge_import_step();
     }
 }
 
@@ -422,6 +567,7 @@ void merge_link_collect(struct z72_diagnostic_log *log)
     z72_diagnostics_u32(log,"deleted",deleted);
     z72_diagnostics_u32(log,"kept",kept);
     z72_diagnostics_u32(log,"dropped",dropped);
+    merge_import_collect(log);
 }
 
 static void link_update(void)
@@ -436,5 +582,5 @@ static const struct z72_delete_observer link_observer={link_before,link_after};
 static const struct z72_diagnostics_source link_diagnostics={"merge_link",merge_link_collect};
 __attribute__((visibility("hidden"))) const struct z72_feature z72_merge_link={
     .load_settings=load_index,.update_live=link_update,.deletes=&link_observer,
-    .diagnostics=&link_diagnostics
+    .observe_shutter=merge_import_touch,.diagnostics=&link_diagnostics
 };

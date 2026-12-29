@@ -3,8 +3,9 @@
 # Build the card fault harnesses into WORKDIR (host only, nothing is sent to a camera):
 #   WORKDIR/card_sim       pixel_merge output.c + advanced.h with the card model of card_sim.c
 #   WORKDIR/lens_exif_sim  lens_exif rewrite.c on an in-memory card (lens_exif_sim.c)
-# card_sim also runs the playback proxy and its link (proxy.c, link.c); link_e2e.py drives
-# the whole path from merge to delete with four NEFs of a series.
+# card_sim also runs the playback proxy and its link (proxy.c, link.c) and the import of merged
+# files (import.c, merged_file.c); link_e2e.py drives the whole path from merge to delete and
+# import_e2e.py the import, with four NEFs of a series.
 # The camera sources are compiled unchanged; only their CALL macros are redirected to the
 # host stubs, as in camera_glue_harness/run.sh.
 # Usage: build.sh WORKDIR
@@ -14,7 +15,7 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/../../../.." && pwd)"
 E="$ROOT/extensions"
 mkdir -p "$W/pm" "$W/inc"
-cp "$E"/plugins/pixel_merge/*.h "$E"/plugins/pixel_merge/{output,proxy,link}.c "$W/pm/"
+cp "$E"/plugins/pixel_merge/*.h "$E"/plugins/pixel_merge/{output,proxy,link,import,merged_file}.c "$W/pm/"
 ln -sfn "$E/plugins/pixel_merge/core" "$W/pm/core"
 cp "$E"/sdk/storage/{card_read,card_slots,dcim_catalog,exif_ifd,dcf_jpeg,bank_file,dcim_identity}.h "$W/inc/"
 cp "$E/sdk/core/photo_capture_state.h" "$W/inc/"
@@ -47,14 +48,14 @@ sub(W+'/nef_file.c','#define CALL(a,r,...) ((r (*)(__VA_ARGS__))(a))','#define C
 PY
 C="$E/plugins/pixel_merge/core"
 cp "$HERE/card_sim.c" "$W/"
-cp "$HERE/link_sim.c" "$W/pm/"
-for unit in proxy dcf_jpeg link_sim; do
+cp "$HERE/link_sim.c" "$HERE/import_sim.c" "$W/pm/"
+for unit in proxy dcf_jpeg merged_file link_sim import_sim; do
     ${HARNESS_CC:-cc} ${HARNESS_CFLAGS:--O2} -w -DZ72_PIXEL_MERGE_PEER -include "$W/harness.h" \
        -I"$W" -I"$W/inc" -I"$E/sdk/core" -I"$E/sdk/abi" -I"$E/sdk" -I"$E/sdk/playback" -I"$E/sdk/settings" -I"$E/sdk/movie" -I"$E/sdk/menu" -I"$E/sdk/display" -I"$C" -c "$W/pm/$unit.c" -o "$W/$unit.o"
 done
 ${HARNESS_CC:-cc} ${HARNESS_CFLAGS:--O2} -pthread -w -include "$W/harness.h" -I"$W" -I"$W/inc" -I"$E/sdk/core" -I"$E/sdk/abi" -I"$E/sdk" -I"$E/sdk/playback" -I"$E/sdk/settings" -I"$E/sdk/movie" -I"$E/sdk/menu" -I"$E/sdk/display" -I"$C" \
    "$W/card_sim.c" "$W/nef_file.c" "$C/ps_common.c" "$C/ps_align.c" "$C/ps_merge.c" "$C/ps_dng.c" \
-   "$C/ps_lens.c" "$W/proxy.o" "$W/dcf_jpeg.o" "$W/link_sim.o" -o "$W/card_sim"
+   "$C/ps_lens.c" "$W/proxy.o" "$W/dcf_jpeg.o" "$W/merged_file.o" "$W/link_sim.o" "$W/import_sim.o" -o "$W/card_sim"
 if [ "${HARNESS_DUAL:-0}" = 1 ]; then
     bash "$HERE/dual/build.sh" "$W" "$E"
 fi

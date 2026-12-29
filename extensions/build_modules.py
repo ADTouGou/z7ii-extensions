@@ -109,7 +109,7 @@ FEATURES = {
                         # lens table: MIT code + CC BY-SA 3.0 data (core/ps_lens_db.h, Lensfun)
                         "pixel_merge/core/ps_lens.c"),
     # Merged-picture links: deleting the DCIM copy of a merge deletes the file in Synthesis.
-    "z72_merge_link": ("pixel_merge/link.c",),
+    "z72_merge_link": ("pixel_merge/link.c", "pixel_merge/import.c", "pixel_merge/merged_file.c"),
     "z72_release_mode": ("release_mode/settings.c",),
     "z72_shoulder_countdown": ("shoulder_countdown/countdown.c",),
     "z72_pixel_shift": ("pixel_shift/capture.c", "pixel_shift/menu.c", "pixel_shift/nef.c", "pixel_shift/settings.c"),
@@ -301,7 +301,10 @@ def build(*, defines=("Z72_BIRD_S4",), menu_scroll_trace=False):
                             f'{{{entries}}};\n', encoding="ascii")
         return module.build(*sources, registry, sdk_dir=SDK, include_dirs=includes,
                             defines=defines, check_sources=inline_hooks.check, max_memory=MAIN_CARD_MEMORY,
-                            source_flags=((record_source, ("-mcpu=cortex-a7", "-O3")),))
+                            source_flags=((record_source, ("-mcpu=cortex-a7", "-O3")),
+                                          # The full-size playback copy of a merge encodes 45 MP.
+                                          *((unit, ("-O3",)) for unit in sources
+                                            if Path(unit).name in ("proxy.c", "dcf_jpeg.c"))))
 
 
 def main():

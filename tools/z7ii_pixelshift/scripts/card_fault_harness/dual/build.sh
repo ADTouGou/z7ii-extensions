@@ -27,4 +27,4 @@ slave=(-DZ72_PIXEL_MERGE_PEER -DZ72_SUBJECT_AF_SLAVE)
 "$CC" "${flags[@]}" "${slave[@]}" -Dps_merge=host_slave_merge -Dps_merge_memory=host_slave_memory \
   -c "$D/core/ps_merge.c" -o "$D/slave.o"
 "$CC" "${flags[@]}" -DZ72_PIXEL_MERGE_PEER -DHARNESS_DUAL "$W/card_sim.c" "$W/nef_file.c" \
-  "$HERE/host.c" "$W/proxy.o" "$W/dcf_jpeg.o" "$W/link_sim.o" "$D/post.o" "$D/slave.o" "${objects[@]}" -o "$W/dual_sim"
+  "$HERE/host.c" "$W/proxy.o" "$W/dcf_jpeg.o" "$W/merged_file.o" "$W/link_sim.o" "$W/import_sim.o" "$D/post.o" "$D/slave.o" "${objects[@]}" -o "$W/dual_sim"

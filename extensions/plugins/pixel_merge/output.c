@@ -682,6 +682,7 @@ void merge_output_log(struct z72_diagnostic_log *log)
 #endif
 
 /* What proxy.c reads back. The writers fill the layout, the commit fills the name. */
+static struct merge_metadata merge_first_metadata;  /* filled by merge_prepare */
 static struct merge_picture merge_picture_state;
 static unsigned merge_picture_ready;
 
@@ -694,6 +695,7 @@ static void merge_picture_layout(unsigned format,unsigned width,unsigned height,
     picture->height=height;
     picture->data=data;
     picture->orientation=color->orientation;
+    picture->metadata=&merge_first_metadata;
     const int advanced=format==MERGE_DNG_FAST || format==MERGE_DNG_ADAPTIVE;
     for (unsigned c=0;c<3;++c) {
         /* The advanced DNG stores black-subtracted samples without white balance. */
@@ -1378,10 +1380,11 @@ const struct merge_picture *merge_picture_last(void)
     return merge_picture_ready ? &merge_picture_state : 0;
 }
 
-void merge_picture_render(unsigned short *samples,unsigned pixels)
+void merge_picture_render(const struct merge_picture *picture,unsigned short *samples,
+                          unsigned pixels)
 {
     merge_render_prepare();
-    merge_render(samples,pixels,0,merge_picture_state.black,merge_picture_state.gain);
+    merge_render(samples,pixels,0,picture->black,picture->gain);
 }
 
 static unsigned merge_exif_text(struct merge_tiff_ifd *ifd,const char *text,unsigned *bytes)
@@ -1411,8 +1414,9 @@ static void merge_clock_text(char out[20],const unsigned char stamp[12])
     }
 }
 
-void merge_picture_exif(unsigned char header[MERGE_HEADER_BYTES],unsigned width,unsigned height,
-                        const unsigned char stamp[12],unsigned thumbnail_bytes)
+void merge_picture_exif(const struct merge_picture *picture,unsigned char header[MERGE_HEADER_BYTES],
+                        unsigned width,unsigned height,const unsigned char stamp[12],
+                        unsigned thumbnail_bytes)
 {
     enum { PROXY_EXIF=176, PROXY_INTEROP=448, PROXY_THUMB=480, PROXY_VALUES=576 };
     _Static_assert(10+11*12+4<=PROXY_EXIF && PROXY_EXIF+2+22*12+4<=PROXY_INTEROP &&
@@ -1420,20 +1424,20 @@ void merge_picture_exif(unsigned char header[MERGE_HEADER_BYTES],unsigned width,
                    "Proxy directories do not overlap");
     _Static_assert(PROXY_VALUES+2*32+4*8+20+8+16+2*64+24+28+20+8<=MERGE_HEADER_BYTES,
                    "Proxy values fit");
-    const struct merge_metadata *metadata=&merge_first_metadata;
+    const struct merge_metadata *metadata=picture->metadata;
     unsigned values=PROXY_VALUES;
     struct merge_tiff_ifd image={header,8,10,&values};
     struct merge_tiff_ifd exif={header,PROXY_EXIF,PROXY_EXIF+2,&values};
     struct merge_tiff_ifd interop={header,PROXY_INTEROP,PROXY_INTEROP+2,&values};
     struct merge_tiff_ifd thumb={header,PROXY_THUMB,PROXY_THUMB+2,&values};
-    const unsigned orientation=merge_picture_state.orientation;
+    const unsigned orientation=picture->orientation;
     for (unsigned i=0;i<MERGE_HEADER_BYTES;++i) header[i]=0;
     nx_put(header,0x002a4949u,4);
     nx_put(header+4,image.start,4);
 
     /* "MERGED PSnnnnnn.EXT" */
     char description[24]="MERGED ";
-    const char *name=merge_picture_state.path+MERGE_OUTPUT_NAME_OFFSET;
+    const char *name=picture->path+MERGE_OUTPUT_NAME_OFFSET;
     for (unsigned i=0;7+i<sizeof(description)-1 && name[i];++i) description[7+i]=name[i];
     char date[20];
     merge_clock_text(date,stamp);

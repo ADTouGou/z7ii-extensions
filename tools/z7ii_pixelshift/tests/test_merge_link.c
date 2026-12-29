@@ -181,6 +181,10 @@ static int link_powering_off(void) { return power_off; }
 static int link_merge_active(void) { return merging; }
 static void link_sleep(unsigned milliseconds) { (void)milliseconds; }
 static int link_start_task(void (*worker)(void *)) { (void)worker; return 1; }
+/* The importer has its own test (test_merge_import.c). */
+void merge_import_step(void) {}
+void merge_import_touch(z72_u32 event) { (void)event; }
+void merge_import_collect(struct z72_diagnostic_log *log) { (void)log; }
 enum z72_inline_result z72_card_watch_install(void) { return Z72_INLINE_READY; }
 int z72_card_watch_ready(void) { return watch_ready; }
 z72_u32 z72_card_handle(z72_u32 card) { return handles[card]; }
@@ -224,6 +228,13 @@ static void reset(const char *name)
     power_off=merging=0; watch_ready=1;
     handles[0]=0x1000; handles[1]=0x2000; generation[0]=3; generation[1]=7;
     reboot();
+}
+
+static u32 find_link(z72_u32 proxy)
+{
+    u32 i=0;
+    while (i<links && table[i].proxy!=proxy) ++i;
+    return i;
 }
 
 static int link_one(z72_u32 proxy,const char *path)
@@ -501,6 +512,48 @@ static void test_purge(void)
     CHECK(big()); CHECK(find_file("B:\\Synthesis\\PS000002.DNG")<0);
 }
 
+/* Two data cards in one slot whose photos have the same DCF number. */
+static void test_two_cards(void)
+{
+    static const char other[]="B:\\Synthesis\\PS000009.JPG";
+    for (int order=0;order<2;++order) {
+        standard("two cards, one number");
+        const struct entry first=*find_entry(PROXY);
+        ++generation[1];
+        struct entry *e=find_entry(PROXY);
+        e->time^=9u<<16; e->size+=77;
+        const struct entry second=*e;
+        put_file(other,5000,2);
+        CHECK(link_one(PROXY,other)); CHECK(links==2);
+        CHECK(merge_link_present(other)==1); CHECK(merge_link_present(BIG)==-2);
+        *e=order ? second : first;
+        CHECK(merge_link_present(order ? other : BIG)==1);
+        reboot();
+        stock_delete(PROXY,1,0); run();
+        CHECK(big()==order); CHECK((find_file(other)>=0)==!order); CHECK(links==1);
+    }
+
+    standard("a merge on this card keeps the link of another card");
+    remove_entry(PROXY); drop_file(find_file(BIG));
+    CHECK(merge_link_forget(BIG)); CHECK(links==1);
+
+    standard("full table of files that are gone");
+    for (links=1;links<LINK_CAPACITY;++links) {
+        table[links]=table[0];
+        table[links].proxy=ID(1,1000+links);
+        memcpy(table[links].file.path+13,"PS100000",8);
+        if (links==5) add_entry(table[links].proxy)->time=table[links].time;
+    }
+    put_file("B:\\Synthesis\\PS100000.NEFX",100,1);
+    CHECK(!merge_link_make_room()); CHECK(links==LINK_CAPACITY);
+    unreadable="B:\\Synthesis\\PS100000.NEFX";
+    CHECK(!merge_link_make_room());
+    unreadable=0; drop_file(find_file("B:\\Synthesis\\PS100000.NEFX"));
+    ready_letter[1]=0; CHECK(!merge_link_make_room()); ready_letter[1]='B';
+    CHECK(merge_link_make_room()); CHECK(links==2); CHECK(!owed);
+    reboot(); CHECK(links==2);
+}
+
 static void test_index(void)
 {
     standard("both banks corrupt");
@@ -639,6 +692,7 @@ int main(void)
     test_big_file();
     test_paths();
     test_purge();
+    test_two_cards();
     test_index();
     test_capacity();
     test_worker();

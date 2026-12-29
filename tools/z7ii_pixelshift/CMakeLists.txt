@@ -90,6 +90,15 @@ foreach(name test_merge_link test_delete_hooks)
   target_compile_options(${name} PRIVATE -Wno-pointer-to-int-cast -Wno-int-to-pointer-cast)
 endforeach()
 
+# Import of merged files already on the card: the file reader, and the rules of the importer.
+foreach(name test_merged_file test_merge_import)
+  set(sdk ${CMAKE_CURRENT_SOURCE_DIR}/../../extensions/sdk)
+  target_include_directories(${name} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests/stubs_delete ${sdk}/abi ${sdk}/core
+                             ${sdk}/menu ${sdk}/movie ${sdk}/display ${sdk}/settings ${sdk}/playback ${sdk}/storage
+                             ${CMAKE_CURRENT_SOURCE_DIR}/../../extensions/plugins/pixel_merge)
+  target_compile_options(${name} PRIVATE -Wno-pointer-to-int-cast -Wno-int-to-pointer-cast)
+endforeach()
+
 # The generated lens table (core/ps_lens_db.h) must match its inputs. test_lens also gets a
 # table generated from a made-up fixture (vignetting, TCA, distortion) in the build directory.
 find_package(Python3 COMPONENTS Interpreter)

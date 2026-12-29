@@ -46,11 +46,47 @@ static void merge_diagnostics(struct z72_diagnostic_log *log)
 static const struct z72_diagnostics_source merge_diagnostic_source={"pixel_merge",merge_diagnostics};
 #endif
 
+/* Percent of the progress bar for writing the merged file; the rest is the playback copy. */
+enum { MERGE_SHARE=80 };
+
+/* No integer divide instruction on the Cortex-A9. The quotient is below 1<<16. */
+static unsigned job_ratio(unsigned numerator,unsigned denominator)
+{
+    unsigned quotient=0;
+    for (unsigned bit=1u<<15;bit;bit>>=1)
+        if ((quotient|bit)*denominator<=numerator) quotient|=bit;
+    return quotient;
+}
+
 static void progress(unsigned percent)
 {
     /* 100 waits for the playback copy. */
     if (percent>99) percent=99;
+    percent=job_ratio(percent*MERGE_SHARE,100);
     if (percent!=LOAD(job.percent)) STORE(job.percent,percent);
+}
+
+/* The playback copy: its progress follows the merge's, and its encoder borrows the helper. */
+static void proxy_progress(unsigned percent)
+{
+    const unsigned total=MERGE_SHARE+job_ratio((99-MERGE_SHARE)*percent,100);
+    if (total>LOAD(job.percent)) STORE(job.percent,total);
+}
+
+static void proxy_other(void *ctx,unsigned lane,unsigned unused)
+{
+    (void)unused;
+    const struct { void (*run)(void *,unsigned); void *arg; } *call=ctx;
+    call->run(call->arg,lane);
+}
+
+static void proxy_parallel(void (*run)(void *,unsigned),void *arg)
+{
+    struct { void (*run)(void *,unsigned); void *arg; } call={run,arg};
+    ps_assist_offer(&assist,proxy_other,&call,1,0);
+    run(arg,0);
+    if (ps_assist_withdraw(&assist)) run(arg,1);
+    else while (ps_assist_state(&assist)==PS_RUNNING) merge_sleep(1);
 }
 
 /* Leaving the progress screen (any other menu page, playback or shooting) cancels the
@@ -77,7 +113,9 @@ static void merge_worker(void *arg)
             z72_pixel_merge_peer_reset();
 #endif
             /* A linked delete that was already running finishes first. */
-            while (merge_link_busy() && !merge_stop_requested()) merge_sleep(20);
+            /* So does a photo import, which stops when a merge starts. Both share the
+             * playback copy code with this task. */
+            while (merge_link_busy()) merge_sleep(20);
             unsigned result=merge_write_image(selected_group.ids,selected_group.count,merge_stop_requested,
                                               &ca,&used,output_format,progress,helper_started ? &assist : 0);
             STORE(assist.state,PS_ASLEEP);
@@ -91,7 +129,10 @@ static void merge_worker(void *arg)
             /* The job stays in MERGE_WRITING, so the shutter stays held. Cancelling now
              * only skips the proxy. */
             if (!result) {
-                merge_proxy_save(merge_stop_requested);
+                STORE(assist.state,helper_started ? PS_IDLE : PS_ASLEEP);
+                merge_proxy_save(merge_stop_requested,proxy_progress,
+                                 helper_started ? proxy_parallel : 0);
+                STORE(assist.state,PS_ASLEEP);
                 STORE(job.percent,100);
             }
         } else {

@@ -4,7 +4,7 @@
 # (extensions/sdk/core/native_task.h: 8192-byte stack):
 #   pixel_merge/job.c       merge_worker (merge, gallery scan), menu_watcher, merge_helper
 #   lens_exif/service.c     lx_worker
-#   pixel_merge/link.c      link_worker
+#   pixel_merge/link.c      link_worker (linked deletes, import.c)
 # Companion tasks use their own image and budgets (mg_peer_worker 12288,
 # post_helper_task 8192). Check those from the A7 build separately.
 # Builds every translation unit of extensions/build_modules.py with the module flags of
@@ -134,13 +134,29 @@ build_units "$CPU" "$W/units.txt" obj
 #    pixel_merge worker: the stop/progress callbacks of merge_write_image and
 #    merge_gallery_scan (job.c), both assignments claimed by merge_helper, and
 #    the ps_core callbacks installed by advanced.h.
+#    The shared DCF writer (sdk/storage/dcf_jpeg.c) calls back into its two users; the
+#    playback copy also into proxy.c for the bands of its large main image, into job.c for
+#    the progress bar and the second lane, and each lane is dcf_lane.
+DCF_TYPES=(
+  --override 'dcf_jpeg_save=proxy_allowed,shot_allowed,proxy_full_done,proxy_exif,shot_exif'
+  --override 'dcf_save=proxy_allowed,shot_allowed,proxy_full_done,proxy_exif,shot_exif'
+  --override 'dcf_encode=proxy_allowed,shot_allowed,proxy_exif,shot_exif'
+  --override 'dcf_encode_bands=proxy_allowed,proxy_full_load,proxy_parallel,dcf_lane'
+  --override 'merge_jpeg_header_sampling=proxy_exif,shot_exif'
+  --override 'dcf_lane=proxy_allowed,proxy_full_fill,proxy_mark'
+  --override 'dcf_fill=proxy_full_fill,proxy_mark'
+  --override 'dcf_store=proxy_allowed,shot_allowed,proxy_copy,shot_stage'
+  --override 'proxy_full_load=proxy_progress'
+  --override 'proxy_parallel=dcf_lane'
+)
 MERGE_TYPES=(
+  --override 'proxy_other=dcf_lane'
   --type-override 'i32()=merge_stop_requested'
   --type-override 'void(i32)=progress@plugins~pixel_merge~job'
   --type-override 'i32(ptr)=adv_cancelled,adv_ticks_us'
   --type-override 'void(ptr)=adv_yield'
   --type-override 'void(ptr,i32)=adv_progress'
-  --type-override 'void(ptr,i32,i32)=merge_cached_rows,mg_slice'
+  --type-override 'void(ptr,i32,i32)=merge_cached_rows,mg_slice,proxy_other'
   --type-override 'i32(ptr,i32,i32,ptr)=adv_emit_rows'
   --type-override 'i32(ptr,i32,i32,i32,ptr)=adv_read_rows'
   --type-override 'i32(ptr,ptr,i32)=adv_write'
@@ -150,9 +166,7 @@ MERGE_TYPES=(
   # adv_pump_peer passes adv_write_rows, which writes directly. Using the
   # sink's adv_emit_rows here instead would imply a recursive peer pump.
   --override 'merge_stream_service=adv_write_rows,adv_peer_packed,adv_peer_bytes,adv_read_rows'
-  # The shared DCF writer (sdk/storage/dcf_jpeg.c) calls back into its two users.
-  --override 'dcf_encode=proxy_allowed,shot_allowed,proxy_exif,shot_exif'
-  --override 'dcf_store=proxy_allowed,shot_allowed,proxy_copy,shot_stage'
+  "${DCF_TYPES[@]}"
 )
 #    z72_photo_capture_owned (sdk/core/features.c) calls every feature's owns_photo_capture
 #    hook: take the list from the sources so that a new hook is included automatically.
@@ -168,8 +182,15 @@ echo "== pixel_merge tasks (job.c) =="
 "${G[@]}" --stack 8192 --entry merge_worker --entry menu_watcher --entry merge_helper "${MERGE_TYPES[@]}" "${COMMON[@]}" \
   --trace ps_align --trace ps_merge "${stems[@]}" || rc=1
 echo
-echo "== merged-picture link task (link.c) =="
-"${G[@]}" --stack 8192 --entry link_worker "${stems[@]}" || rc=1
+echo "== merged-picture link task (link.c, import.c) =="
+#    The importer saves a playback copy from this task: the same DCF writer callbacks, its own
+#    stop poll (also the one proxy.c calls) and the header reader of merged_file.c.
+LINK_TYPES=(
+  --type-override 'i32()=import_stop@plugins~pixel_merge~import'
+  --type-override 'i32(ptr,i32,ptr,i32)=import_read'
+  "${DCF_TYPES[@]}"
+)
+"${G[@]}" --stack 8192 --entry link_worker "${LINK_TYPES[@]}" "${COMMON[@]}" "${stems[@]}" || rc=1
 echo
 echo "== lens_exif task (service.c) =="
 #    lens_exif worker: the power-off/capture poll that lens_exif_rewrite calls before each write.

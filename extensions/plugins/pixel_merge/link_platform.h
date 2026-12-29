@@ -18,7 +18,12 @@ static inline int link_start_task(void (*worker)(void *))
     static _Alignas(4) unsigned char descriptor[28];
     static z72_u32 control[8];
     const unsigned char *original=z72_native_task_template();
-    return original && z72_native_task_start(original,descriptor,control,worker,1);
+    if (!original) return 0;
+    /* Importing encodes photos: run below the native GUI, as the merge helper does. */
+    z72_u32 low[7];
+    for (z72_u32 i=0;i<sizeof(low);++i) ((unsigned char *)low)[i]=original[i];
+    low[1]=30;
+    return z72_native_task_start((const unsigned char *)low,descriptor,control,worker,1);
 }
 
 #endif

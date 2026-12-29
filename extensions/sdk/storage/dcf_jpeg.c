@@ -16,7 +16,7 @@ enum { THUMB_LIMIT=32768, SMALL_LIMIT=262144, MPF_BYTES=128, JPEG_MAX_WIDTH=3840
        EXIF_PREFIX=12+MERGE_HEADER_BYTES, PHOTO_DATE_OFFSET=0x2864 };
 enum { FILE_MISSING=0x043a0084u, DCF_WAIT_MS=10000, DCF_WAIT_STEP=25 };
 enum { NOTICE_EMPTY, NOTICE_COPYING, NOTICE_READY };
-static u32 busy,notice_id,notice_state,notice_payload[5];
+static u32 busy,wanted,notice_id,notice_state,notice_payload[5];
 
 struct merge_metadata {
     const struct dcf_jpeg *job;
@@ -68,9 +68,9 @@ static void merge_jpeg_exif(unsigned char *header,unsigned width,unsigned height
 
 /* DCF thumbnails require 4:2:2: two Y blocks and one each of Cb/Cr per 16x8 MCU.
  * Reuse the merge encoder's DCT, quantization, Huffman and byte-stuffing code. */
-static void dcf_mcu422(struct merge_jpeg *jpeg,const unsigned char *start,unsigned stride)
+static inline __attribute__((always_inline))
+void dcf_samples422(short blocks[4][64],const unsigned char *start,unsigned stride)
 {
-    short blocks[4][64];
     for (unsigned y=0;y<8;++y) for (unsigned x=0;x<8;++x) {
         const unsigned char *p=start+y*stride+6*x;
         unsigned block=x>>2,index=8*y+2*(x&3);
@@ -79,6 +79,12 @@ static void dcf_mcu422(struct merge_jpeg *jpeg,const unsigned char *start,unsign
         blocks[2][8*y+x]=(short)((-43*r-85*g+128*b+255)>>9);
         blocks[3][8*y+x]=(short)((128*r-107*g-21*b+255)>>9);
     }
+}
+
+static void dcf_mcu422(struct merge_jpeg *jpeg,const unsigned char *start,unsigned stride)
+{
+    short blocks[4][64];
+    dcf_samples422(blocks,start,stride);
     merge_jpeg_block(jpeg,blocks[0],0);merge_jpeg_block(jpeg,blocks[1],0);
     merge_jpeg_block(jpeg,blocks[2],1);merge_jpeg_block(jpeg,blocks[3],2);
 }
@@ -145,6 +151,145 @@ static u32 dcf_preview(struct jpeg_workspace *work,const struct dcf_jpeg *job,
     used-=EXIF_PREFIX-2;
     for (u32 i=2;i<used;++i) out[i]=out[i+EXIF_PREFIX-2];
     return used;
+}
+
+/* ---- a large main image, made in bands by one or two cores ---- */
+
+/* Each lane encodes one half of every 8-row band without byte stuffing. It predicts the DC
+ * values before its half from the pixels of the MCU there, and the halves are then joined
+ * into the stream bit by bit. The result is the same stream as one encoder writes. */
+enum { BAND_SEGMENTS=16, BAND_LANE_BYTES=1u<<20 };
+struct jpeg_lane {
+    struct merge_jpeg *jpeg;        /* tables, buffer and eight rows of RGB */
+    unsigned char *out;
+    u32 used;
+    struct { u32 end,bits,available; } segment[BAND_SEGMENTS];
+};
+struct jpeg_split {
+    const struct dcf_jpeg *job;
+    u32 y,rows,stop,full;
+    int dc[3];                      /* after the last MCU of the previous load */
+    int next_dc[3];                 /* the same for this load; lane 0 may still read dc */
+    struct jpeg_lane lane[2];
+};
+
+static u32 dcf_lane_bytes(u32 width) { return (sizeof(struct merge_jpeg)+24*width+63u)&~63u; }
+
+static void dcf_fill(struct jpeg_split *split,unsigned lane,u32 y,u32 x,u32 columns)
+{
+    const struct dcf_jpeg *job=split->job;
+    unsigned char *rgb=split->lane[lane].jpeg->rgb;
+    const u32 stride=3*job->main_width;
+    job->bands->fill(job,rgb,stride,y,x,columns,lane);
+    if (job->mark) job->mark(job,rgb,stride,y,job->main_width,job->main_height);
+}
+
+static void dcf_lane(void *arg,unsigned h)
+{
+    struct jpeg_split *split=arg;
+    const struct dcf_jpeg *job=split->job;
+    struct jpeg_lane *lane=&split->lane[h];
+    struct merge_jpeg *jpeg=lane->jpeg;
+    const u32 width=job->main_width,stride=3*width,half=(width>>5)<<4;
+    const u32 first=h ? half : 0,end=h ? width : half;
+    short blocks[4][64];
+    lane->used=0;
+    for (u32 band=0;band<split->rows>>3;++band) {
+        if (!h && !job->allowed(job,0)) __atomic_store_n(&split->stop,1,__ATOMIC_RELAXED);
+        if (__atomic_load_n(&split->stop,__ATOMIC_RELAXED)) return;
+        const u32 y=split->y+8*band;
+        if (h || band) {
+            /* The previous MCU in scan order: left of this half, or ending the band above. */
+            const u32 x=h ? half-16 : width-16;
+            dcf_fill(split,h,h ? y : y-8,x,16);
+            dcf_samples422(blocks,jpeg->rgb+3*x,stride);
+            for (u32 c=0;c<3;++c) {
+                merge_jpeg_transform(blocks[1+c]);
+                jpeg->dc[c]=merge_jpeg_quantize(blocks[1+c][0],jpeg->reciprocal[c!=0][0]);
+            }
+        } else for (u32 c=0;c<3;++c) jpeg->dc[c]=split->dc[c];
+        dcf_fill(split,h,y,first,end-first);
+        jpeg->used=jpeg->bits=jpeg->available=0;
+        for (u32 x=first;x<end;x+=16) {
+            dcf_samples422(blocks,jpeg->rgb+3*x,stride);
+            merge_jpeg_code_block(jpeg,blocks[0],0,1);
+            merge_jpeg_code_block(jpeg,blocks[1],0,1);
+            merge_jpeg_code_block(jpeg,blocks[2],1,1);
+            merge_jpeg_code_block(jpeg,blocks[3],2,1);
+            if (jpeg->used>MERGE_JPEG_BUFFER-MERGE_JPEG_MCU_MAX || x+16>=end) {
+                if (jpeg->used>BAND_LANE_BYTES-lane->used) {
+                    __atomic_store_n(&split->full,1,__ATOMIC_RELAXED);
+                    __atomic_store_n(&split->stop,1,__ATOMIC_RELAXED);
+                    return;
+                }
+                for (u32 i=0;i<jpeg->used;++i) lane->out[lane->used+i]=jpeg->buffer[i];
+                lane->used+=jpeg->used;
+                jpeg->used=0;
+            }
+        }
+        lane->segment[band].end=lane->used;
+        lane->segment[band].available=jpeg->available;
+        lane->segment[band].bits=jpeg->bits&((1u<<jpeg->available)-1u);
+    }
+    if (h) for (u32 c=0;c<3;++c) split->next_dc[c]=jpeg->dc[c];
+}
+
+static int dcf_join(struct merge_jpeg *jpeg,const struct jpeg_split *split)
+{
+    u32 at[2]={0,0};
+    for (u32 band=0;band<split->rows>>3;++band) for (u32 h=0;h<2;++h) {
+        const struct jpeg_lane *lane=&split->lane[h];
+        const u32 end=lane->segment[band].end;
+        while (at[h]<end) {
+            u32 n=end-at[h];
+            if (n>(MERGE_JPEG_BUFFER-MERGE_JPEG_MCU_MAX)/2) n=(MERGE_JPEG_BUFFER-MERGE_JPEG_MCU_MAX)/2;
+            for (const unsigned char *p=lane->out+at[h],*stop=p+n;p<stop;++p) merge_jpeg_put(jpeg,*p,8,0);
+            at[h]+=n;
+            if (!merge_jpeg_flush(0,jpeg)) return 0;
+        }
+        if (lane->segment[band].available)
+            merge_jpeg_put(jpeg,lane->segment[band].bits,lane->segment[band].available,0);
+    }
+    return 1;
+}
+
+static u32 dcf_encode_bands(struct jpeg_workspace *work,const struct dcf_jpeg *job,
+                            const struct merge_metadata *metadata,struct jpeg_split *split,
+                            unsigned char *out,u32 capacity)
+{
+    struct merge_jpeg *jpeg=(void *)work->encoder;
+    const u32 width=job->main_width,height=job->main_height;
+    stream.data=out;
+    stream.used=0;
+    stream.capacity=capacity;
+    merge_jpeg_header_sampling(jpeg,width,height,1,metadata,1);
+    if (job->coarse) {
+        /* The two DQT segments follow the Exif: marker, length, table number, 64 values. */
+        for (u32 i=0;i<2;++i) {
+            unsigned char *values=jpeg->buffer+12+MERGE_HEADER_BYTES+i*69+5;
+            for (u32 k=0;k<64;++k) {
+                values[k]=(unsigned char)(2*values[k]);
+                jpeg->reciprocal[i][k]>>=1;
+            }
+        }
+    }
+    for (u32 h=0;h<2;++h) {
+        const unsigned char *from=(const void *)jpeg;
+        unsigned char *to=(void *)split->lane[h].jpeg;
+        for (u32 i=0;i<__builtin_offsetof(struct merge_jpeg,width);++i) to[i]=from[i];
+    }
+    for (u32 y=0;y<height;y+=split->rows) {
+        split->y=y;
+        split->rows=height-y<job->bands->rows ? height-y : job->bands->rows;
+        if (!job->allowed(job,0) || !job->bands->load(job,y,split->rows)) return 0;
+        if (job->bands->parallel) job->bands->parallel(dcf_lane,split);
+        else { dcf_lane(split,0); dcf_lane(split,1); }
+        if (split->stop) return 0;
+        for (u32 c=0;c<3;++c) split->dc[c]=split->next_dc[c];
+        if (!dcf_join(jpeg,split)) { split->full=1; return 0; }
+    }
+    if (!merge_jpeg_finish(0,jpeg)) { split->full=1; return 0; }
+    return stream.used;
 }
 
 static void jpeg_put16(unsigned char *p,u32 value) { nx_put(p,value,2); }
@@ -329,18 +474,39 @@ static int dcf_save(const struct dcf_jpeg *job)
     struct z72_buffer workspace={0};
     u32 bytes=sizeof(struct jpeg_workspace)+job->main_limit+THUMB_LIMIT+SMALL_LIMIT+
         job->preview_limit+MPF_BYTES;
+    const u32 lane_bytes=job->bands ? dcf_lane_bytes(job->main_width) : 0;
+    if (job->bands) bytes+=64+sizeof(struct jpeg_split)+2*(lane_bytes+BAND_LANE_BYTES);
     if (!z72_buffer_acquire(&workspace,bytes,Z72_LOCAL_ONLY)) return jpeg_result(job,DCF_JPEG_WORKSPACE,0);
     struct jpeg_workspace *work=(void *)workspace.data;
     unsigned char *main_data=work->data,*thumb_data=main_data+job->main_limit,
         *small_data=thumb_data+THUMB_LIMIT,*preview_data=small_data+SMALL_LIMIT,
         *mpf=preview_data+job->preview_limit;
-    u32 thumb=dcf_preview(work,job,&metadata,DCF_JPEG_THUMB_WIDTH,DCF_JPEG_THUMB_HEIGHT,thumb_data,THUMB_LIMIT);
+    u32 main=0,full=0;
+    if (job->bands) {
+        /* The main image first: its bands also make the pixels of the previews. */
+        unsigned char *at=mpf+MPF_BYTES;
+        at+=(0u-(u32)(__UINTPTR_TYPE__)at)&63u;
+        struct jpeg_split *split=(void *)(at+2*(lane_bytes+BAND_LANE_BYTES));
+        *split=(struct jpeg_split){.job=job,.rows=job->bands->rows};
+        for (u32 h=0;h<2;++h,at+=lane_bytes+BAND_LANE_BYTES) {
+            split->lane[h].jpeg=(void *)at;
+            split->lane[h].out=at+lane_bytes;
+        }
+        main=dcf_encode_bands(work,job,&metadata,split,main_data,job->main_limit);
+        full=split->full;
+        if (main) job->bands->done(job);
+    }
+    u32 thumb=job->bands && !main ? 0 :
+        dcf_preview(work,job,&metadata,DCF_JPEG_THUMB_WIDTH,DCF_JPEG_THUMB_HEIGHT,thumb_data,THUMB_LIMIT);
     u32 small=thumb ? dcf_preview(work,job,&metadata,640,424,small_data,SMALL_LIMIT) : 0;
     u32 preview=small ? dcf_preview(work,job,&metadata,DCF_JPEG_PREVIEW_WIDTH,DCF_JPEG_PREVIEW_HEIGHT,
                                     preview_data,job->preview_limit) : 0;
     metadata.thumbnail_bytes=thumb;
-    u32 main=preview ? dcf_encode(work,job,&metadata,job->main_width,job->main_height,
-                                  main_data,job->main_limit) : 0;
+    if (!job->bands) main=preview ? dcf_encode(work,job,&metadata,job->main_width,job->main_height,
+                                              main_data,job->main_limit) : 0;
+    else if (!preview) main=0;
+    else if (main>EXIF_PREFIX)      /* now with the thumbnail's size */
+        merge_jpeg_exif(main_data+12,job->main_width,job->main_height,1,&metadata);
     int success=0;
     if (main>EXIF_PREFIX) {
         u32 app1=MERGE_HEADER_BYTES+8+thumb;
@@ -355,22 +521,29 @@ static int dcf_save(const struct dcf_jpeg *job)
             {main_data+EXIF_PREFIX,main-EXIF_PREFIX},{small_data,small},{preview_data,preview},
         };
         success=dcf_store(job,&metadata,segments);
-    } else jpeg_result(job,DCF_JPEG_ENCODE,0);
+    } else jpeg_result(job,DCF_JPEG_ENCODE,full);
     stream.data=0;
     z72_buffer_release(&workspace);
     return success;
 }
 
+int dcf_jpeg_wanted(void) { return __atomic_load_n(&wanted,__ATOMIC_ACQUIRE)!=0; }
+
 int dcf_jpeg_save(const struct dcf_jpeg *job)
 {
-    u32 idle=0;
+    u32 idle=0,waiting=0;
+    int refused=0;
     __atomic_store_n(&job->state->id,0,__ATOMIC_RELAXED);
     job->state->noticed=0;
     /* Screenshots and the merge copy share the encoder. Each waits for the other. */
     for (u32 tries=0;!__atomic_compare_exchange_n(&busy,&idle,1,0,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE);idle=0) {
-        if (++tries>DCF_WAIT_MS/DCF_WAIT_STEP || !job->allowed(job,0)) return jpeg_result(job,DCF_JPEG_GUARD,0);
+        if (!waiting) __atomic_add_fetch(&wanted,waiting=1,__ATOMIC_ACQ_REL);
+        refused=++tries>DCF_WAIT_MS/DCF_WAIT_STEP || !job->allowed(job,0);
+        if (refused) break;
         CALL(0x103dc539u,void,u32)(DCF_WAIT_STEP);
     }
+    if (waiting) __atomic_sub_fetch(&wanted,1,__ATOMIC_ACQ_REL);
+    if (refused) return jpeg_result(job,DCF_JPEG_GUARD,0);
     int success=dcf_save(job);
     __atomic_store_n(&busy,0,__ATOMIC_RELEASE);
     return success;

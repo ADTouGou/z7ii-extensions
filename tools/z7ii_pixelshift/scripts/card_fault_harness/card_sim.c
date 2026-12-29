@@ -28,6 +28,7 @@
  *   FAULT_TIMEOUT=s  watchdog (default 600 s): exit 76 with "HANG" when exceeded
  *   HARNESS_PROXY=1  load the link index, and after a successful merge save the playback
  *                    proxy and link it (proxy.c, link.c; dcf_stubs.h)
+ *   HARNESS_PROXY_SERIAL=1  encode the proxy on one thread, as without a helper
  * Usage: card_sim delete CARD [ID...]
  *   A later start of the camera: load the link index, delete each proxy ID like a stock
  *   delete and run the link worker. Takes the FAULT_AT, FAULT_KIND and FAULT_TRACE of
@@ -35,10 +36,14 @@
  *   HARNESS_PLAIN=1       a delete site that does not cascade
  *   HARNESS_RESULT=n      the stock delete fails with n and deletes nothing
  *   HARNESS_SWAP=1|2      the card changes during the delete, or before the worker runs
+ * Usage: card_sim import CARD
+ *   A later start of the camera: the link worker runs until nothing is left to import
+ *   (import.c). Env: the faults above, import_sim.c, HARNESS_DELETE (below).
  * Output: one line "status=... ops=... polls=... violations=... open_handles=..." on stdout.
  * violations counts every write-capable access (open for writing, create, rename, delete,
  * write) to a path under \DCIM\: it must stay 0. Exit status 0 unless the watchdog fires,
  * power is cut (75) or a violation or leaked handle is found (3). */
+#include <dirent.h>
 #include <errno.h>
 #include <pthread.h>
 #include <signal.h>
@@ -64,6 +69,9 @@ extern const struct z72_feature z72_merge_link;
 extern unsigned link_sim_generation[2];
 void link_sim_step(void);
 unsigned link_sim_links(void);
+void merge_import_step(void);
+int import_sim_pending(void);
+void import_sim_report(void);
 #ifdef HARNESS_DUAL
 void dual_finish(void);
 #endif
@@ -283,6 +291,44 @@ static int st_mkdir(const char *dir,u32 mode)
     return mkdir(a,0755) ? 1 : 0;
 }
 
+/* --- directory enumeration (exists 0x104d3ef1, list 0x104d3e93), as the file service gives
+ * it: long names in UTF-16, names of 8.3 form only in the alias, then the end status. --- */
+struct st_entry { char alias[14]; unsigned short name[256]; unsigned char attributes,rest[17]; };
+static u32 st_exists(const char *dir)
+{
+    if (card_op("exists",dir,0)) return 0;
+    char a[512];
+    struct stat st;
+    host_path(dir,a,sizeof a);
+    return stat(a,&st)==0 && S_ISDIR(st.st_mode);
+}
+static u32 st_list(const char *dir,u32 mask,u32 (*callback)(const struct st_entry *,u32),u32 size)
+{
+    (void)mask; (void)size;
+    if (card_op("list",dir,0)) return 1;
+    char a[512];
+    host_path(dir,a,sizeof a);
+    DIR *d=opendir(a);
+    if (!d) return 1;
+    static struct st_entry entries[8];
+    const char *e=getenv("HARNESS_PIECES");
+    const unsigned pieces=e ? (unsigned)atoi(e) : 3;
+    unsigned count=0,stop=0;
+    struct dirent *item;
+    while (!stop && (item=readdir(d))) {
+        struct st_entry *entry=&entries[count];
+        memset(entry,0,sizeof *entry);
+        const size_t n=strlen(item->d_name);
+        entry->attributes=item->d_type==DT_DIR ? 0x10 : 0;
+        if (n<=12) memcpy(entry->alias,item->d_name,n);
+        else for (size_t i=0;i<n && i<255;++i) entry->name[i]=(unsigned char)item->d_name[i];
+        if (++count==pieces) { stop=callback(entries,count); count=0; }
+    }
+    if (count && !stop) callback(entries,count);
+    closedir(d);
+    return 0x043a0084u;
+}
+
 /* --- memory, cache, time, image catalogue --- */
 static void st_zero(void *p,u32 n){ memset(p,0,n); }
 static void st_noop2(void *p,u32 n){ (void)p;(void)n; }
@@ -349,6 +395,8 @@ void *harness_call(unsigned long a)
     case 0x105beb81u: return (void *)st_delete;
     case 0x105bedc5u: return (void *)st_lookup;
     case 0x105bec39u: return (void *)st_mkdir;
+    case 0x104d3ef1u: return (void *)st_exists;
+    case 0x104d3e93u: return (void *)st_list;
     }
     void *dcf=dcf_call(a);
     if (dcf) return dcf;
@@ -386,6 +434,26 @@ static void *assist_worker(void *unused)
         if (delay) usleep(delay);
     }
     return 0;
+}
+
+/* The two lanes of the playback copy on two threads, or one after the other. */
+struct lane_call { void (*run)(void *,unsigned); void *arg; };
+static void *lane_thread(void *data)
+{
+    struct lane_call *call=data;
+    call->run(call->arg,1);
+    return 0;
+}
+static void proxy_lanes(void (*run)(void *,unsigned),void *arg)
+{
+    struct lane_call call={run,arg};
+    pthread_t thread;
+    if (pthread_create(&thread,0,lane_thread,&call)) abort();
+    /* The first core preempted until the second has finished its half. */
+    const int late=getenv("HARNESS_PROXY_LATE")!=0;
+    if (late) pthread_join(thread,0);
+    run(arg,0);
+    if (!late) pthread_join(thread,0);
 }
 
 static void fault_setup(void)
@@ -432,8 +500,57 @@ static int delete_main(int argc,char **argv)
     return violations || leaked ? 3 : 0;
 }
 
+/* Ticks of the link worker until no card is left to import. */
+static unsigned run_worker(void)
+{
+    unsigned ticks=0,quiet=0;
+    for (;ticks<20000 && quiet<30;++ticks) {
+        link_sim_step();
+        merge_import_step();
+        quiet=import_sim_pending() ? 0 : quiet+1;
+        if (getenv("HARNESS_BUSY") && ticks>500) break;
+    }
+    return ticks;
+}
+
+/* A started camera with merged files on the card. HARNESS_DELETE=id,id: then delete these
+ * photos in the same session and let the worker run again. HARNESS_DELETE_DURING=id: delete
+ * it between two ticks, as soon as it exists. */
+static int import_main(char **argv)
+{
+    card=argv[2];
+    z72_merge_link.load_settings();
+    fault_setup();
+    const unsigned ticks=run_worker();
+    const char *list=getenv("HARNESS_DELETE");
+    if (list) {
+        char copy[256],*save=0;
+        snprintf(copy,sizeof copy,"%s",list);
+        for (char *word=strtok_r(copy,",",&save);word;word=strtok_r(0,",",&save)) {
+            const u32 id=(u32)strtoul(word,0,0);
+            const u32 token=z72_merge_link.deletes->before(id,1,1);
+            char path[64],host[512];
+            snprintf(path,sizeof path,"%c:\\DCIM\\100NZ7_2\\DSC_%04u.JPG",'A'+(id>>29),(id>>5)&0x3fffu);
+            host_path(path,host,sizeof host);
+            /* The worker may run while the stock delete has removed the photo. */
+            unlink(host);
+            for (int i=0;i<100;++i) merge_import_step();
+            z72_merge_link.deletes->after(token,0);
+        }
+        run_worker();
+    }
+    unsigned leaked=0;
+    for (int i=0;i<HANDLES;++i) if (handles[i].f) { ++leaked; fprintf(stderr,"leaked handle %s\n",handles[i].path); }
+    import_sim_report();
+    printf("status=0 ticks=%u published=%u links=%u ops=%llu violations=%llu open_handles=%u\n",
+           ticks,proxy_published,link_sim_links(),ops,violations,leaked);
+    if (trace) fclose(trace);
+    return violations || leaked ? 3 : 0;
+}
+
 int main(int argc,char **argv)
 {
+    if (argc==3 && !strcmp(argv[1],"import")) return import_main(argv);
     if (argc>=3 && !strcmp(argv[1],"delete")) return delete_main(argc,argv);
     if (argc!=4) { fprintf(stderr,"usage: card_sim fast|adaptive|tif|nefx|jpeg|dng FRAMES CARD\n"); return 2; }
     static const char *const names[]={"tif","nefx","jpeg","dng","fast","adaptive"};
@@ -463,7 +580,7 @@ int main(int argc,char **argv)
     dual_finish();
 #endif
     if (!st && getenv("HARNESS_PROXY")) {
-        merge_proxy_save(stop);
+        merge_proxy_save(stop,0,getenv("HARNESS_PROXY_SERIAL") ? 0 : proxy_lanes);
         merge_proxy_log(0);
         fprintf(stderr,"proxy_published=%u links=%u\n",proxy_published,link_sim_links());
     }
