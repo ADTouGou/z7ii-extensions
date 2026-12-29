@@ -50,6 +50,11 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 - 合入 ADTouGou 的 PR #79。照片和视频的猫狗补检采用双分支模型。R2 改进了双眼间距较小时的锁定判断，并在识别区域变化时清空旧眼点。Z 7 II 机内回放使用 21 个不同的 384×216 输入，触发双眼锁定的样本从 0 个增至 3 个。 [PR #79](https://github.com/JKWTCN/z7ii-extensions/pull/79) · [使用说明与机内回放](docs/enhanced-animal-detection.md#v0480-双眼锁定)
 - Merged PR #79 by ADTouGou. Enhanced animal detection uses separate head and eye branches for cats and dogs in photo and movie modes. R2 improves eye lock for closely spaced eyes and clears old eye positions when the detection area changes. In a Z 7 II replay of 21 distinct 384×216 inputs, the number that triggered eye lock rose from zero to three. [PR #79](https://github.com/JKWTCN/z7ii-extensions/pull/79) · [Guide and camera results](docs/enhanced-animal-detection.md#v0480-eye-lock)
 
+### N-Log 文件分段 / N-Log file splitting
+
+- 修复数码增距占用菜单图标位置后，选择 **32 GiB** 时「文件分段 (GiB)」右侧可能显示 `--` 的问题。现在优先为 **32** 分配图标。 [N-Log 内录](docs/movie-nlog.md#存储卡和分段) · [PR #62 后续修复](https://github.com/JKWTCN/z7ii-extensions/commit/e0b7f44a23573d9146d402dcb4e78bdcf1e6a13a)
+- Fixed a case where **File splitting (GiB)** could show `--` after selecting **32 GiB** when the digital teleconverter used additional menu icons. The menu now reserves a slot for **32** first. [N-Log recording](docs/movie-nlog.md#files-and-conversion) · [PR #62 follow-up](https://github.com/JKWTCN/z7ii-extensions/commit/e0b7f44a23573d9146d402dcb4e78bdcf1e6a13a)
+
 ## v0.47.0
 
 ### 开发者模式 / Developer mode
