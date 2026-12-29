@@ -228,6 +228,23 @@ static void check_motion(unsigned kind, unsigned frames)
     free(in); free(out); free(m); free(n);
 }
 
+/* Only the lens with measured coefficients replaces what the NEF reports. */
+static void check_measured(const struct merge_ca_profile *reported)
+{
+    static ps_lens_entry viltrox35, other;
+    viltrox35.lens_id = 2820;
+    struct merge_ca_profile profile = *reported;
+    merge_ca_measured(&profile, 0);
+    merge_ca_measured(&profile, &other);
+    CHECK(!memcmp(&profile, reported, sizeof(profile)));
+    merge_ca_measured(&profile, &viltrox35);
+    CHECK(profile.present && memcmp(&profile, reported, sizeof(profile)));
+    for (unsigned scale = 1; scale <= 2; ++scale) check_lens(&profile, scale);
+    profile.present = 0;
+    merge_ca_measured(&profile, &viltrox35);
+    CHECK(profile.present);
+}
+
 int main(void)
 {
     const struct merge_ca_profile profiles[] = {
@@ -246,6 +263,7 @@ int main(void)
     for (unsigned scale = 1; scale <= 2; ++scale)
         for (size_t i = 0; i < sizeof(profiles)/sizeof(*profiles); ++i)
             check_lens(&profiles[i], scale);
+    check_measured(&profiles[0]);
     for (unsigned kind = STILL; kind <= EXTREME; ++kind)
         for (unsigned n = 4; n <= 32; n *= 2) check_motion(kind, n);
     return 0;

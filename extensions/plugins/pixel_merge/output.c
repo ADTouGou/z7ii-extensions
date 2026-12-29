@@ -1064,6 +1064,8 @@ static unsigned merge_write_image_mode(const z72_u32 *ids,unsigned count,int (*s
     struct z72_buffer correction={0};
     struct merge_offset position={0,0};
     if (merge_sources[0].position_valid) position=merge_sources[0].position;
+    const ps_lens_entry *const lens=adv_lens(metadata);
+    merge_ca_measured(&profile,lens);
     *ca_status=merge_ca_init(&ca,&profile,position,scale,&correction);
     struct merge_post_peer post={0};
     const unsigned iso=adv_short(metadata,META_ISO);
@@ -1113,8 +1115,8 @@ static unsigned merge_write_image_mode(const z72_u32 *ids,unsigned count,int (*s
             status=nefx_write_header(file,&merge_sources[0],dirs,&nefx,input,(unsigned char *)band,count,scale,
                                      *ca_status==MERGE_CA_APPLIED,stop_requested);
         } else if (format==MERGE_DNG) {
-            adv_lens_names(metadata);
-            merge_dng_header(input,scale,&color,metadata);
+            adv_lens_names(metadata,lens);
+            merge_dng_header(input,scale,&color,metadata,lens);
             status=merge_write(file,input,MERGE_DNG_HEADER) ? 0 : MERGE_OUTPUT_ERROR;
         } else if (jpeg) {
             merge_jpeg_header(jpeg,MERGE_WIDTH*scale,MERGE_HEIGHT*scale,color.orientation,metadata);

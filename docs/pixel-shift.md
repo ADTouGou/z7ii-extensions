@@ -55,7 +55,7 @@ flowchart TD
 | TIF | 14 位未压缩 NEF，也可读取早期的 14 位无损压缩照片组 | 16 位 RGB TIFF，写入可用的 EXIF，并在有适用镜头参数时校正横向色差 |
 | NEFX | 14 位未压缩 NEF | 可在尼康工坊继续显影和导出的合成文件 |
 | JPEG | 14 位未压缩或早期 14 位无损压缩 NEF | 全尺寸 8 位 sRGB JPEG，保留可用的 EXIF 和方向 |
-| DNG | 14 位未压缩或早期 14 位无损压缩 NEF | 未压缩的 16 位线性 RGB DNG，保留拍摄白平衡供后期调整 |
+| DNG | 14 位未压缩或早期 14 位无损压缩 NEF | 未压缩的 16 位线性 RGB DNG，保留拍摄白平衡供后期调整，并写入可用的暗角和畸变校正数据 |
 | DNG advanced: fast | 14 位未压缩或无损压缩 NEF | 亚像素整体对齐，输出线性 DNG |
 | DNG advanced: adaptive | 14 位未压缩或无损压缩 NEF | 使用局部位移和运动判断合成，输出线性 DNG |
 
@@ -123,7 +123,7 @@ Go to **Photo Shooting Menu → Pixel shift shooting → In-camera merge** and s
 | TIF | 14-bit uncompressed or a 14-bit lossless compressed series from an earlier version | 16-bit RGB TIFF with available EXIF and lateral chromatic aberration correction when applicable lens data is available |
 | NEFX | 14-bit uncompressed | A merged file that NX Studio can develop and export |
 | JPEG | 14-bit uncompressed or a 14-bit lossless compressed series from an earlier version | Full-resolution 8-bit sRGB JPEG with available EXIF and orientation |
-| DNG | 14-bit uncompressed or a 14-bit lossless compressed series from an earlier version | Uncompressed 16-bit linear RGB DNG with the as-shot white balance available for editing |
+| DNG | 14-bit uncompressed or a 14-bit lossless compressed series from an earlier version | Uncompressed 16-bit linear RGB DNG with the as-shot white balance available for editing, and vignetting and distortion correction data when available |
 | DNG advanced: fast | 14-bit uncompressed or lossless compressed NEF | Linear DNG with global subpixel alignment |
 | DNG advanced: adaptive | 14-bit uncompressed or lossless compressed NEF | Linear DNG with local alignment and motion-aware merging |
 

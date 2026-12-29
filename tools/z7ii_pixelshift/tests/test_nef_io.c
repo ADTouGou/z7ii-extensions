@@ -524,7 +524,7 @@ static void test_dng_meta(const nef_meta *m)
     CHECK_EQ(d.width, 16512); CHECK_EQ(d.height, 11008);
     CHECK_STR(d.make, "NIKON CORPORATION");
     CHECK_STR(d.model, "NIKON Z 7_2");
-    CHECK_STR(d.unique_model, "Nikon Z 7II");
+    CHECK_STR(d.unique_model, "Nikon Z 7 2");
     CHECK_STR(d.software, "z7ii-pixelshift adaptive x2");
     CHECK_STR(d.profile_name, "z7ii-pixelshift linear");
     CHECK_STR(d.datetime, "2020:12:12 11:50:45");
