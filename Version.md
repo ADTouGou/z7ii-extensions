@@ -30,6 +30,11 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 - 修复文件编号重用后，新拍的单张照片被折叠到旧连拍组、切换缩略图时长时间黑屏的问题。升级后可保留原有连拍索引。已通过 Z 7II 实机验证。 [回放说明](docs/burst-playback.md#v0480)
 - Fixed a long black screen when switching thumbnail views and single shots being grouped with an older burst after file numbers were reused. You can keep the existing burst index. Verified on a Z 7II. [Playback guide](docs/burst-playback.md#v0480)
 
+### 取景时查看 AF 区域和识别主体 / AF area and subject in live view
+
+- 照片和视频取景时，后屏和电子取景器顶栏同时显示 AF 区域和当前选定的识别主体，支持宽区域 S、L、C1、C2 和自动区域。通过照片 f2 临时切换主体时，图标同步更新。已通过 Z 7II 实机验证。 [图标对照和实机截图](docs/photo-af-area.md#af-status)
+- In photo and movie live view, the monitor and viewfinder show the active AF area and selected subject type together for Wide-area S, L, C1, C2 and Auto-area AF. The icon follows temporary changes made with the photo f2 subject cycle. Verified on a Z 7II. [Icon chart and screenshots](docs/photo-af-area.md#af-status-english)
+
 ## v0.47.0
 
 ### 开发者模式 / Developer mode
