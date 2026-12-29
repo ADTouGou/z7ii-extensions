@@ -20,6 +20,13 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 
 ## v0.48.0
 
+### 电子快门 H+ 提速 / Electronic shutter H+ boost
+
+- 照片拍摄菜单新增「电子快门 H+ 提速」，默认关闭。开启静音拍摄并选择 H+ 后，支持 FX 大尺寸 12 位和 14 位 RAW、RAW + JPEG。Z 7II 实机验收中，使用 AF-C 单点、1/50 秒和 RAW + JPEG Fine，12 位连续 44 张平均 10.67 fps，14 位连续 38 张平均 8.87 fps。开启主体识别时保留原厂传感器时序，提速幅度可能较小。 [使用说明与实测数据](docs/hplus.md)
+- Added **Electronic shutter H+ boost** to the Photo Shooting Menu. It defaults to off and supports silent H+ bursts with large FX 12-bit and 14-bit RAW or RAW + JPEG. Using single-point AF-C at 1/50 s with RAW + JPEG Fine, a Z 7II averaged 10.67 fps over 44 shots at 12 bits and 8.87 fps over 38 shots at 14 bits. Subject detection retains stock sensor timing and may yield smaller gains. [Setup and measurements](docs/hplus.md#english)
+- 修复开启开发者模式后可能无法选择宽区域或自动区域外接识别的问题。 [USB 外接识别](docs/usb-external-af.md)
+- Fixed an issue that could prevent selecting Wide-area AF (external) or Auto-area AF (external) with developer mode enabled. [USB external recognition](docs/usb-external-af.md#english)
+
 ### 照片数码增距 / Photo digital teleconverter
 
 - 合入 PR #62。照片拍摄菜单和 f2 自定义控制支持 1.4× 和 2.0× 数码增距。JPEG 按裁切后的尺寸保存，NEF 保留完整 RAW 像素及可撤销的裁切框。保留照片与视频各自的 C1/C2 设置和 PR #75 的拍后回显与放大修复。R2 修复 f2 快捷键注册上限，并使用 v0.48.0 试用包完成 Z 7 II 实机验收。 [PR #62](https://github.com/JKWTCN/z7ii-extensions/pull/62) · [使用说明与实机截图](docs/digital-teleconverter.md)
