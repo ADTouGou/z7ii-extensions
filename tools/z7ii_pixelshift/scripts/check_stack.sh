@@ -183,7 +183,7 @@ PEER_TYPES=(
   --type-override 'i32(ptr,i32,i32,ptr)=mg_stream_write'
   --type-override 'i32(ptr,i32,i32,i32,ptr)=mg_stream_read'
   --type-override 'void(ptr,i32,i32)=mg_slice'
-  --type-override 'void(i32,i32)=post_clear_row,post_quad_row,post_frame_row,post_keep_row,post_finish_row,post_jpeg_samples,post_jpeg_half,post_advanced_rows'
+  --type-override 'void(i32,i32)=post_clear_row,post_quad_row,post_frame_row,post_motion_run,post_motion_apply,post_motion_carry,post_motion_keep,post_reference_row,post_finish_row,post_jpeg_samples,post_jpeg_half,post_advanced_rows'
 )
 "${G[@]}" --stack 12288 --entry mg_peer_worker "${PEER_TYPES[@]}" "${stems[@]}" || rc=1
 "${G[@]}" --stack 8192 --entry post_helper_task "${PEER_TYPES[@]}" "${stems[@]}" || rc=1

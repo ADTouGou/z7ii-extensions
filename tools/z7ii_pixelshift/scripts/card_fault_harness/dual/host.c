@@ -235,7 +235,7 @@ int merge_legacy_peer_open(struct merge_legacy_peer *p,int (*stop)(void)) { retu
 void merge_legacy_peer_close(struct merge_legacy_peer *p) {}
 int merge_legacy_peer_stage(struct merge_legacy_peer *p,const void *l,int k,const struct merge_alignment *a,
                             unsigned s,unsigned f,unsigned c) { abort(); }
-int merge_legacy_peer_finish(struct merge_legacy_peer *p,unsigned short *l,unsigned s) { abort(); }
+int merge_legacy_peer_finish(struct merge_legacy_peer *p,unsigned short *l,unsigned s,struct merge_motion_sums *m) { abort(); }
 void merge_legacy_peer_fallback(void) {}
 void z72_pixel_merge_peer_retry(void) { ++retries; }
 void z72_diagnostics_text(struct z72_diagnostic_log *l,const char *key,const char *value)
