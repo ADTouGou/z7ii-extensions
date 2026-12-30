@@ -74,6 +74,8 @@ static void collect_log(char drive)
     z72_diagnostics_text(&log,"host",host);
     z72_diagnostics_text(&log,"export_volume",slot);
     z72_diagnostics_u32(&log,"startup_cfg_ms",extension_settings_startup_ms());
+    append(&log,"\r\n[card_module_reads]\r\n");
+    z72_card_load_collect(&log);
     for (i=0;i<Z72_FEATURE_COUNT;++i) {
         const struct z72_diagnostics_source *source=z72_feature_registry[i]->diagnostics;
         if (!source) continue;

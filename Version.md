@@ -6,11 +6,11 @@
 
 ## 兼容性要求 / Host firmware requirements
 
-`1.70-r5` 是标准卡载组合所需的宿主。从 v0.45.0 起，已安装 r5 的机身只需将同一发布包的 `Z72APP.BIN`、`Z72MAIN.BIN`、`Z72SLV.BIN` 和 `Z72SMAIN.BIN` 一起更新到同一张卡的根目录，无需重刷宿主。 [快速开始](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md)
+v0.49.0 支持 `1.70-r5` 和 `1.70-r5.1`。已安装其中任一宿主的机身只需将同一发布包的 `Z72APP.BIN`、`Z72MAIN.BIN`、`Z72SLV.BIN` 和 `Z72SMAIN.BIN` 一起更新到同一张卡的根目录，无需重刷宿主。 [快速开始](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md)
 
-**ztools** 是 Z 7II 的可选桌面工具，支持简体中文和英文。首次安装可以用它准备宿主固件，已安装 r5 的用户可直接从「安装与更新」开始。
+**ztools** 是 Z 7II 的可选桌面工具，支持简体中文和英文。首次安装可以用它准备宿主固件，已安装 r5 或 r5.1 的用户可直接从「安装与更新」开始。
 
-- **首次安装宿主** — 导入自行下载的尼康原厂 C 1.70 固件 `Z7_2_0170.bin`，生成 `1.70-r5` 宿主和 JSON 校验报告。宿主文件可保存到电脑或直接写入卡根目录，再按[刷机指南](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md#刷入宿主固件)在机身上完成升级。
+- **首次安装宿主** — 导入自行下载的尼康原厂 C 1.70 固件 `Z7_2_0170.bin`，用标有 r5.1 的版本生成 `1.70-r5.1` 宿主和 JSON 校验报告。宿主文件可保存到电脑或直接写入卡根目录，再按[刷机指南](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md#刷入宿主固件)在机身上完成升级。
 - **安装与更新** — 将可写的 FAT32 或 exFAT 卡接入电脑，在侧栏选中该卡。空卡也能直接下载并安装 GitHub 最新正式版。已有本地组合包时，可拖入 ZIP 或包含四个 BIN 的文件夹。覆盖同名文件前，ztools 会先将旧文件备份到电脑。
 - **自定义相机** — 用 JPEG 或 PNG 制作构图参考图，导入 NP3 预设，试听并写入电子快门声，或把 SDR `.cube` 转成相机使用的 `.LUT` 和 `.Y3D` 文件对。
 - **视频转换** — 将 ZRV 原始视频导出为 CinemaDNG 序列。ztools v0.2.0 起还可查看 N-Log 内录的 `.NLC` 片段，配合 FFmpeg 导出保留原始 N-Log 色彩的 12 位 4:2:2 无损 MKV。
@@ -20,11 +20,11 @@
 
 USB 外接识别请下载 ZBridge。 [下载与连接说明](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/usb-external-af.md)
 
-The standard card package requires host firmware `1.70-r5`. Starting with v0.45.0, cameras already on r5 only need a card update. Copy `Z72APP.BIN`, `Z72MAIN.BIN`, `Z72SLV.BIN`, and `Z72SMAIN.BIN` from the same release to the root of the same card. [Quick Start](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md#english)
+v0.49.0 supports `1.70-r5` and `1.70-r5.1`. Cameras running either host only need a card update. Copy `Z72APP.BIN`, `Z72MAIN.BIN`, `Z72SLV.BIN`, and `Z72SMAIN.BIN` from the same release to the root of the same card. [Quick Start](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md#english)
 
-**ztools** is an optional desktop app for the Z 7II, available in English and Simplified Chinese. Use it to prepare the host firmware for a first installation. If your camera already runs r5, skip to **Install and update**.
+**ztools** is an optional desktop app for the Z 7II, available in English and Simplified Chinese. Use it to prepare the host firmware for a first installation. If your camera already runs r5 or r5.1, skip to **Install and update**.
 
-- **First-time host setup** — Supply Nikon’s original C 1.70 firmware file, `Z7_2_0170.bin`, to generate the `1.70-r5` host and a JSON verification report. Save the host file to your computer or write it directly to the card root, then follow the [installation guide](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md#install-the-host-firmware) to finish the update on the camera.
+- **First-time host setup** — Supply Nikon’s original C 1.70 firmware file, `Z7_2_0170.bin`, to a ztools build marked r5.1 to generate the `1.70-r5.1` host and a JSON verification report. Save the host file to your computer or write it directly to the card root, then follow the [installation guide](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md#install-the-host-firmware) to finish the update on the camera.
 - **Install and update** — Connect a writable FAT32 or exFAT card and select it in the sidebar. Download the latest stable release from GitHub directly to the card, even if it’s blank. You can also drop in a local ZIP or a folder containing all four BIN files. Before replacing files, ztools backs them up to your computer.
 - **Customize your camera** — Create composition guides from JPEG or PNG images, import NP3 presets, preview and install electronic shutter sounds, or convert an SDR `.cube` file into a matching `.LUT` and `.Y3D` pair.
 - **Convert video** — Export ZRV footage as CinemaDNG sequences. Starting with ztools v0.2.0, you can also inspect internal N-Log `.NLC` clips and use FFmpeg to export lossless 12-bit 4:2:2 MKV files with the original N-Log colors.
@@ -37,6 +37,20 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 <!-- release-compatibility:end -->
 
 <!-- 将新版本放在宿主固件要求下方、已有版本上方，使用 `## vX.Y.Z` 或 `## vX.Y.Z-preview.N` 作为标题。 -->
+
+## v0.49.0
+
+### 中文
+
+- **卡载模块**　r5 与 r5.1 都可使用。卡载入口按 256 KiB 分块读取主、副模块。启动时分别索引普通配置和 U1–U3 目录，跳过不存在的 CFG 和 BAK。保留原有配置、备份恢复和校验流程。
+- **可选宿主升级**　使用 r5.1 时，待机后直接按 MENU 也能启动模块。宿主提前读取入口文件，等取景或菜单就绪后执行。两卡均可加载时，r5.1 优先 CFexpress／XQD，r5 仍优先 SD。升级宿主时请同时换用 v0.49.0 的四个 BIN。
+- **唤醒与诊断**　使用 SD 卡时，读卡模块初始化通常需要 1–10 秒，具体取决于卡的性能。如果原厂菜单已打开，可稍后重新进入。设定菜单的「导出日志」新增主副模块的读取次数、耗时及失败次数。r5.1 还会记录卡槽就绪和首次成功打开入口文件的时间。
+
+### English
+
+- **Card modules** — Both r5 and r5.1 support 256 KiB reads for the main and secondary modules. Startup indexes the regular settings directory and U1–U3 separately to skip missing CFG and BAK files. Existing settings, validation and backup recovery are preserved.
+- **Optional host upgrade** — On r5.1, waking the camera with MENU starts module loading. The host reads the entry file early and runs it once live view or the menu is ready. When both cards can load modules, r5.1 prefers CFexpress/XQD and r5 prefers SD. Install all four v0.49.0 BIN files when switching to r5.1.
+- **Wake-up and logs** — Allow 1–10 seconds for SD reader initialization depending on the card. Reopen the menu if the standard menu appeared first. Export log now reports read counts, time and failures for each module. On r5.1 it also records slot readiness and the first successful entry-file open.
 
 ## v0.48.0
 

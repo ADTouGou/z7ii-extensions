@@ -6,7 +6,7 @@
 
 ### 安装步骤
 
-1. **确认宿主版本。** 这个卡载包需要 Z 7 II 已安装 `1.70-r5` 宿主。首次安装、仍使用尼康原厂固件或宿主早于 r5，请先按[图文指南](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md#刷入宿主固件)安装 r5。已经装好 r5，直接从下一步开始。
+1. **确认宿主版本。** 这个卡载包支持 `1.70-r5` 和 `1.70-r5.1` 宿主。首次安装、仍使用尼康原厂固件或宿主早于 r5，请先按[图文指南](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md#刷入宿主固件)安装 r5.1。已安装任一兼容宿主时，直接从下一步开始。
 2. **解压并核对文件。** 从 [GitHub Releases](https://github.com/JKWTCN/z7ii-extensions/releases) 下载卡载包，用包内的 `SHA256SUMS` 核对文件。
 3. **复制到卡上。** 等待相机写卡结束，关机并取出电池。备份卡上的同名文件，再将同一个包里的 `Z72APP.BIN`、`Z72MAIN.BIN`、`Z72SLV.BIN` 和 `Z72SMAIN.BIN` 一起复制到**同一张卡的根目录**。使用风味灵活颜色时，同时复制 `Z72NPCAL.BIN`。自定义快门音文件按需复制。
 4. **开机确认。** 装回卡和电池，开机后打开「设定菜单 → 自定义固件版本」，核对宿主版本、模块版本和加载卡。
@@ -17,7 +17,9 @@
 
 从 v0.46.0 起，SD 卡上的主、副模块文件在打开失败或读取失败且文件已成功关闭时，各自最多重试 10 次，间隔 50 毫秒。每个文件的重试等待最多 500 毫秒，读卡模块初始化和文件操作还需要额外时间。
 
-**每次更新都要刷机吗？** 已经安装 `1.70-r5` 时，更新卡上的四个 BIN 即可。
+**待机后可以直接按 MENU 吗？** r5.1 可以。若菜单已显示，加载完成后可重新打开。r5 请先半按快门回到取景，再按 MENU。
+
+**每次更新都要刷机吗？** 已安装 r5 或 r5.1 时，更新卡上的四个 BIN 即可。
 
 **独立内存怎么分配？** v0.46.0 起，主模块镜像、BSS 和 [SDK 工作缓冲](../extensions/sdk/core/work_buffer.h)共用 `0xAC200000–0xAF0FFFFF`（47 MiB），读卡暂存使用 `0xAF100000–0xAF1FFFFF`（1 MiB）。副核模块使用 `0xC0100000–0xC0FFFFFF`（15 MiB）。主副核均沿用 r5 的原厂内存池容量。
 
@@ -27,7 +29,7 @@
 - 预拍沿用原厂影像池。Open Gate 录制时追加的帧和 64 MiB LUT 直查表也保留原有影像池分配方式。
 - 无线辅助程序、浏览器相册和 FTP 的大容量发送缓冲，以及机内合成的跨核回写缓冲，需要使用对应处理器都能访问的共享地址。
 
-**为什么没有显示扩展菜单，或者显示的还是旧版本？** 先检查四个 BIN 是否来自同一个版本、是否都在同一张卡的根目录。两张卡都可用且都有 `Z72APP.BIN` 时，相机会优先从 SD 卡加载。版本页的 `BIN: SD` 表示 SD 卡，`BIN: CFB` 表示 CFexpress／XQD 卡。
+**为什么没有显示扩展菜单，或者显示的还是旧版本？** 先检查四个 BIN 是否来自同一个版本、是否都在同一张卡的根目录。两张卡都可用且都有 `Z72APP.BIN` 时，r5 优先 SD，r5.1 优先 CFexpress／XQD。版本页的 `BIN: SD` 表示 SD 卡，`BIN: CFB` 表示 CFexpress／XQD 卡。
 
 **设置和日志保存在哪里？** 保存在实际加载模块的那张卡上。exFAT 卡使用 `EXTENSIONS/`，FAT32 卡使用 `Z72EXT/`。更新时保留这个目录。
 
@@ -39,7 +41,7 @@
 
 ### Installation
 
-1. **Check the host firmware.** This card package requires host firmware `1.70-r5` on the Z 7 II. If this is your first installation, your camera still runs Nikon firmware, or your host is older than r5, follow the [illustrated guide](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md#install-the-host-firmware) to install r5 first. If r5 is already installed, start with the next step.
+1. **Check the host firmware.** This card package supports hosts `1.70-r5` and `1.70-r5.1` on the Z 7 II. If this is your first installation, your camera still runs Nikon firmware, or your host is older than r5, follow the [illustrated guide](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md#install-the-host-firmware) to install r5.1 first. If either supported host is already installed, start with the next step.
 2. **Extract and verify the files.** Download the card package from [GitHub Releases](https://github.com/JKWTCN/z7ii-extensions/releases) and verify the files with the included `SHA256SUMS`.
 3. **Copy the files to the card.** Wait for card activity to stop, turn off the camera, and remove the battery. Back up existing files with the same names. Copy `Z72APP.BIN`, `Z72MAIN.BIN`, `Z72SLV.BIN`, and `Z72SMAIN.BIN` from the same package to the **root of the same card**. Include `Z72NPCAL.BIN` if you use Flexible Color. Copy any custom shutter sounds you want to use.
 4. **Check the installation.** Reinsert the card and battery, turn on the camera, and open **Setup Menu → Custom firmware version** to check the host firmware, module version, and active card.
@@ -50,7 +52,9 @@
 
 Starting with v0.46.0, if opening either main or secondary module file on SD fails, or a read fails and the file closes successfully, the loader retries each file up to 10 times at 50 ms intervals. Retry delays total at most 500 ms per file, in addition to card reader initialization and file access time.
 
-**Do I need to flash the firmware for every update?** If `1.70-r5` is already installed, just update the four BIN files on the card.
+**Can I wake the camera with MENU?** Yes on r5.1. Reopen the menu if it appeared before loading finished. On r5, half-press the shutter to enter live view before pressing MENU.
+
+**Do I need to flash the firmware for every update?** If r5 or r5.1 is already installed, just update the four BIN files on the card.
 
 **How is dedicated memory allocated?** Starting with v0.46.0, the main image, BSS and [SDK work buffers](../extensions/sdk/core/work_buffer.h) share `0xAC200000–0xAF0FFFFF` (47 MiB), and card read staging uses `0xAF100000–0xAF1FFFFF` (1 MiB). The secondary module uses `0xC0100000–0xC0FFFFFF` (15 MiB). Both processors keep their r5 factory pool sizes.
 
@@ -60,7 +64,7 @@ Starting with v0.46.0, if opening either main or secondary module file on SD fai
 - Pre-capture continues to use the factory image pool. Extra frames allocated during Open Gate recording and the 64 MiB direct lookup table also retain their original image pool allocations.
 - The wireless service, large TCP send buffers for the browser gallery and FTP, and direct write-back buffers for in-camera merging require shared addresses that both processors involved can access.
 
-**Why is the extension menu missing or the version still old?** Check that all four BIN files come from the same release and are in the root of the same card. When both cards are ready and contain `Z72APP.BIN`, the camera loads from SD first. On the version screen, `BIN: SD` means SD and `BIN: CFB` means CFexpress or XQD.
+**Why is the extension menu missing or the version still old?** Check that all four BIN files come from the same release and are in the root of the same card. When both cards are ready and contain `Z72APP.BIN`, r5 prefers SD and r5.1 prefers CFexpress/XQD. On the version screen, `BIN: SD` means SD and `BIN: CFB` means CFexpress or XQD.
 
 **Where are settings and logs stored?** They stay on the card that loaded the module, in `EXTENSIONS/` on exFAT cards or `Z72EXT/` on FAT32 cards. Keep that folder when updating.
 

@@ -1,5 +1,7 @@
 /* SPDX-License-Identifier: MIT */
 #include "features.h"
+#include "card_load_metrics.h"
+#include "diagnostics.h"
 #include "extension_settings.h"
 #include "user_settings.h"
 #include "live_hooks.h"
@@ -25,6 +27,12 @@
 #include "slave_peer.h"
 
 static struct z72_menu_storage menu;
+static const struct z72_card_load_api *card_load_stats;
+
+const struct z72_card_load_api *z72_card_load_stats(void)
+{
+    return card_load_stats;
+}
 
 void z72_setup_menu_refresh_status(const struct z72_feature_setup *setup)
 {
@@ -148,6 +156,9 @@ z72_u32 z72_main(const struct z72_api *api)
     if (leading)
         initial=z72_features_menu_bind(Z72_SETUP_GROUP,menu.rows,menu.maps,Z72_MENU_EVENTS,
                                       0,Z72_FIRST_FEATURE_LABEL,z72_setup_menu_open);
+    const struct z72_card_load_api *card_api=(const void *)api;
+    if (api->size>=sizeof(*card_api) && card_api->format==Z72_CARD_LOAD_METRICS_V1)
+        card_load_stats=card_api;
     if (initial.header) z72_setup_menu_publish_choice(initial.header,initial.callbacks);
     if (count) z72_menu_publish_rows(&menu,count);
     z72_playback_menu_publish();
