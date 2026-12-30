@@ -10,6 +10,8 @@
 
 水印用于新拍摄的 JPEG，包括 NEF+JPEG 中的独立 JPG，以及机内回放预览。竖拍按回放方向定位，XPAN 图片裁切开启时按裁切后画幅定位。
 
+连拍时，每张照片使用自己的拍摄时间。水印按行绘制，常用大小的无发光样式会跳过笔画间的空白，减少 JPEG 编码前后的像素备份和还原。开启发光时保留光晕所需的完整范围。
+
 ### 自定义样式
 
 将以下内容保存为模块加载卡上的 `EXTENSIONS/STAMPSTYLE.TXT`。exFAT 也接受 `EXTENSIONS/STAMPSTY.TXT`。FAT32 使用 `Z72EXT/STAMPSTY.TXT`。重新打开「水印样式」即可看到文件选项。
@@ -36,6 +38,8 @@ Use **Photo Shooting Menu → Date stamp** to add the capture date or time. Date
 - **Color** lets you move the cursor with the multi selector or by touch. Press X (zoom in) to switch to the B slider and again to return to the grid. A direction press changes a value by 1, and holding changes it by 16 per repeat. Press OK to save or MENU to cancel.
 
 Stamps appear on newly captured JPEGs, including the separate JPG in NEF+JPEG, and in camera playback previews. Positions follow portrait orientation and the cropped frame when XPAN image crop is enabled.
+
+Each frame in a burst uses its own capture time. Stamps are drawn one row at a time. At typical sizes with glow off, the renderer skips blank regions between strokes to reduce pixel backup and restoration around JPEG encoding. Glow retains the full stamp area.
 
 To use the [custom style example](#自定义样式), save it to `EXTENSIONS/STAMPSTYLE.TXT` on the module's loading card. exFAT also accepts `EXTENSIONS/STAMPSTY.TXT`. On FAT32 use `Z72EXT/STAMPSTY.TXT`. Reopen **Stamp style** to select it.
 
