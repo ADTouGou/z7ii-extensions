@@ -4,7 +4,7 @@
 
 ## 简体中文
 
-从 v0.49.0 起，可以在「设定菜单 → 功能开关」选择相机下次启动时加载哪些扩展。发布版的 61 项开关默认开启。
+从 v0.49.0 起，可以在「设定菜单 → 功能开关」选择相机下次启动时加载哪些扩展。发布版的 62 项开关默认开启。
 
 「自动识别 AF」可用时，照片和视频拍摄菜单中的「自动主体识别」仍需分别开启。 [自动主体识别](auto-subject-detection.md)
 
@@ -17,7 +17,7 @@
 
 ## English
 
-Starting with v0.49.0, open **Setup Menu → Feature modules** to choose which extensions the camera loads at its next startup. All 61 switches in the release build are enabled by default.
+Starting with v0.49.0, open **Setup Menu → Feature modules** to choose which extensions the camera loads at its next startup. All 62 switches in the release build are enabled by default.
 
 When the Auto detection AF module is available, turn on **Auto subject detection** separately in the Photo shooting or Video recording menu. [Auto subject detection](auto-subject-detection.md#english)
 

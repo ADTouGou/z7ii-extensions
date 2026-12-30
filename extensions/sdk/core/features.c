@@ -13,7 +13,7 @@ int z72_features_prepare_hooks(void)
         const struct z72_feature *feature=z72_feature_registry[i];
         if (feature->resources) {
             const struct z72_menu_resources *r=feature->resources;
-            r->bind(label+(feature->setup ? (feature->setup->label_count ? feature->setup->label_count : 1u) : 0u),icon);
+            if (r->bind) r->bind(label+(feature->setup ? (feature->setup->label_count ? feature->setup->label_count : 1u) : 0u),icon);
             icon+=r->icons;
         }
         label+=z72_feature_label_count(i);

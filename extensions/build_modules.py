@@ -139,6 +139,7 @@ FEATURES = {
     "z72_trap_focus": ("trap_focus/capture.c", "trap_focus/settings.c", "trap_focus/menu.c"),
     "z72_non_cpu_focus": ("non_cpu_focus/menu.c", "non_cpu_focus/meter.c",
                           "non_cpu_focus/phase.c", "non_cpu_focus/rangefinder.c", "non_cpu_focus/ring.c"),
+    "z72_non_cpu_lens": ("non_cpu_lens/editor.c", "non_cpu_lens/profiles.c"),
     "z72_afc_feedback": ("afc_feedback/feedback.c", "afc_feedback/menu.c"),
     "z72_subject_boxes": ("subject_boxes/display.c", "subject_boxes/settings.c"),
     "z72_af_area_shortcut": ("af_area_shortcut/input.c", "af_area_shortcut/menu.c", "af_area_shortcut/settings.c"),

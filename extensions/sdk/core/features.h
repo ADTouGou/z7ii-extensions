@@ -63,7 +63,7 @@ struct z72_menu_resources {
     z72_u32 labels,icons;
     const unsigned short *(*label)(z72_u32 language,z72_u32 offset);
     const struct z72_icon_resource *images;
-    void (*bind)(z72_u32 first_label,z72_u32 first_icon);
+    void (*bind)(z72_u32 first_label,z72_u32 first_icon); /* Optional for dynamic text and font resources. */
     const struct z72_menu_font *menu_font; /* For features extending only a stock page. */
     struct z72_menu_dynamic_text *dynamic;
     z72_u32 help; /* Optional nonzero offset of the first help label. Help labels end the block. */

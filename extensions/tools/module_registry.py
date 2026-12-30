@@ -25,6 +25,7 @@ MODULES = (
     (11, "photo_orientation", "Photo orientation", "照片方向", "相片方向"),
     (12, "lens_exif", "Lens brand in Exif", "补写镜头 Exif", "補寫鏡頭 Exif"),
     (13, "non_cpu_focus", "Non-CPU lens focus assist", "非 CPU 镜头合焦辅助", "非 CPU 鏡頭合焦輔助"),
+    (68, "non_cpu_lens", "Non-CPU custom focal length", "非 CPU 镜头自定义焦距", "非 CPU 鏡頭自訂焦距"),
     (14, "afc_feedback", "AF-C focus feedback", "AF-C 合焦提示", "AF-C 合焦提示"),
     (15, "afc_tracking", "AF-C tracking", "追焦优化", "追焦最佳化"),
     (16, "subject_tracking tracking_reacquire", "Subject tracking", "主体追焦", "主體追焦"),

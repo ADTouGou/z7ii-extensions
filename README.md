@@ -114,6 +114,7 @@ macOS 用户可在本机[构建 Z7II Tools 和五个独立命令行工具](tools
 | [简易曝光补偿显示](docs/custom-disp.md#simple-exposure-comp-display) | 在自定义 DISP 中按页开启，± 图标旁显示当前曝光补偿值，归零时仍显示 `0.0`。 |
 | [焦距显示](docs/focal-length.md) | 按页显示镜头报告的实时焦距，适用于具备电子通信能力的手动变焦镜头。 |
 | [手动对焦距离](docs/focus-distance.md)              | 跟随原厂距离条显示米数或 `∞`，支持 MF、AF-S、AF-C 转环和后屏竖拍                                                                           |
+| [非 CPU 镜头自定义焦距](docs/non-cpu-lens-data.md) | 按 0.1 mm 步进逐位输入焦距，为 20 个镜头编号分别保存。按住指定按钮转动指令拨盘，可快速切换并查看焦距和最大光圈。 |
 | [非 CPU 镜头合焦辅助](docs/non-cpu-focus-assist.md) | 后屏和 EVF 显示框内清晰度，电子测距默认开启，可在中央附近提示前焦或后焦，合焦时显示绿框。支持尼康和反向旋向、f2 长按切换及可常显的 N/R 提示。 |
 | [电量百分比显示](docs/battery-percent.md) | 照片和视频可分别按页控制后屏电池图标内的电量百分比。 |
 | [控制面板电量显示](docs/control-panel-battery.md)   | 使用 `1.70-r5` 或 `1.70-r5.1` 宿主时，在肩屏电池图标旁显示电量百分比数字，默认关闭                                                                         |
@@ -148,7 +149,7 @@ macOS 用户可在本机[构建 Z7II Tools 和五个独立命令行工具](tools
 | [菜单惯性滚动](docs/menu-scroll.md)                       | 在 **设定菜单 → 操作改进** 中开启「优雅动画」后，竖向列表可连续滑动，轻触即可停下。默认关闭。 |
 | [菜单帮助与数值显示](docs/menu-help.md)                   | 照片拍摄和设定菜单提供机内 `?` 帮助，部分设置以原厂样式的图片显示当前值             |
 | [菜单本地化](docs/menu-localization.md)                   | 扩展设置支持简体中文、繁体中文和英文标签                                            |
-| [功能开关](docs/feature-modules.md)                       | 在设定菜单逐项勾选或批量启停 61 项扩展，拔插电池后应用                               |
+| [功能开关](docs/feature-modules.md)                       | 在设定菜单逐项勾选或批量启停 62 项扩展，拔插电池后应用                               |
 | [导出日志](docs/firmware-version.md#导出日志--export-log) | 将启动、对焦框和录像等诊断信息保存到模块加载卡                                      |
 | [开发者模式](docs/developer-mode.md) | 默认关闭。通过 USB 上传并校验主副 E6 模块，重启一次即可切换试用包，也可远程重启回到稳定组合。多个任务可排队共用 USB。支持[查看诊断、下载异常记录和只读访问双卡文件](docs/usb-files.md)。 |
 
