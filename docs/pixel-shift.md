@@ -61,7 +61,7 @@ flowchart TD
 
 TIF、NEFX、JPEG 和普通 DNG 会检查每张原片的位置，再按预定位移合成。4 张和 8 张输出 8256 × 5504，16 张和 32 张输出 16512 × 11008。完成后，文件保存在原片所在卡根目录的 `Synthesis` 文件夹。进度条下方显示百分比和「取消」按钮。需要取消时，按 OK 或点按该按钮，也可以按 MENU 或点右上角的返回键。打开其他菜单页、回放或拍摄同样会停止合成。未完成的文件会被删除。输出 TIF、NEFX、JPEG 或 DNG 时，若显示「已保存，部分照片位置有误」，表示文件已保存，但部分照片与预定位置不符，画面可能出现重影。下方数字为位置正确的张数和总张数。
 
-同一组照片已经用同一格式合成过，且文件仍在同一张卡的 `Synthesis` 中，或已作为照片移到 `DCIM` 时，相机不会重复合成，而是显示「已有相同的合成文件」和该文件的名称。改选其他格式仍可合成；DNG、DNG advanced: fast 和 DNG advanced: adaptive 视为三种不同的格式。如需重新合成（例如更新模块之后），请先删除原来的合成文件。相机比较首张原片的编号和拍摄时间；无法确认时照常合成。
+同一组照片已经用同一格式合成过，且文件仍在同一张卡的 `Synthesis` 中，或已作为照片移到 `DCIM` 时，相机不会重复合成，而是显示「已有相同的合成文件」和该文件的名称。改选其他格式仍可合成；DNG、DNG advanced: fast 和 DNG advanced: adaptive 视为三种不同的格式。如需重新合成（例如更新模块之后），请先删除原来的合成文件。相机比较首张原片的拍摄时间；文件仍在 `Synthesis` 中时还比较编号。在 `DCIM` 中只查找原片所在的文件夹和编号更大的文件夹。无法确认时照常合成。
 
 如果拍摄过程中云、树枝、车辆或光线发生变化，这几种格式会去除由此产生的细密网格。这些区域改用第一张照片的内容或局部平均值，因此分辨率低于静止区域，移动的主体可能仍有模糊或残影。没有变化的区域保留原有细节。移动幅度较大时，可尝试 **DNG advanced: adaptive**。
 
@@ -88,11 +88,11 @@ TIF、NEFX、JPEG 和普通 DNG 会检查每张原片的位置，再按预定位
 - 在电脑上删除这张照片，合成文件保留。在电脑上改名、复制或修改过的照片，删除时也不会删除合成文件。请勿在 `Synthesis` 中直接修改合成文件，请修改副本：大小不变的修改相机可能察觉不到，删除这张照片时仍会一并删除。格式化会清除整张卡，包括 `Synthesis`。
 - 合成文件在照片删除后由后台删除。删除后请等存取指示灯熄灭再关机或取卡，否则合成文件可能保留下来。
 - 遇到任何不一致时相机都会保留合成文件，例如开机后尚未返回过拍摄画面就在回放中删除、换过卡，或者链接索引（模块卡上的 `EXTENSIONS/MLINK.IDX` 和 `MLINK.BAK`）无法读取。链接最多保存 128 条：新合成会替换最早的链接，被替换的合成文件只能在电脑上删除。
-- 照片保存失败，或合成文件写完后按了「取消」、离开了进度页面时，合成文件照常保留，只是回放中没有对应照片。
+- 照片保存失败，或合成文件写完后按了「取消」、离开了进度页面时，合成文件照常保留，但暂时没有对应照片。相机之后空闲时会补上一张（见下一条），删除那张照片也会删除合成文件。
 - **以前的合成文件会自动出现**：开机后相机空闲一会儿（停在照片拍摄画面、未半按快门），会逐个为 `Synthesis` 中还没有对应照片的合成文件生成带 `MERGED` 的照片，编号小的优先，之后与其他合成照片一样，**删除它也会删除合成文件**（包括删除所选、按日期删除和全部删除）。包括以前版本合成的文件，无需任何菜单操作或电脑。文件较多时需要一段时间；按下快门、合成、录像或连接电脑时会暂停。
 - 只识别本模块写出的完整文件（`PSnnnnnn` 的 TIF、NEFX、JPG、DNG）。改过名、在电脑上重新保存过、未写完或其他来源的文件会被跳过。除上述移动外，合成文件不会被改动。
 - 128 条链接已满时，只清除照片和合成文件都已不在当前卡上的链接（例如格式化后）；仍无空位就停止补充。
-- 如果只删除了照片而合成文件仍在（例如在电脑上删除，或相机因不一致而保留了合成文件），下次开机或换卡后会重新生成一张。生成照片的瞬间断电或取卡，可能多出一张没有链接的照片；删除它不会删除合成文件。如果同一合成出现两张相同的照片，删除有链接的那一张会删除合成文件，所以请先复制 `Synthesis`。
+- 如果只删除了照片而合成文件仍在（例如在电脑上删除，或相机因不一致而保留了合成文件），之后会重新生成一张，最迟在下次开机或换卡后，有时在本次开机期间。生成照片的瞬间断电或取卡，可能多出一张没有链接的照片；删除它不会删除合成文件。如果同一合成出现两张相同的照片，删除有链接的那一张会删除合成文件，所以请先复制 `Synthesis`。
 
 以上功能（包括自动补充以前的合成照片）目前只在电脑模拟中验证过，尚未在实机上确认。在实机确认之前，请先把需要的合成文件复制出来，再删除照片。
 
@@ -162,7 +162,7 @@ Go to **Photo Shooting Menu → Pixel shift shooting → In-camera merge** and s
 
 TIF, NEFX, JPEG and standard DNG check where each original was taken and merge it at its planned position. With 4 or 8 shots it produces an 8256 × 5504 image, and with 16 or 32 shots it produces a 16512 × 11008 image. The result is saved in `Synthesis` at the root of the card holding the originals. The percentage and a **Cancel** button appear below the progress bar. Press OK or tap the button to cancel. MENU and the back button in the top-right corner also cancel, and so does opening another menu page, playback or shooting. The unfinished file is deleted. With TIF, NEFX, JPEG and DNG, **Saved, some frames misplaced** means that the file was saved, but some shots do not match their planned position and the picture may show double edges. The numbers below give the shots in place and the shots in the series. A series whose shots differ in ISO, shutter speed, aperture, focal length or lens is not merged.
 
-When the same set has already been merged in the same format and that file is still in `Synthesis` on the same card, or in `DCIM` as a photo of its own, the camera does not merge it again. It shows **Already merged, not repeated** and the name of the file. You can still merge the set in another format; DNG, DNG advanced: fast and DNG advanced: adaptive count as three formats. To merge it again, for example after a module update, delete the earlier merge first. The camera compares the number and the capture time of the first original, and merges as usual when it cannot tell.
+When the same set has already been merged in the same format and that file is still in `Synthesis` on the same card, or in `DCIM` as a photo of its own, the camera does not merge it again. It shows **Already merged, not repeated** and the name of the file. You can still merge the set in another format; DNG, DNG advanced: fast and DNG advanced: adaptive count as three formats. To merge it again, for example after a module update, delete the earlier merge first. The camera compares the capture time of the first original, and also its number while the file is in `Synthesis`. In `DCIM` it only looks in the folder of the originals and in folders with a higher number. When it cannot tell, it merges as usual.
 
 Where clouds, branches, cars or the light changed between the shots, these formats remove the fine grid that the change would leave in the picture. Those areas use the first photo or a local average instead, so they have less resolution than still areas, and a moving subject may still look blurred or leave a trace. Areas that did not change keep their detail. For large movement, try **DNG advanced: adaptive**.
 
@@ -189,11 +189,11 @@ After a merge, the camera also saves an ordinary 8256 × 5504 JPEG of the merged
 - Deleting the photo on a computer leaves the merged file. A photo that was renamed, copied or edited on a computer does not take the merged file with it either. Do not edit a merged file in place in `Synthesis`, edit a copy: the camera may not notice an edit that keeps the size, and still deletes it with its photo. Formatting erases the whole card, including `Synthesis`.
 - The merged file is deleted in the background after the photo. Wait for the access lamp to go out before turning the camera off or removing the card, or the merged file may stay.
 - Whenever something does not match, the camera keeps the merged file: for example when you delete from playback after power-up before having returned to the shooting screen, after a card change, or when the link index (`EXTENSIONS/MLINK.IDX` and `MLINK.BAK` on the module card) cannot be read. The index holds 128 links: a new merge replaces the oldest one, and the merged file of that link has to be deleted on a computer.
-- If the photo cannot be saved, or you press Cancel or leave the progress page after the merged file is written, the merged file stays and playback has no photo for it.
+- If the photo cannot be saved, or you press Cancel or leave the progress page after the merged file is written, the merged file stays without a photo at first. The camera makes one later, while idle (see the next point), and deleting that photo deletes the merged file.
 - **Earlier merges appear by themselves**: a little after power-up, while the camera is idle (photo shooting screen, shutter not pressed), it makes a `MERGED` photo, one at a time and lowest number first, for every merged file in `Synthesis` that has none. From then on it behaves like any other merged picture, and **deleting it deletes the merged file**, also with Delete Selected, deleting by date and Delete All. Files merged by earlier versions are included. No menu and no computer are needed. Many files take a while; pressing the shutter, merging, recording or a computer connection pauses it.
 - Only complete files written by this module are recognised (`PSnnnnnn` TIF, NEFX, JPG or DNG). Renamed, re-saved, unfinished or foreign files are skipped. Apart from the move above, merged files are never changed.
 - With all 128 links in use, only links whose photo and merged file are both gone from the card in the camera (after a format, for example) are dropped. If none is, no more photos are added.
-- If only the photo is gone and the merged file is still there (deleted on a computer, or kept by the camera because something did not match), a new photo is made after the next power-up or card change. Power loss or card removal at the moment a photo is saved can leave one extra photo without a link; deleting that one does not delete the merged file. When playback shows two identical photos of one merge, deleting the linked one does delete the merged file, so copy `Synthesis` first.
+- If only the photo is gone and the merged file is still there (deleted on a computer, or kept by the camera because something did not match), a new photo is made later, at the latest after the next power-up or card change and sometimes within the same session. Power loss or card removal at the moment a photo is saved can leave one extra photo without a link; deleting that one does not delete the merged file. When playback shows two identical photos of one merge, deleting the linked one does delete the merged file, so copy `Synthesis` first.
 
 This, including the import of earlier merges, has only been verified in simulation on a computer, not yet on a camera. Until it is confirmed there, copy the merged files you need before deleting photos.
 
