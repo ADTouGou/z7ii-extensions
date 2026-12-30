@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MIT */
 #include "people.h"
 #include "af_mode.h"
+#include "subject_af_face.h"
 #include "photo_menu.h"
 #include "extension_settings.h"
 #include "setup_switch.h"
@@ -25,17 +26,23 @@ static u32 enabled_epoch(u32 bank)
     return value&1u ? value : 0;
 }
 
+static u32 runtime_epoch(u32 bank)
+{
+    u32 route=z72_subject_af_face_epoch(Z72_FACE_PEOPLE);
+    return route ? route : enabled_epoch(bank);
+}
+
 u32 people_af_enabled_epoch(void)
 {
     u32 bank=z72_af_bank();
-    return bank<=Z72_AF_MOVIE ? enabled_epoch(bank) : 0;
+    return bank<=Z72_AF_MOVIE ? runtime_epoch(bank) : 0;
 }
 
 /* Keep property calls out of the peer polling loop. */
 int people_af_poll_current(u32 focus,u32 epoch)
 {
     u32 bank=focus>>8;
-    return bank<=Z72_AF_MOVIE && bank==z72_af_selector() && epoch==enabled_epoch(bank);
+    return bank<=Z72_AF_MOVIE && bank==z72_af_selector() && epoch==runtime_epoch(bank);
 }
 
 static void set_enabled(u32 bank,u32 value)

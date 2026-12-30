@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MIT */
 #include "pet.h"
 #include "af_mode.h"
+#include "subject_af_face.h"
 #include "photo_menu.h"
 #include "extension_settings.h"
 #include "setup_switch.h"
@@ -33,6 +34,8 @@ u32 pet_af_enabled_epoch(void)
 {
     u32 bank = z72_af_bank();
     if (bank > Z72_AF_MOVIE) return 0;
+    u32 route=z72_subject_af_face_epoch(Z72_FACE_ANIMALS);
+    if (route) return route;
     u32 state = __atomic_load_n(&mode_state[bank], __ATOMIC_ACQUIRE);
     return (state & 3u) ? state : 0u;
 }

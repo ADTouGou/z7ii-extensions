@@ -49,18 +49,22 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 - **卡载模块**　r5 与 r5.1 都可使用。卡载入口按 256 KiB 分块读取主、副模块。启动时分别索引普通配置和 U1–U3 目录，跳过不存在的 CFG 和 BAK。保留原有配置、备份恢复和校验流程。
 - **可选宿主升级**　使用 r5.1 时，待机后直接按 MENU 也能启动模块。宿主提前读取入口文件，等取景或菜单就绪后执行。两卡均可加载时，r5.1 优先 CFexpress／XQD，r5 仍优先 SD。升级宿主时请同时换用 v0.49.0 的四个 BIN。
 - **唤醒与诊断**　使用 SD 卡时，读卡模块初始化通常需要 1–10 秒，具体取决于卡的性能。如果原厂菜单已打开，可稍后重新进入。设定菜单的「导出日志」新增主副模块的读取次数、耗时及失败次数。r5.1 还会记录卡槽就绪和首次成功打开入口文件的时间。
-- **功能开关**　在设定菜单中可批量开启、关闭或逐项勾选 60 项扩展，拔插电池后应用。遇到严重异常时，可以先停用相关功能并复查。[功能开关使用说明](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/feature-modules.md)
+- **功能开关**　在设定菜单中可批量开启、关闭或逐项勾选 61 项扩展，拔插电池后应用。遇到严重异常时，可以先停用相关功能并复查。[功能开关使用说明](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/feature-modules.md)
 - **开发者模式**　新增 `log` 和 `file`。通过 USB 查看、跟踪和导出诊断日志，下载主副 E6 异常记录。可只读浏览 A、B 两张卡，预览文件、下载整个目录或跟踪变化。已通过 Z 7II 实机验证。 [USB 日志与文件](docs/usb-files.md)
 - **自定义照片 DISP**　修复机身 d12 开启时，后屏取景网格在 H+ 连拍中闪烁的问题。各页沿用所选的网格设置。已通过 Z 7 II 实机验证。 [自定义 DISP](docs/custom-disp.md#v0490)
+
+- **自动主体识别**　照片和视频拍摄菜单分别新增开关，默认 OFF。开启后可在宽区域 S/L、C1/C2 和自动区域中自动选用人物、猫狗、鸟类、车辆或飞机的识别模型。R5 加入限频飞机复核。 [使用说明与测试](docs/auto-subject-detection.md)
 
 ### English
 
 - **Card modules** — Both r5 and r5.1 support 256 KiB reads for the main and secondary modules. Startup indexes the regular settings directory and U1–U3 separately to skip missing CFG and BAK files. Existing settings, validation and backup recovery are preserved.
 - **Optional host upgrade** — On r5.1, waking the camera with MENU starts module loading. The host reads the entry file early and runs it once live view or the menu is ready. When both cards can load modules, r5.1 prefers CFexpress/XQD and r5 prefers SD. Install all four v0.49.0 BIN files when switching to r5.1.
 - **Wake-up and logs** — Allow 1–10 seconds for SD reader initialization depending on the card. Reopen the menu if the standard menu appeared first. Export log now reports read counts, time and failures for each module. On r5.1 it also records slot readiness and the first successful entry-file open.
-- **Feature modules** — Use the Setup Menu to enable or disable 60 extensions individually or in bulk. Reinsert the battery to apply the selection. If an extension causes a serious problem, try disabling it and repeating the same operation. [Feature modules guide](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/feature-modules.md#english)
+- **Feature modules** — Use the Setup Menu to enable or disable 61 extensions individually or in bulk. Reinsert the battery to apply the selection. If an extension causes a serious problem, try disabling it and repeating the same operation. [Feature modules guide](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/feature-modules.md#english)
 - **Developer mode** — Use `log` to view, follow and export diagnostics over USB and download exception records from both E6 processors. Use `file` for read-only browsing, file previews, directory downloads and change monitoring on either card. Verified on a Z 7II. [USB logs and files](docs/usb-files.md#english)
 - **Custom photo DISP** — Fixed monitor framing-grid flicker during H+ bursts with d12 enabled. Each page keeps its selected grid setting. Verified on a Z 7 II. [Custom DISP](docs/custom-disp.md#v0490)
+
+- **Auto subject detection** — Separate switches in the Photo shooting and Video recording menus default to off. When enabled, Wide-area S/L, C1/C2 and Auto-area AF can select among people, cats and dogs, birds, vehicles, and aircraft. R5 adds rate-limited aircraft confirmation. [Use and testing](docs/auto-subject-detection.md#english)
 
 ## v0.48.0
 

@@ -158,14 +158,14 @@ u32 wide_movie_active(void) { return active_bank==Z72_AF_MOVIE && active!=SMALL 
 
 /* A disabled detector must not prevent loading or resizing a saved area.
  * Use plain wide-area AF for this boot without rewriting the saved subject. */
-static u32 available_subject(u32 subject)
+static u32 available_subject(u32 bank,u32 subject)
 {
-    return subject<WIDE_SUBJECT_BIRDS || wide_subject_provider(subject) ? subject : 0;
+    return wide_subject_available(subject,bank) ? subject : 0;
 }
 
 static u32 preset_subject(u32 bank,u32 preset)
 {
-    return available_subject(preset==SMALL ? small_subject[bank] : unpack_subject(configuration[bank],preset-1));
+    return available_subject(bank,preset==SMALL ? small_subject[bank] : unpack_subject(configuration[bank],preset-1));
 }
 
 static int matches(u32 bank)
@@ -303,7 +303,7 @@ static u32 read_subject(u32 target)
     u32 bank=z72_af_bank();
     if (bank==Z72_AF_SWITCHING) return 0;
     u32 preset=target==Z72_AF_WIDE_S ? SMALL : target-Z72_AF_C1+1;
-    if (active==preset && active_bank==bank && !changing && matches(bank)) return active_subject;
+    if (active==preset && active_bank==bank && !changing && matches(bank)) return available_subject(bank,active_subject);
     return preset==SMALL ? 0 : preset_subject(bank,preset);
 }
 
@@ -350,7 +350,7 @@ static int switch_subject(u32 target,u32 subject)
 static int edit_preset(u32 bank,unsigned index,u32 size,u32 subject)
 {
     if (index>=2) return 0;
-    u32 effective=available_subject(subject);
+    u32 effective=available_subject(bank,subject);
     if (effective!=subject && subject!=unpack_subject(configuration[bank],index)) return 0;
     u32 next=with_preset(bank,index,size,subject);
     if (!valid(next)) return 0;

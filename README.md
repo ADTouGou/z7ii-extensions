@@ -63,6 +63,7 @@ macOS 用户可在本机[构建 Z7II Tools 和五个独立命令行工具](tools
 | [鸟类 AF](docs/bird-af.md)                                        | 在自动区域或宽区域搜索鸟身、鸟头和鸟眼，眼点不可靠时沿用鸟头位置                                     |
 | [增强人脸识别](docs/enhanced-face-detection.md)                   | 在原厂识别基础上补检人头、人脸和眼点，支持人物自动区域、宽区域和 C1／C2                              |
 | [增强动物识别](docs/enhanced-animal-detection.md)                 | 统一开关启用猫狗头部和双眼补检，原厂动物识别优先                                                           |
+| [自动主体识别](docs/auto-subject-detection.md) | 照片与视频分别开启，在宽区域 S/L、C1/C2 或自动区域内自动选择人物、猫狗、鸟类、车辆或飞机 |
 | [追焦优化](docs/afc-tracking.md)                                  | 照片 AF-C 拍鸟和飞机时减少对焦框回跳，自动区域还可尝试找回鸟头，默认关闭                            |
 | [主体识别 AF 防遮挡](docs/subject-af-shield.md)                   | 照片 AF-S、AF-C 核对主体内部的测距点，减少树枝等前景干扰，默认关闭                                   |
 | [飞机 AF](docs/aircraft-af.md)                                    | 照片 AF-S／AF-C 飞机识别，支持自动区域、宽区域及 C1／C2，附离线评估数据                              |
@@ -147,7 +148,7 @@ macOS 用户可在本机[构建 Z7II Tools 和五个独立命令行工具](tools
 | [菜单惯性滚动](docs/menu-scroll.md)                       | 在 **设定菜单 → 操作改进** 中开启「优雅动画」后，竖向列表可连续滑动，轻触即可停下。默认关闭。 |
 | [菜单帮助与数值显示](docs/menu-help.md)                   | 照片拍摄和设定菜单提供机内 `?` 帮助，部分设置以原厂样式的图片显示当前值             |
 | [菜单本地化](docs/menu-localization.md)                   | 扩展设置支持简体中文、繁体中文和英文标签                                            |
-| [功能开关](docs/feature-modules.md)                       | 在设定菜单逐项勾选或批量启停 60 项扩展，拔插电池后应用                               |
+| [功能开关](docs/feature-modules.md)                       | 在设定菜单逐项勾选或批量启停 61 项扩展，拔插电池后应用                               |
 | [导出日志](docs/firmware-version.md#导出日志--export-log) | 将启动、对焦框和录像等诊断信息保存到模块加载卡                                      |
 | [开发者模式](docs/developer-mode.md) | 默认关闭。通过 USB 上传并校验主副 E6 模块，重启一次即可切换试用包，也可远程重启回到稳定组合。多个任务可排队共用 USB。支持[查看诊断、下载异常记录和只读访问双卡文件](docs/usb-files.md)。 |
 

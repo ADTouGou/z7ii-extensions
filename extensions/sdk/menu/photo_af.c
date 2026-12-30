@@ -22,7 +22,7 @@ const struct z72_photo_af_subject z72_photo_af_subjects[Z72_AF_SUBJECT_COUNT]={
     {1,6,9},{2,7,10},{3,Z72_AF_BIRD_WIDE,Z72_AF_BIRD_AUTO},
     {5,Z72_AF_VEHICLE_WIDE,Z72_AF_VEHICLE_AUTO},
     {4,Z72_AF_AIRCRAFT_WIDE,Z72_AF_AIRCRAFT},
-    {6,Z72_AF_USB_WIDE,Z72_AF_USB_AUTO},{0,5,8}
+    {6,Z72_AF_USB_WIDE,Z72_AF_USB_AUTO},{7,Z72_AF_UNIFIED_WIDE,Z72_AF_UNIFIED_AUTO},{0,5,8}
 };
 
 /* Movie AF has its own native callbacks, eight rows, and one fewer event
@@ -348,7 +348,7 @@ static u32 confirm(u32 bank,u32 row,u32 a,u32 b,u32 c,u32 d)
                 static u32 movie##n(u32 a,u32 b,u32 c,u32 d) { return confirm(1,n,a,b,c,d); }
 PICK(0) PICK(1) PICK(2) PICK(3) PICK(4) PICK(5) PICK(6) PICK(7)
 PICK(8) PICK(9) PICK(10) PICK(11) PICK(12) PICK(13) PICK(14)
-PICK(15) PICK(16) PICK(17) PICK(18) PICK(19) PICK(20) PICK(21) PICK(22)
+PICK(15) PICK(16) PICK(17) PICK(18) PICK(19) PICK(20) PICK(21) PICK(22) PICK(23) PICK(24)
 #undef PICK
 
 static void page_init(const u32 *p,u32 bank)
@@ -398,9 +398,9 @@ static void build_page(u32 bank)
 {
     static const z72_menu_callback actions[][Z72_AF_MAX]={
         {pick0,pick1,pick2,pick3,pick4,pick5,pick6,pick7,pick8,pick9,pick10,pick11,pick12,
-         pick13,pick14,pick15,pick16,pick17,pick18,pick19,pick20,pick21,pick22},
+         pick13,pick14,pick15,pick16,pick17,pick18,pick19,pick20,pick21,pick22,pick23,pick24},
         {movie0,movie1,movie2,movie3,movie4,movie5,movie6,movie7,movie8,movie9,movie10,movie11,
-         movie12,movie13,movie14,movie15,movie16,movie17,movie18,movie19,movie20,movie21,movie22}
+         movie12,movie13,movie14,movie15,movie16,movie17,movie18,movie19,movie20,movie21,movie22,movie23,movie24}
     };
     const struct af_native *n=&native[bank];
     struct af_page *page=&pages[bank];
