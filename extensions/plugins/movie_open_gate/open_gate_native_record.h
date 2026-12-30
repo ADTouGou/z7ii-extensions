@@ -208,7 +208,7 @@ static int og_record_ready(void)
     const u32 arena=native_encoder_arena(WORD(NATIVE_A8_HANDLE));
     if (!arena || WORD(arena+4u)!=NATIVE_REGION_BASE || WORD(arena+8u)!=NATIVE_REGION_MIN ||
         WORD(arena+0xcu)!=NATIVE_2K_SLOT || WORD(NATIVE_POOL_TABLE+0x34u) ||
-        WORD(NATIVE_POOL_TABLE+0x30u)!=NATIVE_REGION_BASE+NATIVE_REGION_MIN) return 0;
+        WORD(NATIVE_POOL_TABLE+0x30u)!=(u32)NATIVE_REGION_BASE+NATIVE_REGION_MIN) return 0;
 
     /* The original arena still owns the entire range. Native frame lookup
      * wraps at the reduced slot count and cannot reach this codec workspace. */

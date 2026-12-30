@@ -6,7 +6,8 @@
 #include "photo_menu.h"
 #include "setup_switch.h"
 #include "value_images.h"
-#include "../live_lut/full_master.h"
+#include "jpeg_pipeline.h"
+#include "services.h"
 #include "../live_lut/film_grain.h"
 #include "grain_glyphs.h"
 
@@ -28,7 +29,7 @@ static u32 first_label,root_focus;
 static z72_open_setup_choice open_choice;
 static const struct z72_feature_setup film_menu;
 
-u32 cloud_film_notice_label(int combined)
+static u32 notice_label(int combined)
 {
     return first_label ? first_label+(combined ? COMBINED_NOTICE : NOTICE) : 0u;
 }
@@ -281,7 +282,12 @@ static const struct z72_feature_setup film_menu={
     .open=open,.value=status,.bind_page=bind_page
 };
 
+static void register_services(struct z72_services *services)
+{
+    services->film_label=notice_label;
+}
+
 __attribute__((visibility("hidden"))) const struct z72_feature z72_film_simulation={
+    .register_services=register_services,
     .setup=&film_menu,.load_settings=load_settings,
-    .after_live=full_update_grain,.after_live_idle=full_update_grain,
 };

@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: MIT */
+#include "services.h"
 #include "burst.h"
 #include "features.h"
 #include "playback.h"
@@ -318,7 +319,16 @@ static const struct z72_menu_resources resources={.bind=bind,.icons=BADGES,.imag
 static const struct z72_photo_capture_events capture={
     .notices={[Z72_PHOTO_FILE_NOTICE]={file_before,0},[Z72_PHOTO_IMAGE_NOTICE]={image_before,image_after}}
 };
+static void register_services(struct z72_services *services)
+{
+    services->burst_snapshot=burst_snapshot;
+    services->burst_browsing=burst_browsing;
+    services->burst_visible=burst_visible;
+    services->burst_next_hidden=burst_next_hidden;
+}
+
 __attribute__((visibility("hidden"))) const struct z72_feature z72_burst_playback={
+    .register_services=register_services,
     .prepare_hooks=z72_shutter_input_ready,.install_hooks=install,.observe_shutter=shutter,
     .load_settings=load_settings,
     .photo_events=&capture,.resources=&resources,.update_live=update,.observe_input=final_stick,

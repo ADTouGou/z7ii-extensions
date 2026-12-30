@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: MIT */
 #include "photo_af.h"
+#include "wide_subject.h"
 #include "photo_af_subject_icons.h"
 #include "setup_switch.h"
 
@@ -175,10 +176,35 @@ const u32 *z72_photo_af_subject_mask(u32 subject)
     return subject && subject<Z72_AF_SUBJECT_COUNT ? af_i_subject_masks[subject-1] : 0;
 }
 
+/* The i menu and f2 both need subject names without C1/C2 presets. */
+static u32 subject_first;
+static const unsigned short *subject_text(u32 language,u32 offset)
+{
+    static const unsigned short *const labels[][4]={
+        {u"Off",u"People",u"Animals",u"Subject detection"},
+        {u"关闭",u"人物",u"动物",u"主体识别"},
+        {u"關閉",u"人物",u"動物",u"主體偵測"}
+    };
+    return labels[language][offset];
+}
+
+static void bind_subjects(u32 first,u32 icon)
+{
+    (void)icon;
+    subject_first=first;
+}
+
+static const struct z72_menu_resources subject_resources={
+    .labels=4,.label=subject_text,.bind=bind_subjects
+};
+const struct z72_feature z72_af_subject_labels={.resources=&subject_resources};
+
 u32 z72_photo_af_subject_label(u32 subject)
 {
-    const struct z72_photo_af_area *wide=extra[Z72_AF_C1];
-    return wide && wide->subject_label && subject<Z72_AF_SUBJECT_COUNT ? wide->subject_label(subject) : 0;
+    if (subject<WIDE_SUBJECT_BIRDS) return subject_first+subject;
+    if (subject==~0u) return subject_first+3;
+    const struct wide_subject_provider *provider=wide_subject_provider(subject);
+    return provider ? provider->label : 0;
 }
 
 static u32 subject_target(const struct z72_photo_af_subject *subject,u32 native_area)

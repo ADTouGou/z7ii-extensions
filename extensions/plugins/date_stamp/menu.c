@@ -9,7 +9,7 @@
 #include "setup_switch.h"
 #include "value_images.h"
 #include "menu_glyphs.h"
-#include "../live_lut/full_master.h"
+#include "jpeg_pipeline.h"
 
 typedef z72_u32 u32;
 enum { FIRST_ROW=0x37d0u, ROOT_FIRST_ROW=0x37d8u, EDIT_FIRST_ROW=0x37e0u, OPTION_FIRST_ROW=0x37e8u,

@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: MIT */
+#include "services.h"
 #include "wide.h"
 #include "movie.h"
-#include "../digital_teleconverter/live_zoom.h"
+#include "zoom_plan.h"
 #include "photo_af.h"
 #include "subject_af.h"
 #include "extension_settings.h"
@@ -15,20 +16,7 @@ static u32 configuration[2]={DEFAULT_PRESETS,DEFAULT_PRESETS};
 static u32 active,active_bank,active_subject,pending[2],live_size;
 static u32 small_subject[2],applied_crop;
 static int changing,geometry_pending;
-static const struct wide_subject_provider *providers[WIDE_SUBJECT_COUNT-WIDE_SUBJECT_BIRDS];
 static const struct wide_subject_provider *active_provider;
-
-int wide_register_subject(unsigned id,const struct wide_subject_provider *provider)
-{
-    if (id<WIDE_SUBJECT_BIRDS || id>=WIDE_SUBJECT_COUNT || wide_subject_provider(id)) return 0;
-    providers[id-WIDE_SUBJECT_BIRDS]=provider;
-    return 1;
-}
-
-const struct wide_subject_provider *wide_subject_provider(unsigned id)
-{
-    return id>=WIDE_SUBJECT_BIRDS && id<WIDE_SUBJECT_COUNT ? providers[id-WIDE_SUBJECT_BIRDS] : 0;
-}
 
 static u32 backing_subject(u32 subject)
 {
@@ -168,9 +156,16 @@ u32 wide_subject(unsigned index) { return unpack_subject(configuration[Z72_AF_PH
 u32 wide_movie_subject(unsigned index) { return unpack_subject(configuration[Z72_AF_MOVIE],index); }
 u32 wide_movie_active(void) { return active_bank==Z72_AF_MOVIE && active!=SMALL ? active : 0; }
 
+/* A disabled detector must not prevent loading or resizing a saved area.
+ * Use plain wide-area AF for this boot without rewriting the saved subject. */
+static u32 available_subject(u32 subject)
+{
+    return subject<WIDE_SUBJECT_BIRDS || wide_subject_provider(subject) ? subject : 0;
+}
+
 static u32 preset_subject(u32 bank,u32 preset)
 {
-    return preset==SMALL ? small_subject[bank] : unpack_subject(configuration[bank],preset-1);
+    return available_subject(preset==SMALL ? small_subject[bank] : unpack_subject(configuration[bank],preset-1));
 }
 
 static int matches(u32 bank)
@@ -207,7 +202,8 @@ enum { WIDE_LIVE_BANK_SHIFT=19 };
 
 static u32 crop_for_bank(u32 bank)
 {
-    return bank==Z72_AF_PHOTO && z72_af_selector()==Z72_AF_PHOTO ? tele_zoom_crop() : ZOOM_OFF;
+    return bank==Z72_AF_PHOTO && z72_af_selector()==Z72_AF_PHOTO && z72_services->zoom_crop ?
+        z72_services->zoom_crop() : ZOOM_OFF;
 }
 
 static void publish_size(u32 bank,u32 size,u32 crop)
@@ -311,16 +307,6 @@ static u32 read_subject(u32 target)
     return preset==SMALL ? 0 : preset_subject(bank,preset);
 }
 
-static u32 first_label;
-static u32 subject_label(u32 subject)
-{
-    static const unsigned char labels[]={TEXT_OFF,TEXT_PEOPLE,TEXT_ANIMALS};
-    if (subject<WIDE_SUBJECT_BIRDS) return first_label+labels[subject];
-    const struct wide_subject_provider *provider=wide_subject_provider(subject);
-    if (subject>=WIDE_SUBJECT_COUNT) return first_label+TEXT_SUBJECT;
-    return provider ? provider->label : 0;
-}
-
 static int select_subject(u32 bank,u32 target,u32 subject)
 {
     if (subject>=WIDE_SUBJECT_COUNT) return 0;
@@ -363,10 +349,12 @@ static int switch_subject(u32 target,u32 subject)
 
 static int edit_preset(u32 bank,unsigned index,u32 size,u32 subject)
 {
-    if (index>=2 || (subject>=WIDE_SUBJECT_BIRDS && !wide_subject_provider(subject))) return 0;
+    if (index>=2) return 0;
+    u32 effective=available_subject(subject);
+    if (effective!=subject && subject!=unpack_subject(configuration[bank],index)) return 0;
     u32 next=with_preset(bank,index,size,subject);
     if (!valid(next)) return 0;
-    return active_bank==bank && active==index+1 ? activate(bank,active,size,subject,EDIT,next) : save(bank,next);
+    return active_bank==bank && active==index+1 ? activate(bank,active,size,effective,EDIT,next) : save(bank,next);
 }
 
 int wide_save_preset(unsigned index,u32 size,u32 subject)
@@ -427,10 +415,9 @@ static const struct z72_icon_resource images[]={
 };
 static void bind(u32 after_labels,u32 icon)
 {
-    first_label=after_labels-TEXT_COUNT;
+    u32 first_label=after_labels-TEXT_COUNT;
     for (u32 i=0;i<2;i++) {
         areas[i].label=first_label+TEXT_C1+i;
-        areas[i].subject_label=subject_label;
         areas[i].read_subject=read_subject;
         areas[i].select_subject=select_subject;
         areas[i].switch_subject=switch_subject;
@@ -443,7 +430,13 @@ static int ready(void)
 {
     return wide_geometry_ready() && wide_display_ready() && WORD(0x1187c510u)==3;
 }
+static void register_services(struct z72_services *services)
+{
+    services->movie_wide=wide_movie_active;
+}
+
 __attribute__((visibility("hidden"))) const struct z72_feature z72_custom_wide_af={
+    .register_services=register_services,
     .setup=&wide_menu,.resources=&resources,.photo_af=areas,.settings_profiles=profiles,
     .prepare_hooks=ready,.install_hooks=wide_display_install,.update_live=update,
     .diagnostics=&wide_display_diagnostics

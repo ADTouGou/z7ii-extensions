@@ -6,6 +6,7 @@
 #include "extension_settings.h"
 #include "f2_menu.h"
 #include "features.h"
+#include "modules.h"
 #include "photo_capture_hooks.h"
 #include "setup_switch.h"
 
@@ -43,7 +44,7 @@ u32 screenshots_formats(void) { return __atomic_load_n(&formats,__ATOMIC_ACQUIRE
 
 static void restore(void)
 {
-    int value=extension_settings_select(&config);
+    int value=z72_feature_active(f2_controls) ? extension_settings_select(&config) : -1;
     __atomic_store_n(&buttons,value<0 ? 0 : (u32)value,__ATOMIC_RELEASE);
     value=extension_settings_select(&format_config);
     __atomic_store_n(&formats,valid_formats((u32)value) ? (u32)value : SHOT_FORMAT_JPEG,__ATOMIC_RELEASE);

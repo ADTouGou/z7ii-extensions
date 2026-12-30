@@ -1,9 +1,10 @@
 /* SPDX-License-Identifier: MIT */
 #include "features.h"
+#include "services.h"
 #include "playback.h"
 #include "playback_shadow.h"
 
-static int has_playback;
+static int has_playback,has_catalog;
 static z72_u32 stub_offset;
 
 z72_u32 z72_playback_translate(z72_u32 address) { return translate(address); }
@@ -33,7 +34,7 @@ static z72_u32 playback_target(z72_u32 site,z72_u32 target)
         const struct z72_playback_client *client=z72_feature_registry[i]->playback;
         if (client && client->target) target=client->target(site,target);
     }
-    return target;
+    return has_catalog ? z72_catalog_client.target(site,target) : target;
 }
 
 static void playback_dispatch(const z72_u32 *message)
@@ -42,6 +43,7 @@ static void playback_dispatch(const z72_u32 *message)
         const struct z72_feature *feature=z72_feature_registry[i];
         if (feature->before_playback) feature->before_playback();
     }
+    if (has_catalog) z72_catalog_snapshot();
     ((void (*)(const z72_u32 *))translate(PLAYBACK_TASK_STOCK))(message);
 }
 
@@ -49,6 +51,8 @@ int z72_playback_prepare(void)
 {
     for (z72_u32 i=0;i<Z72_FEATURE_COUNT;++i)
         has_playback |= z72_feature_registry[i]->playback!=0;
+    has_catalog=z72_services->filter_value || z72_services->burst_snapshot;
+    has_playback |= has_catalog;
     if (!has_playback) return 1;
     if (*(volatile z72_u32 *)PLAYBACK_TASK_SLOT!=PLAYBACK_TASK_STOCK || playback_shadow_prepare(playback_target)) return 0;
     stub_offset=FILTER_NATIVE_BYTES+sizeof(filter_branches)/sizeof(*filter_branches)*8u;
@@ -56,6 +60,7 @@ int z72_playback_prepare(void)
         const struct z72_playback_client *client=z72_feature_registry[i]->playback;
         if (client && !client->configure()) return 0;
     }
+    if (has_catalog && !z72_catalog_client.configure()) return 0;
     playback_shadow_sync();
     return 1;
 }

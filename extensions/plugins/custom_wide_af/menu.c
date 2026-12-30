@@ -107,7 +107,7 @@ static u32 wide_show(u32 view)
     u32 subject=editor_subject();
     const struct wide_subject_provider *provider=wide_subject_provider(subject);
     wide_views[WIDE_PRESET].rows[1][5]=subject<3 ? z72_photo_af_icon(5u+subject) :
-        (provider ? provider->icon : 0xd7u);
+        (provider ? provider->icon : z72_photo_af_icon(5u));
     wide_view=view;
     u32 result=z72_setup_menu_show_child(wide_views[previous].header,wide_views[view].header,wide_callbacks);
     if (result) wide_view=previous;

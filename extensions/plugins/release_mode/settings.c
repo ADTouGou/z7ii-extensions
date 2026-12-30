@@ -8,7 +8,7 @@
 #include "photo_capture_state.h"
 #include "release_page.h"
 #include "settings.h"
-#include "../live_lut/full_master.h"
+#include "jpeg_pipeline.h"
 
 typedef z72_u32 u32;
 

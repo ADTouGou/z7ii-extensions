@@ -8,6 +8,7 @@
 #include "movie_timing.h"
 #include "display_packets.h"
 
+struct z72_services;
 struct z72_playback_client;
 struct z72_f2_action;
 struct z72_photo_af_area;
@@ -69,6 +70,7 @@ struct z72_menu_resources {
 };
 
 struct z72_feature {
+    void (*register_services)(struct z72_services *services);
     /* Prepare checks native slots and initializes private buffers without publishing callbacks. */
     int (*prepare_hooks)(void);
     void (*install_hooks)(void);
@@ -127,7 +129,10 @@ struct z72_feature {
     const struct extension_settings_profile *settings_profiles; /* File-terminated list for native U modes. */
 };
 
-extern __attribute__((visibility("hidden"))) const struct z72_feature *const
+extern __attribute__((visibility("hidden"))) const unsigned short z72_feature_start_order[Z72_FEATURE_COUNT];
+
+/* Registration finishes before any hook checks. Slots stay fixed for My Menu. */
+extern __attribute__((visibility("hidden"))) const struct z72_feature *
     z72_feature_registry[Z72_FEATURE_COUNT];
 
 static inline const struct z72_feature_setup *z72_feature_visible_menu(z72_u32 index)

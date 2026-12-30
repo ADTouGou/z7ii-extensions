@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MIT */
 #include "f2_menu.h"
 #include "menu_font.h"
+#include "modules.h"
 #include "setup_switch.h"
 #include "value_images.h"
 #include "../burst_playback/burst.h"
@@ -22,7 +23,21 @@ static struct {
 } root;
 static struct setup_switch_menu choice;
 static z72_open_setup_choice open_page;
-static u32 editing;
+static u32 editing,options[ROWS],option_count;
+
+static int visible(void)
+{
+    if (option_count) return 1;
+    if (z72_feature_active(lcd_hold))
+        for (u32 i=0;i<LCD_OPTIONS;++i) options[option_count++]=i;
+    if (z72_feature_active(menu_scroll)) options[option_count++]=ANIMATION;
+    if (z72_feature_active(iso_double_click)) options[option_count++]=ISO_SHORTCUT;
+    if (z72_feature_active(portrait_display)) options[option_count++]=AUTO_ROTATE;
+    if (z72_feature_active(release_mode)) options[option_count++]=RELEASE_AUTO;
+    if (z72_feature_active(burst_playback)) options[option_count++]=BURST_PLAYBACK;
+    if (z72_feature_active(control_panel_battery) && panel_supported()) options[option_count++]=PANEL_BATTERY;
+    return option_count!=0;
+}
 
 static u32 selected(u32 row)
 {
@@ -40,7 +55,7 @@ static u32 selected(u32 row)
 static void refresh(void)
 {
     for (u32 row=0;row<(root.header[5]&0xffffu);++row)
-        z72_value_image(root.rows[row],selected(row) ? Z72_VALUE_ON : Z72_VALUE_OFF);
+        z72_value_image(root.rows[row],selected(options[row]) ? Z72_VALUE_ON : Z72_VALUE_OFF);
 }
 
 static void root_init(const u32 *page)
@@ -50,7 +65,7 @@ static void root_init(const u32 *page)
 
 static void choice_init(const u32 *page)
 {
-    setup_switch_page_init(page,choice.title[0],CHOICE_ID+!selected(editing));
+    setup_switch_page_init(page,choice.title[0],CHOICE_ID+!selected(options[editing]));
 }
 
 static u32 open(u32 a,u32 b,u32 c,u32 d)
@@ -84,14 +99,14 @@ static u32 save(u32 enabled)
 {
     if (Z72_SWITCH_WORD(ROTATION_PAGE+0x28)!=(u32)choice.header) return 1;
     int saved;
-    switch (editing) {
+    switch (options[editing]) {
     case ANIMATION: saved=menu_scroll_save(enabled); break;
     case ISO_SHORTCUT: saved=iso_set_enabled(enabled); break;
     case AUTO_ROTATE: saved=rotation_set_enabled(enabled); break;
     case RELEASE_AUTO: saved=release_auto_apply_save(enabled); break;
     case BURST_PLAYBACK: saved=burst_playback_set_enabled(enabled); break;
     case PANEL_BATTERY: saved=panel_set_enabled(enabled); break;
-    default: saved=lcd_hold_save(editing,enabled); break;
+    default: saved=lcd_hold_save(options[editing],enabled); break;
     }
     return saved ? back(0,0,0,0) : 1;
 }
@@ -116,7 +131,7 @@ static struct z72_menu_page bind_page(u32 text,z72_open_setup_choice opener)
     root.header[2]=(u32)root.title;
     root.header[3]=(u32)root.rows;
     root.header[4]=(u32)root.maps;
-    const u32 count=panel_supported() ? ROWS : PANEL_BATTERY;
+    const u32 count=option_count;
     root.header[5]=(list[5]&0xffff0000u)|count;
     for (u32 i=0;i<24;++i) root.title[i]=choice.title[i];
     root.title[0]=text;
@@ -126,7 +141,7 @@ static struct z72_menu_page bind_page(u32 text,z72_open_setup_choice opener)
     for (u32 row=0;row<count;++row) {
         u32 *item=root.rows[row];
         for (u32 i=0;i<7;++i) item[i]=((const u32 *)list[3])[i];
-        item[0]=text+FIRST_TITLE+row;
+        item[0]=text+FIRST_TITLE+options[row];
         item[1]=item[2]=Z72_HELP_NONE;
         item[6]=ROOT_ID+row;
         root.maps[row]=(u32)root.events[row];
@@ -138,8 +153,8 @@ static struct z72_menu_page bind_page(u32 text,z72_open_setup_choice opener)
                 event[3]=0x430;
             }
         }
-        if (row<LCD_OPTIONS)
-            z72_menu_root_help(item,root.events[row],ROTATION_EVENTS,text+FIRST_HELP+row,item[0]);
+        if (options[row]<LCD_OPTIONS)
+            z72_menu_root_help(item,root.events[row],ROTATION_EVENTS,text+FIRST_HELP+options[row],item[0]);
         z72_f2_add_right(root.events[row],ROTATION_EVENTS,(u32)edit,0x430);
     }
     for (u32 row=0;row<2;++row) {
@@ -232,9 +247,8 @@ static const struct z72_menu_font font={
 static const struct z72_feature_setup setup={
     .group=Z72_SETUP_GROUP,.labels={u"Operation improvements",u"操作改进",u"操作改進"},
     .label_count=LABEL_COUNT,.label=label,.label_styles=styles,.menu_font=&font,
-    .open=open,.value=status,.bind_page=bind_page
+    .open=open,.value=status,.bind_page=bind_page,.visible=visible
 };
 __attribute__((visibility("hidden"))) const struct z72_feature z72_operation_improvements={
-    .setup=&setup,.load_settings=lcd_hold_restore,
-    .install_hooks=lcd_hold_install_saved,.update_live=lcd_hold_install_saved
+    .setup=&setup
 };

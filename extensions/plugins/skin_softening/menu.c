@@ -5,7 +5,7 @@
 #include "photo_menu.h"
 #include "setup_switch.h"
 #include "value_images.h"
-#include "../live_lut/full_master.h"
+#include "jpeg_pipeline.h"
 #include "glyphs.h"
 
 typedef z72_u32 u32;

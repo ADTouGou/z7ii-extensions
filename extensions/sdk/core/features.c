@@ -17,6 +17,9 @@ int z72_features_prepare_hooks(void)
             icon+=r->icons;
         }
         label+=z72_feature_label_count(i);
+    }
+    for (z72_u32 i=0;i<Z72_FEATURE_COUNT;++i) {
+        const struct z72_feature *feature=z72_feature_registry[z72_feature_start_order[i]];
         if (feature->prepare_hooks && !feature->prepare_hooks()) return 0;
     }
     z72_value_pictures_bind(icon,z72_feature_icon_limit());
@@ -26,7 +29,7 @@ int z72_features_prepare_hooks(void)
 void z72_features_install_hooks(void)
 {
     for (z72_u32 i=0;i<Z72_FEATURE_COUNT;++i) {
-        const struct z72_feature *feature=z72_feature_registry[i];
+        const struct z72_feature *feature=z72_feature_registry[z72_feature_start_order[i]];
         if (feature->install_hooks) feature->install_hooks();
     }
 }
@@ -34,7 +37,7 @@ void z72_features_install_hooks(void)
 void z72_features_load_settings(void)
 {
     for (z72_u32 i=0;i<Z72_FEATURE_COUNT;++i) {
-        const struct z72_feature *feature=z72_feature_registry[i];
+        const struct z72_feature *feature=z72_feature_registry[z72_feature_start_order[i]];
         if (feature->load_settings) feature->load_settings();
     }
     extension_settings_finish_startup();

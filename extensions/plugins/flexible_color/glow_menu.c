@@ -5,7 +5,8 @@
 #include "photo_menu.h"
 #include "setup_switch.h"
 #include "value_images.h"
-#include "../live_lut/full_master.h"
+#include "jpeg_pipeline.h"
+#include "services.h"
 #include "../live_lut/glow_settings.h"
 #include "glow_glyphs.h"
 
@@ -36,7 +37,7 @@ static void load_settings(void)
     full_set_glow_strength(strength<0 ? GLOW_MEDIUM : (u32)strength);
 }
 
-u32 cloud_glow_notice_label(int combined)
+static u32 notice_label(int combined)
 {
     return first_label ? first_label+(combined ? COMBINED_NOTICE : NOTICE) : 0;
 }
@@ -198,6 +199,12 @@ static const struct z72_feature_setup glow_menu={
     .open=open,.value=status,.bind_page=bind_page
 };
 
+static void register_services(struct z72_services *services)
+{
+    services->glow_label=notice_label;
+}
+
 __attribute__((visibility("hidden"))) const struct z72_feature z72_soft_glow={
+    .register_services=register_services,
     .setup=&glow_menu,.load_settings=load_settings,
 };

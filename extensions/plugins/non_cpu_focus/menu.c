@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: MIT */
+#include "services.h"
 #include "focus_assist.h"
 #include "extension_settings.h"
 #include "f2_menu.h"
@@ -193,7 +194,14 @@ static const struct z72_feature_setup focus_menu={
     .label_count=LABEL_COUNT,.label=label,.open=open,.value=status,.bind_page=bind_page
 };
 
+static void register_services(struct z72_services *services)
+{
+    services->mf_session=mf_session;
+    services->mf_range=mf_rangefinder_state;
+}
+
 __attribute__((visibility("hidden"))) const struct z72_feature z72_non_cpu_focus={
+    .register_services=register_services,
     .setup=&focus_menu,.settings_profiles=profiles,.observe_display_frame=mf_observe_frame,
     .update_live=mf_before_live,.after_live=mf_after_live,
     .before_live_idle=mf_before_live,.after_live_idle=mf_after_live,

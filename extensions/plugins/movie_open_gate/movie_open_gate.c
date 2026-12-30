@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: MIT */
+#include "services.h"
 #include "features.h"
 #include "extension_settings.h"
 #include "i_menu.h"
@@ -1108,7 +1109,13 @@ static const struct z72_menu_resources og_resources={
 
 static const struct z72_i_menu_client og_i_menu={og_i_input,og_i_event};
 
+static void register_services(struct z72_services *services)
+{
+    services->open_gate_rate=z72_open_gate_matches_bitrate_rate;
+}
+
 __attribute__((visibility("hidden"))) const struct z72_feature z72_open_gate={
+    .register_services=register_services,
     .resources=&og_resources,.movie_i=&og_i_menu,.settings_profiles=og_profiles,
     .prepare_hooks=og_prepare,
     .install_hooks=og_size_publish,

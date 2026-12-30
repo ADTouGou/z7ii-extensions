@@ -3,7 +3,6 @@
 #include "extension_settings.h"
 #include "f2_menu.h"
 #include "setup_switch.h"
-#include "../live_lut/full_master.h"
 #include "../live_lut/lut_peer.h"
 
 enum { TITLE, PREVIEW, BASE, STRENGTH, NEUTRAL, PERCENT_0, SHORT_BASE=PERCENT_0+LUT_STRENGTH_MAX+1 };
@@ -43,7 +42,6 @@ void cloud_lut_load_settings(void)
     cloud_set_lut_preview(extension_settings_select(&preview_config)!=0);
     value=extension_settings_select(&strength_config);
     cloud_set_lut_strength(value>=0 ? (u32)value : LUT_STRENGTH_MAX);
-    full_load_release();
 }
 
 static u32 base_label(u32 option)

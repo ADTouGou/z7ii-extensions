@@ -6,14 +6,7 @@
 #include "movie_menu.h"
 #include "settings.h"
 #include "setup_switch.h"
-#include "../movie_open_gate/open_gate.h"
-
-/* The standalone bitrate test does not link the Open Gate feature. */
-__attribute__((weak)) int z72_open_gate_matches_bitrate_rate(z72_u32 rate)
-{
-    (void)rate;
-    return 0;
-}
+#include "services.h"
 
 typedef z72_u32 u32;
 #define CALL(a,r,...) ((r (*)(__VA_ARGS__))(a))
@@ -75,7 +68,7 @@ static void *copy_profile(const unsigned char *request,struct video_mode *output
     const int stock_pipeline=!z72_movie_mode_claimed(Z72_MOVIE_OPEN_GATE);
     /* Only the recording constructor passes rates to the expanded H.264 encoder. */
     const int open_gate=record_lookup && !stock_pipeline && request[0]==1u &&
-        z72_open_gate_matches_bitrate_rate(request[1]);
+        z72_services->open_gate_rate && z72_services->open_gate_rate(request[1]);
     if ((stock_pipeline || open_gate) && profile && index<sizeof(bitrate_overrides)/sizeof(bitrate_overrides[0]) &&
         bitrate_overrides[index].peak &&
         request[0]==bitrate_overrides[index].size && request[1]==bitrate_overrides[index].rate &&

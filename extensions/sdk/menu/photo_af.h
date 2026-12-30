@@ -31,7 +31,6 @@ struct z72_photo_af_area {
     z72_u32 base_icon,base_outline;
     int (*base_selected)(void);
     /* A preset can commit a new subject and the area in one settings write. */
-    z72_u32 (*subject_label)(z72_u32 subject);
     z72_u32 (*read_subject)(z72_u32 target);
     int (*select_subject)(z72_u32 bank,z72_u32 target,z72_u32 subject);
     int (*switch_subject)(z72_u32 target,z72_u32 subject); /* Live photo override. */
