@@ -151,6 +151,21 @@ jobs:
               --title "$RELEASE_VERSION" --notes-file "$notes"
           fi
 
+          # Resolve Latest once so both ztools packages come from the same release.
+          (
+            cd "$RUNNER_TEMP/release-assets"
+            ztools=$(gh api repos/JKWTCN/ztools/releases/latest)
+            jq -r '"Adding ztools " + .tag_name' <<< "$ztools"
+            for name in ztools-windows-x64.zip ztools-macos-universal.zip; do
+              echo "Downloading $name"
+              asset=$(jq -ec --arg name "$name" '.assets[] | select(.name == $name)' <<< "$ztools")
+              url=$(jq -er .browser_download_url <<< "$asset")
+              digest=$(jq -er '.digest | select(startswith("sha256:"))' <<< "$asset")
+              curl -fsSL --retry 3 "$url" -o "$name"
+              echo "${digest#sha256:}  $name" | sha256sum --check --strict
+            done
+          )
+
           prerelease=false
           latest=true
           if [[ "$RELEASE_VERSION" == *-* ]]; then
