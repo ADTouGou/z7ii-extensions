@@ -25,10 +25,13 @@ typedef z72_u32 u32;
 enum {
     ADOPT_DIRECTORY=MERGE_TAIL_DIRECTORY, ADOPT_ALIGN=MERGE_TAIL_ALIGN, ADOPT_CHUNK=65536, ADOPT_PATH=29, ADOPT_ENTRIES=40,
     ADOPT_VALUES=MERGE_TAIL_SAVED, ADOPT_EXIF=1024, ADOPT_JFIF=18,
-    ADOPT_THUMB=3*MERGE_THUMB_WIDTH*MERGE_THUMB_HEIGHT, ADOPT_NOTE=154,
+    ADOPT_THUMB=3*MERGE_THUMB_WIDTH*MERGE_THUMB_HEIGHT, ADOPT_NOTE=174,
     PHOTO_EXIF=12+ADOPT_EXIF, PHOTO_MPF=128, PHOTO_LIMIT=64u<<20,
-    TYPE_SHORT=3, TYPE_LONG=4, TYPE_RATIONAL=5, TYPE_UNDEFINED=7
+    TYPE_ASCII=2, TYPE_SHORT=3, TYPE_LONG=4, TYPE_RATIONAL=5, TYPE_UNDEFINED=7
 };
+
+enum { NIKON_QUALITY=8 };
+static const unsigned char nikon_note[]={'N','i','k','o','n',0,2,0x11,0,0,'I','I','*',0,8,0,0,0};
 
 struct adopt_photo { u32 header,full,small,small_bytes,preview,preview_bytes; };
 struct adopt_work {
@@ -60,6 +63,26 @@ static int adopt_stopped(const struct adopt_work *work)
 }
 
 int merge_adopt_ready(void) { return dng_playback_ready(); }
+
+/* The same quality text in the Exif of a JPEG, which has a free entry in its directory and
+ * free room before the mark. Anything else in that room stays, and playback then shows no quality or size. */
+void merge_jpeg_quality(unsigned char *tiff)
+{
+    enum { NOTE=936, FIRST=sizeof(nikon_note), QUALITY=8+2+2*NX_ENTRY+4, BYTES=10+QUALITY+NIKON_QUALITY,
+           DIRECTORY_END=448 };
+    _Static_assert(NOTE+BYTES<=MERGED_PHOTO_MARK,"room before the mark");
+    const u32 at=nx_tag_value(tiff+8,0x8769,TYPE_LONG);
+    if (at<8 || at>DIRECTORY_END || at+2+NX_ENTRY*(nx_u16(tiff+at)+1u)+4>DIRECTORY_END || nx_entry(tiff+at,0x927c)) return;
+    unsigned char *note=tiff+NOTE;
+    for (u32 i=0;i<BYTES+8;++i) if (tiff[NOTE-8+i]) return;      /* also not right after a text */
+    for (u32 i=0;i<FIRST;++i) note[i]=nikon_note[i];
+    nx_insert_typed(note+FIRST,1,TYPE_UNDEFINED,4,0x31313230u);
+    nx_insert_typed(note+FIRST,4,TYPE_ASCII,NIKON_QUALITY,QUALITY);
+    note[10+QUALITY]='J';
+    note[10+QUALITY+1]='P';
+    note[10+QUALITY+2]='G';
+    nx_insert_typed(tiff+at,0x927c,TYPE_UNDEFINED,BYTES,NOTE);
+}
 
 /* ---- the directories ---- */
 
@@ -118,14 +141,19 @@ static int adopt_raw_tag(unsigned tag)
     return 0;
 }
 
-/* The MakerNote: version and preview directory. Offsets count from its own TIFF header. */
-static void adopt_note(unsigned char note[ADOPT_NOTE],u32 bytes)
+/* The MakerNote: version, quality and preview directory. Offsets count from its own TIFF
+ * header. The quality is the kind of file, after a space when the image has twice the
+ * width of the sensor: dng.c shows both on the information bar. */
+static void adopt_note(unsigned char note[ADOPT_NOTE],const char *kind,int large,u32 bytes)
 {
-    static const unsigned char start[]={'N','i','k','o','n',0,2,0x11,0,0,'I','I','*',0,8,0,0,0};
-    enum { FIRST=sizeof(start), PREVIEW=8+2+2*NX_ENTRY+4, VALUES=PREVIEW+2+7*NX_ENTRY+4 };
+    enum { FIRST=sizeof(nikon_note), QUALITY=8+2+3*NX_ENTRY+4, PREVIEW=QUALITY+NIKON_QUALITY,
+           VALUES=PREVIEW+2+7*NX_ENTRY+4 };
     _Static_assert(10+VALUES+16==ADOPT_NOTE,"MakerNote size");
-    for (u32 i=0;i<ADOPT_NOTE;++i) note[i]=i<sizeof(start) ? start[i] : 0;
+    for (u32 i=0;i<ADOPT_NOTE;++i) note[i]=i<sizeof(nikon_note) ? nikon_note[i] : 0;
     nx_insert_typed(note+FIRST,1,TYPE_UNDEFINED,4,0x31313230u);
+    nx_insert_typed(note+FIRST,4,TYPE_ASCII,NIKON_QUALITY,QUALITY);
+    for (u32 i=0;kind[i];++i) note[10+QUALITY+(large ? 1 : 0)+i]=(unsigned char)kind[i];
+    if (large) note[10+QUALITY]=' ';
     nx_insert_typed(note+FIRST,0x11,TYPE_LONG,1,PREVIEW);
     unsigned char *preview=note+10+PREVIEW;
     nx_insert_typed(preview,0x103,TYPE_SHORT,1,6);
@@ -338,7 +366,7 @@ static int adopt_restore(struct adopt_work *work,const struct merge_big_file *fi
 
 /* Appends the tail. Returns the new root, or 0. */
 static u32 adopt_append(struct adopt_work *work,const struct merge_big_file *file,
-                        const struct adopt_photo *photo)
+                        const struct adopt_photo *photo,const char *kind,int large)
 {
     work->base=merge_tail_base(file->size);
     const u32 thumb=work->base+ADOPT_DIRECTORY,note=thumb+ADOPT_THUMB;
@@ -351,7 +379,7 @@ static u32 adopt_append(struct adopt_work *work,const struct merge_big_file *fil
         if (!nx_read(work->file,work->view,work->scan,VIEW_BYTES)) root=0;
         for (u32 i=0;i<VIEW_BYTES;++i) work->tail[MERGE_TAIL_SAVED+i]=work->scan[i];
     }
-    adopt_note(work->note,photo->small_bytes);
+    adopt_note(work->note,kind,large,photo->small_bytes);
     work->at=file->size;
     work->used=0;
     const u32 bytes=photo->preview+photo->preview_bytes-photo->header;
@@ -402,6 +430,7 @@ static int adopt_jpeg_header(struct adopt_work *work,const struct adopt_photo *p
     if (!nx_match(width,TYPE_LONG,1) || !nx_match(height,TYPE_LONG,1)) return 0;
     nx_put(width+8,picture->width,4);
     nx_put(height+8,picture->height,4);
+    merge_jpeg_quality(tiff);
     for (u32 i=0;i<MERGED_PHOTO_BYTES;++i) tiff[MERGED_PHOTO_MARK+i]=(unsigned char)merged_photo_mark[i];
     /* The offsets count from the TIFF header of the index. */
     unsigned char *index=work->input+photo->header+2-PHOTO_MPF+8;
@@ -588,7 +617,7 @@ static u32 adopt_run(struct adopt_work *work,const char *path,
     struct adopt_photo photo;
     if (!card_open(work->photo,photo_path)) return ADOPT_RETRY;
     const int known=adopt_layout(work,&photo);
-    const u32 root=known ? adopt_append(work,&file,&photo) : 0;
+    const u32 root=known ? adopt_append(work,&file,&photo,extension,picture->width!=NX_IMAGE_WIDTH) : 0;
     const int closed=card_close(work->photo);
     if (!known) return ADOPT_SKIP;
     if (!root || !closed || !adopt_commit(work,&file,root)) return adopt_result(work,ADOPT_RETRY);

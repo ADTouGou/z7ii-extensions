@@ -69,7 +69,7 @@ TIF、NEFX、JPEG 和普通 DNG 会检查每张原片的位置，再按预定位
 
 合成完成后，相机还会在同一张卡的 `DCIM` 中保存一张 8256 × 5504 的普通 JPEG，画面上印有小号 `MERGED` 字样，可用机内回放直接查看和放大。4 张和 8 张的合成按原尺寸保存；16 张和 32 张的合成（16512 × 11008）每 2 × 2 个像素平均为一个像素。内存不足时改为 4128 × 2752，再不足则为 1620 × 1080 或 1080 × 720。六种输出格式都会生成。生成这张照片需要额外时间（实机上尚未测量），期间进度条继续前进；按「取消」只放弃这张照片。
 
-**合成文件本身就是照片。** 相机空闲时，合成文件会从 `Synthesis` 移到 `DCIM`，取代上述 JPEG 副本并沿用其编号（例如 `DSC_0123.DNG`、`.TIF`、`.NEFX` 或 `.JPG`），副本随后删除。机内回放直接列出和打开该文件。
+**合成文件本身就是照片。** 相机空闲时，合成文件会从 `Synthesis` 移到 `DCIM`，取代上述 JPEG 副本并沿用其编号（例如 `DSC_0123.DNG`、`.TIF`、`.NEFX` 或 `.JPG`），副本随后删除。机内回放直接列出和打开该文件，并在画面右下方显示文件类型和实际尺寸（例如 `TIF`、`16512x11008`）。
 
 - **DNG、TIF、NEFX**：副本作为预览写进文件末尾，文件增大约 5 至 20 MB。与 NEF 一样，屏幕上和放大时看到的是文件内嵌的预览，画面上有 `MERGED` 字样。图像数据不变，也没有 `MERGED` 字样。电脑上的软件打开 TIF 和 NEFX 时，看到的内容与移动前相同。
 - **4 张和 8 张的 JPEG**：换上副本的文件头和小预览，压缩图像数据原样保留。全屏显示时有 `MERGED` 字样，放大时看到的是合成图像本身，没有该字样。
@@ -170,7 +170,7 @@ Where clouds, branches, cars or the light changed between the shots, these forma
 
 After a merge, the camera also saves an ordinary 8256 × 5504 JPEG of the merged picture in `DCIM` on the same card, with a small `MERGED` mark in the picture, so that playback can show and zoom it. Merges of 4 or 8 shots are saved at their own size; merges of 16 or 32 shots (16512 × 11008) are reduced by averaging each 2 × 2 block of pixels. When memory is short the photo is 4128 × 2752, and failing that 1620 × 1080 or 1080 × 720. All six output formats get one. Making it takes extra time after the merge (not yet measured on the camera) while the progress bar keeps moving, and **Cancel** then skips only the photo.
 
-**The merged file is itself the photo.** While the camera is idle it moves the merged file from `Synthesis` to `DCIM`, where it takes the place and the number of the JPEG copy above (`DSC_0123.DNG`, `.TIF`, `.NEFX` or `.JPG`, for example), and removes the copy. Playback lists and opens the file directly.
+**The merged file is itself the photo.** While the camera is idle it moves the merged file from `Synthesis` to `DCIM`, where it takes the place and the number of the JPEG copy above (`DSC_0123.DNG`, `.TIF`, `.NEFX` or `.JPG`, for example), and removes the copy. Playback lists and opens the file directly, and shows its type and real size at the bottom right (`TIF` and `16512x11008`, for example).
 
 - **DNG, TIF and NEFX**: the copy goes to the end of the file as its preview, which adds about 5 to 20 MB. As with a NEF, the screen and the zoom show the preview inside the file, with its `MERGED` mark. The image data does not change and has no mark. Computer programs read the same from a TIF or NEFX as before the move.
 - **JPEG of 4 or 8 shots**: the file gets the header and the small previews of the copy, and its compressed image stays as it was. The full-screen view has the `MERGED` mark. Zooming in shows the merged image itself, without the mark.

@@ -15,6 +15,8 @@ enum { ADOPT_DONE, ADOPT_LATER, ADOPT_RETRY, ADOPT_SKIP, ADOPT_KEEP };   /* KEEP
 
 /* The camera accepts these files in DCIM. */
 int merge_adopt_ready(void);
+/* Names a JPEG, whose Exif merge_picture_exif wrote, for the file information of playback. */
+void merge_jpeg_quality(unsigned char *tiff);
 /* Link worker only, for a merged file in Synthesis with a linked photo. parse: read the merged file
  * back, 0 if it is not one. Every step leaves the complete merge and a photo that shows it, and
  * a later call continues after an interruption. */

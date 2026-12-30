@@ -124,6 +124,32 @@ def check_jpeg(path, original):
     ifd = struct.unpack_from("<I", exif, [10 + 12 * i for i in range(20) if exif[10 + 12 * i:12 + 12 * i] == b"\x69\x87"][0] + 8)[0]
     tags = {t: v for t, _, _, v in (struct.unpack_from("<HHII", exif, ifd + 2 + 12 * i) for i in range(exif[ifd]))}
     assert (tags[0xa002], tags[0xa003]) == (8256, 5504)
+    check_note(exif[tags[0x927c]:], b"JPG", 2)
+
+
+def without_note(path):
+    """Takes the MakerNote out of a copy: the first versions wrote none."""
+    stat = path.stat()
+    a = bytearray(path.read_bytes())
+    exif = memoryview(a)[12:12 + 1024]
+    ifd = struct.unpack_from("<I", exif, [10 + 12 * i for i in range(20) if exif[10 + 12 * i:12 + 12 * i] == b"\x69\x87"][0] + 8)[0]
+    count = exif[ifd]
+    at = next(ifd + 2 + 12 * i for i in range(count) if exif[ifd + 2 + 12 * i:ifd + 4 + 12 * i] == b"\x7c\x92")
+    size, note = struct.unpack_from("<II", exif, at + 4)
+    end = ifd + 2 + 12 * count + 4
+    exif[at:end] = bytes(exif[at + 12:end]) + bytes(12)
+    exif[ifd] = count - 1
+    exif[note:note + size] = bytes(size)
+    path.write_bytes(a)
+    os.utime(path, (stat.st_atime, stat.st_mtime))
+
+
+def check_note(note, quality, entries):
+    """The start of a MakerNote, whose quality text names the kind of file. Returns its last entry."""
+    assert note[:18] == b"Nikon\0\2\x11\0\0II*\0\x08\0\0\0" and note[18] == entries
+    found = [struct.unpack("<HHII", note[20 + 12 * i:32 + 12 * i]) for i in range(entries)]
+    assert found[1][:3] == (4, 2, 8) and note[10 + found[1][3]:][:8] == quality.ljust(8, b"\0")
+    return found[-1]
 
 
 def view_of(path):
@@ -159,9 +185,9 @@ def check_photo(path, original, zoom):
     note = exif.pop(0x927c)
     assert (before.pop(0x927c, None) is not None) == nefx
     assert exif == before, "Exif changed"
-    assert note[:18] == b"Nikon\0\2\x11\0\0II*\0\x08\0\0\0"
+    large = raw[0x100][0] > 8256
+    preview = check_note(note, b" " * large + path.suffix[1:].encode(), 3)
     where = len(note)
-    preview = struct.unpack("<HHII", note[18 + 2 + 12:18 + 2 + 24])
     assert preview[0] == 0x11
     at = 10 + preview[3]
     tags = {t: v for t, _, _, v in (struct.unpack("<HHII", note[at + 2 + 12 * i:at + 14 + 12 * i]) for i in range(7))}
@@ -215,6 +241,8 @@ def main():
                 card = tmp / f"{given}{n}"
                 if given == "earlier":      # a merge that an earlier version gave a JPEG
                     linked(source, card.name)
+                    if is_jpeg:
+                        without_note(copies(card)[0])
                 else:
                     for folder in ("B/DCIM/100NZ7_2", "B/Synthesis", "B/EXTENSIONS"):
                         (card / folder).mkdir(parents=True)
@@ -284,8 +312,12 @@ def main():
         card = tmp / "swapped"
         clone(start, card)
         info = run(sim, card, HARNESS_DNG=1, HARNESS_SWAP=1, **small)
-        assert (big(card) if is_jpeg else copies(card)) and len(merged_photos(card)) == 1, "deleted on another card"
-        check_photo(merged_photos(card)[0], source, (1620, 1080))
+        assert big(card) if is_jpeg else copies(card), "deleted on another card"
+        # A JPEG then has a photo of another time than its link says, and may get a second one,
+        # as after a power loss at this point.
+        assert len(merged_photos(card)) in ((1, 2) if is_jpeg else (1,)), info["log"]
+        for one in merged_photos(card):
+            check_photo(one, source, (1620, 1080))
         shutil.rmtree(card)
         print("card changed after the rename: ok", flush=True)
 

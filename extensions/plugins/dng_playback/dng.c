@@ -9,7 +9,8 @@
 
 typedef z72_u32 u32;
 enum { TYPE_NEF=1, NATIVE_PARSE=0x104b580d, NATIVE_NAME=0x104b5ccd, NATIVE_ADD_TYPE=0x104b5a1d,
-       NATIVE_ENTRY=0x104b5a43, NATIVE_ROOT=0x10529be5, NATIVE_FIRST=0x104b5893 };
+       NATIVE_ENTRY=0x104b5a43, NATIVE_ROOT=0x10529be5, NATIVE_FIRST=0x104b5893,
+       NATIVE_PRINT=0x103fa101, NATIVE_SIZE_TEXT=0x1072c113, NATIVE_BAR_HIDDEN=0x1063c7d5 };
 static const struct { char name[8]; u32 flag; } kinds[3] __attribute__((aligned(4)))={
     {"DNG",DNG_FLAG},{"TIF",TIF_FLAG},{"NEFX",NEFX_FLAG}
 };
@@ -156,6 +157,62 @@ __attribute__((used)) static u32 view_root(const u32 *reader)
     return view ? view : root;
 }
 
+enum { PHOTO_FLAGS=0x0a, PHOTO_HIDDEN=0x20, PHOTO_NAME=0x10, PHOTO_OWN=0x52, PHOTO_QUALITY=0xe4,
+       SENSOR_WIDTH=8256, SENSOR_HEIGHT=5504 };
+
+static int same_text(const unsigned char *a,const unsigned char *b)
+{
+    while (*a && *a==*b) { ++a; ++b; }
+    return *a==*b;
+}
+/* 1 for a merge of the size of the sensor, 2 for one twice as wide and high, 0 for any other
+ * photo. The quality text of a merge is its own extension, after a space for the double size. The second
+ * processor, which reads the file, does not know that text and prints a single space over it:
+ * what follows the end of that space is still there. */
+static u32 merge_scale(const unsigned char *photo,const unsigned char **extension)
+{
+    const unsigned char *name=photo+PHOTO_NAME,*text=photo+PHOTO_QUALITY;
+    u32 i=0;
+    while (i<16 && name[i] && name[i]!='.') ++i;
+    if (i==16 || !name[i]) return 0;
+    name+=i+1;
+    if (!same_text(name,(const unsigned char *)"JPG") && kind_of(name)==KINDS) return 0;
+    *extension=name;
+    if (same_text(text,name)) return 1;
+    if (*text!=' ') return 0;
+    if (text[1]) return same_text(text+1,name) ? 2 : 0;
+    return same_text(text+2,name+2) ? 1 : same_text(text+2,name+1) ? 2 : 0;
+}
+/* Stands for the call that prints the quality text of the photo on the information bar. */
+static void show_quality(char *out,const char *format,const unsigned char *text)
+{
+    const unsigned char *extension;
+    if (merge_scale(text-PHOTO_QUALITY,&extension)) text=extension;
+    ((int (*)(char *,const char *,...))NATIVE_PRINT)(out,format,text);
+}
+/* The information bar hides the size of a photo that this camera did not take. The flag that
+ * says so also opens retouch and the like, so it stays as it is and only the size is shown. */
+__attribute__((used)) static int show_size(const unsigned char *photo,u32 mode,char *text)
+{
+    const unsigned char *extension;
+    if ((photo[PHOTO_FLAGS]&PHOTO_HIDDEN) || photo[PHOTO_OWN] || !*text) return 0;
+    const u32 scale=merge_scale(photo,&extension);
+    if (!scale || ((u32 (*)(u32))NATIVE_BAR_HIDDEN)(mode)) return 0;
+    /* The text holds the size of the preview, which is smaller when memory was short. A JPEG
+     * has its own size there. */
+    if (*extension!='J') ((void (*)(u32,u32,char *))NATIVE_SIZE_TEXT)(scale*SENSOR_WIDTH,scale*SENSOR_HEIGHT,text);
+    return 1;
+}
+/* Stands for the call that hides the size: r4 is the photo, r8 the argument of the check above
+ * and the text is at sp+0x64. To show it, go on where the native code does so. */
+__attribute__((naked)) static void show_size_entry(void)
+{
+    __asm__ volatile("push {r0,r1,r2,lr}\n mov r0,r4\n mov r1,r8\n add r2,sp,#0x74\n bl show_size\n"
+                     " cmp r0,#0\n pop {r0,r1,r2,lr}\n ite ne\n"
+                     " movwne r12,#0x5e0f\n movweq r12,#0x61b7\n ite ne\n"
+                     " movtne r12,#0x105d\n movteq r12,#0x1063\n bx r12");
+}
+
 static const struct { struct z72_inline_site site; void (*target)(void); } hooks[]={
     {{.site=0x104b5a82u,.original=0xfec3f7ffu,.continuation=0x4603280cu,.island=0x100ff868u},parse_extension_entry},
     {{.site=0x104b5ac0u,.original=0xffacf7ffu,.continuation=0xe7844628u,.island=0x100ff870u},add_type_entry},
@@ -167,6 +224,8 @@ static const struct { struct z72_inline_site site; void (*target)(void); } hooks
     {{.site=0x10494950u,.original=0xf877f021u,.continuation=0x4635b900u,.island=0x100ff8a0u},(void (*)(void))parse_entry},
     {{.site=0x104b6e68u,.original=0xfdebf7feu,.continuation=0x45c1b138u,.island=0x100ff8a8u},(void (*)(void))parse_entry},
     {{.site=0x104b5b30u,.original=0xfeaff7ffu,.continuation=0x8b984605u,.island=0x100ff8b0u},join_types_entry},
+    {{.site=0x105d5d50u,.original=0xf9d6f624u,.continuation=0x21652203u,.island=0x100ff8b8u},(void (*)(void))show_quality},
+    {{.site=0x105d5e3au,.original=0xf9bcf060u,.continuation=0xf24168f1u,.island=0x100ff8c0u},show_size_entry},
 };
 static u32 installed;
 

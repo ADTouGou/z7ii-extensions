@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: MIT */
 #include "proxy.h"
+#include "adopt.h"
 #include "link.h"
 #include "import.h"
 #include "pixel_merge.h"
@@ -520,6 +521,7 @@ static void proxy_exif(const struct dcf_jpeg *job,unsigned char *header,u32 widt
                        const unsigned char stamp[12],u32 thumbnail_bytes)
 {
     merge_picture_exif(job->arg,header,width,height,stamp,thumbnail_bytes);
+    merge_jpeg_quality(header);
 }
 
 int merge_proxy_thumbnail(const struct merge_picture *picture,unsigned char *rgb,int (*stop_requested)(void))
