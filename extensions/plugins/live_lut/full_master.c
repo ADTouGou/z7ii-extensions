@@ -18,6 +18,10 @@
 #include "subject_af.h"
 #include "full_domain0.h"
 #include "full_unpack.h"
+#include "modules.h"
+#ifdef Z72_SKIN_SOFTENING
+#include "../skin_softening/skin.h"
+#endif
 
 static struct lut_peer *remote;
 /* One full-capacity master allocation for the life of the module.
@@ -117,7 +121,15 @@ static int full_lut_selected(void)
 
 static int full_requires_single(void)
 {
-    return (full_lut_selected() || full_grain_enabled() || full_glow_mode()) && z72_color_photo_mode();
+    if (!z72_color_photo_mode()) return 0;
+    if (full_lut_selected() || full_grain_enabled() || full_glow_mode()) return 1;
+#ifdef Z72_DATE_STAMP
+    if (z72_feature_active(date_stamp) && z72_stamp_enabled()) return 1;
+#endif
+#ifdef Z72_SKIN_SOFTENING
+    if (z72_feature_active(skin_softening) && z72_skin_level()!=SKIN_OFF) return 1;
+#endif
+    return 0;
 }
 
 static u32 release_write(u32 property,u32 value)

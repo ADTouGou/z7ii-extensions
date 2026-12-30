@@ -8,7 +8,7 @@ v0.41.0 在「照片拍摄菜单 → 胶片模拟」加入胶片颗粒。首次�
 
 从 v0.45.0 起，相机会将胶片颗粒同步到新拍独立 JPG 的缩略图、小预览和大预览，包括 NEF+JPEG 中的 JPG。相机按预览与主图的尺寸比例调整预览颗粒的粗细和强度，减少回放放大时的观感落差。
 
-从 v0.42.0 起，开启胶片颗粒会把连拍切为单张。自拍保留原有延时，每次只拍一张。胶片颗粒、3D LUT 和[柔光](soft-glow.md)均停用后，相机在拍摄空闲时恢复原来的连拍档位和自拍张数。
+从 v0.42.0 起，开启胶片颗粒会把连拍切为单张。自拍保留原有延时，每次只拍一张。这些 JPEG 后期效果会增加处理耗时。需要连拍时，请关闭日期水印、柔光、胶片颗粒、皮肤柔和及照片 3D LUT。全部停用后，相机会在拍摄空闲时恢复原来的连拍档位和自拍张数。
 
 | 参数 | 作用 | 默认 |
 | --- | --- | --- |
@@ -36,7 +36,7 @@ Set **Film grain** to ON. Grain works with stock Picture Controls and L slots. I
 
 Starting with v0.45.0, film grain also appears in the thumbnail and both embedded previews of newly captured JPEGs, including the JPEG in NEF+JPEG capture. The camera scales preview grain size and strength based on the preview and main image dimensions for a smoother transition when zooming in.
 
-Starting in v0.42.0, turning on film grain switches continuous release to single frame. The self-timer keeps its delay and takes one photo per countdown. When film grain, 3D LUTs, and [Soft glow](soft-glow.md#english) are all off, the camera restores the previous continuous release speed and self-timer shot count once capture is idle.
+Starting in v0.42.0, turning on film grain switches continuous release to single frame. The self-timer keeps its delay and takes one photo per countdown. These JPEG effects add processing time. For bursts, turn off Date stamp, Soft glow, film grain, Skin softening and photo 3D LUTs. When all are off, the camera restores the previous burst mode and self-timer shot count once shooting is idle.
 
 | Setting | Effect | Default |
 | --- | --- | --- |

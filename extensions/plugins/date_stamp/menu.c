@@ -128,9 +128,14 @@ int z72_stamp_master_snapshot(struct stamp_style *style)
     return z72_stamp_snapshot(&local,style,0);
 }
 
+int z72_stamp_enabled(void)
+{
+    return __atomic_load_n(&selected,__ATOMIC_ACQUIRE)!=STAMP_OFF;
+}
+
 static void update(void)
 {
-    if (!__atomic_load_n(&selected,__ATOMIC_ACQUIRE)) return;
+    if (!z72_stamp_enabled()) return;
     if (!__atomic_load_n(&master_ready,__ATOMIC_RELAXED))
         __atomic_store_n(&master_ready,full_master_grain_install(),__ATOMIC_RELAXED);
     if (!__atomic_load_n(&preview_ready,__ATOMIC_RELAXED))
@@ -169,7 +174,7 @@ static void load(void)
 
 static u32 status(void)
 {
-    return __atomic_load_n(&selected,__ATOMIC_ACQUIRE)==STAMP_OFF ? 0xd1u : 0xd7u;
+    return z72_stamp_enabled() ? 0xd7u : 0xd1u;
 }
 
 static u32 status_slot(void)

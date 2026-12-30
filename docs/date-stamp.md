@@ -10,7 +10,9 @@
 
 水印用于新拍摄的 JPEG，包括 NEF+JPEG 中的独立 JPG，以及机内回放预览。竖拍按回放方向定位，XPAN 图片裁切开启时按裁切后画幅定位。
 
-连拍时，每张照片使用自己的拍摄时间。水印按行绘制，常用大小的无发光样式会跳过笔画间的空白，减少 JPEG 编码前后的像素备份和还原。开启发光时保留光晕所需的完整范围。
+每张水印使用对应照片的拍摄时间。水印按行绘制，常用大小的无发光样式会跳过笔画间的空白，减少 JPEG 编码前后的像素备份和还原。开启发光时保留光晕所需的完整范围。
+
+从 v0.49.0 起，开启日期水印会自动将连拍切到单张 S。自拍沿用倒计时，每次拍一张。这些 JPEG 后期效果会增加处理耗时。需要连拍时，请关闭日期水印、柔光、胶片颗粒、皮肤柔和及照片 3D LUT。全部停用后，相机会在拍摄空闲时恢复原来的连拍档位和自拍张数。
 
 ### 自定义样式
 
@@ -39,7 +41,9 @@ Use **Photo Shooting Menu → Date stamp** to add the capture date or time. Date
 
 Stamps appear on newly captured JPEGs, including the separate JPG in NEF+JPEG, and in camera playback previews. Positions follow portrait orientation and the cropped frame when XPAN image crop is enabled.
 
-Each frame in a burst uses its own capture time. Stamps are drawn one row at a time. At typical sizes with glow off, the renderer skips blank regions between strokes to reduce pixel backup and restoration around JPEG encoding. Glow retains the full stamp area.
+Each stamp uses the capture time of its photo. Stamps are drawn one row at a time. At typical sizes with glow off, the renderer skips blank regions between strokes to reduce pixel backup and restoration around JPEG encoding. Glow retains the full stamp area.
+
+Starting in v0.49.0, enabling Date stamp automatically switches continuous release to single frame (S). The self-timer keeps its delay and takes one photo per countdown. These JPEG effects add processing time. For bursts, turn off Date stamp, Soft glow, film grain, Skin softening and photo 3D LUTs. When all are off, the camera restores the previous burst mode and self-timer shot count once shooting is idle.
 
 To use the [custom style example](#自定义样式), save it to `EXTENSIONS/STAMPSTYLE.TXT` on the module's loading card. exFAT also accepts `EXTENSIONS/STAMPSTY.TXT`. On FAT32 use `Z72EXT/STAMPSTY.TXT`. Reopen **Stamp style** to select it.
 

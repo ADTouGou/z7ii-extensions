@@ -55,6 +55,8 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 
 - **自动主体识别**　照片和视频拍摄菜单分别新增开关，默认 OFF。开启后可在宽区域 S/L、C1/C2 和自动区域中自动选用人物、猫狗、鸟类、车辆或飞机的识别模型。R5 加入限频飞机复核。 [使用说明与测试](docs/auto-subject-detection.md)
 
+- **照片后期与释放模式**　优化日期水印的按行渲染，减少 JPEG 编码前后的像素备份和还原。启用日期水印、柔光、胶片颗粒、皮肤柔和或照片 3D LUT 时，相机会将连拍自动切到单张，自拍保留倒计时、每次拍一张。需要连拍时请先关闭这些高耗时效果，拍摄空闲时会恢复原来的连拍档位和自拍张数。 [日期水印](docs/date-stamp.md)
+
 ### English
 
 - **Card modules** — Both r5 and r5.1 support 256 KiB reads for the main and secondary modules. Startup indexes the regular settings directory and U1–U3 separately to skip missing CFG and BAK files. Existing settings, validation and backup recovery are preserved.
@@ -65,6 +67,8 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 - **Custom photo DISP** — Fixed monitor framing-grid flicker during H+ bursts with d12 enabled. Each page keeps its selected grid setting. Verified on a Z 7 II. [Custom DISP](docs/custom-disp.md#v0490)
 
 - **Auto subject detection** — Separate switches in the Photo shooting and Video recording menus default to off. When enabled, Wide-area S/L, C1/C2 and Auto-area AF can select among people, cats and dogs, birds, vehicles, and aircraft. R5 adds rate-limited aircraft confirmation. [Use and testing](docs/auto-subject-detection.md#english)
+
+- **Photo effects and release mode** — The row-based date stamp renderer copies fewer pixels before and after JPEG encoding. Date stamp, Soft glow, film grain, Skin softening, and photo 3D LUTs add processing time. Enabling any of them automatically switches continuous release to single frame. The self-timer keeps its delay and takes one photo per countdown. Turn off these effects for bursts. The camera restores the previous burst mode and self-timer shot count once shooting is idle. [Date stamp](docs/date-stamp.md#english)
 
 ## v0.48.0
 
