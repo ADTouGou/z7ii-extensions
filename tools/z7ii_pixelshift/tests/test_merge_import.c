@@ -123,6 +123,21 @@ static z72_u32 f_rename(const char *from,const char *to)
     return 0;
 }
 
+/* adopt.c has its own tests on the card simulator (adopt_e2e.py): here it stays off, or
+ * gives the result of the test. */
+static int adopt_on,adopt_calls,adopt_held;
+static unsigned adopt_gives;
+int merge_adopt_ready(void) { return adopt_on; }
+unsigned merge_adopt(const char *path,const struct merge_picture *(*parse)(const char *path),
+                     int (*stop)(void))
+{
+    (void)parse; (void)stop;
+    ++adopt_calls;
+    adopt_held+=merge_link_busy()!=0;
+    if (adopt_gives==ADOPT_DONE) { merge_link_forget(path); drop_file(find_file(path)); }
+    return adopt_gives;
+}
+
 /* ---- simulated DCF catalogue ---- */
 
 enum { ENTRIES=400 };
@@ -344,7 +359,7 @@ static void forget_ram(void)
     /* import.c */
     memset(cards,0,sizeof(cards)); memset(skips,0,sizeof(skips));
     skip_count=delay=finished=touched=halted=tries=tried_key=cancels=0;
-    found=imported=skipped=failure=camera=0;
+    found=imported=skipped=failure=camera=wanted=adopted=0;
 }
 static void reboot(void) { forget_ram(); load_index(); }
 
@@ -358,6 +373,7 @@ static void reset(const char *name)
     power_off=merging=0; watch_ready=1;
     handles[0]=0x1000; handles[1]=0x2000; generation[0]=3; generation[1]=7;
     busy_reason=0; publish_status=publish_stage=0; during_save=0; directory_of=0;
+    adopt_on=adopt_calls=adopt_held=0; adopt_gives=ADOPT_DONE;
     parses=list_fails=lists=0; saves=publications=next_number=held_saves=0;
     reboot();
 }
@@ -727,6 +743,62 @@ static void test_delete(void)
     CHECK(has("PS000001.TIF")); CHECK(publications==2); CHECK(links==1);
 }
 
+static void test_adopt(void)
+{
+    reset("a DNG becomes the photo, other formats keep the pair");
+    put_name("PS000001.DNG"); put_name("PS000002.TIF"); put_name("PS000003.JPG");
+    adopt_on=1;
+    settle();
+    CHECK(saves==3); CHECK(adopt_calls==1); CHECK(adopt_held==1); CHECK(links==2);
+    CHECK(!has("PS000001.DNG")); CHECK(has("PS000002.TIF")); CHECK(has("PS000003.JPG"));
+    CHECK(logged("import_adopted")==1);
+    reboot(); settle();
+    CHECK(saves==3); CHECK(adopt_calls==1);
+
+    reset("a DNG that already has its photo");
+    put_name("PS000001.DNG");
+    settle();
+    CHECK(saves==1); CHECK(!adopt_calls); CHECK(links==1);
+    adopt_on=1;
+    settle();
+    CHECK(!adopt_calls);        /* nothing asked for another look */
+    merge_import_wake();
+    settle();
+    CHECK(adopt_calls==1); CHECK(saves==1); CHECK(!links); CHECK(!has("PS000001.DNG"));
+
+    reset("a DNG that cannot become a photo keeps its JPEG, and is not tried again");
+    put_name("PS000001.DNG"); put_name("PS000002.DNG");
+    adopt_on=1; adopt_gives=ADOPT_SKIP;
+    settle();
+    CHECK(adopt_calls==2); CHECK(saves==2); CHECK(links==2); CHECK(has("PS000001.DNG"));
+    merge_import_wake();
+    settle();
+    CHECK(adopt_calls==2); CHECK(saves==2);
+
+    reset("a failing card: a few tries, then the next file");
+    put_name("PS000001.DNG"); put_name("PS000002.TIF");
+    adopt_on=1; adopt_gives=ADOPT_RETRY;
+    settle();
+    CHECK(adopt_calls==IMPORT_TRIES); CHECK(saves==2); CHECK(links==2);
+
+    reset("interrupted work is done later");
+    put_name("PS000001.DNG");
+    adopt_on=1; adopt_gives=ADOPT_LATER;
+    ticks(400);
+    CHECK(adopt_calls>1); CHECK(saves==1);
+    adopt_gives=ADOPT_DONE;
+    settle();
+    CHECK(!has("PS000001.DNG")); CHECK(saves==1); CHECK(!links);
+
+    reset("never while the camera is in use");
+    put_name("PS000001.DNG");
+    settle();
+    adopt_on=1; busy_reason=2;
+    merge_import_wake();
+    settle();
+    CHECK(!adopt_calls);
+}
+
 int main(void)
 {
     test_import();
@@ -734,6 +806,7 @@ int main(void)
     test_duplicates();
     test_failures();
     test_delete();
+    test_adopt();
     printf("test_merge_import: %s (%d failures)\n",failures ? "FAIL" : "OK",failures);
     return failures!=0;
 }

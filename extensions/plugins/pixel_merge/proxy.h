@@ -39,6 +39,10 @@ struct dcf_jpeg_state;
 unsigned merge_proxy_publish(const struct merge_picture *picture,int (*stop_requested)(void),
                              struct dcf_jpeg_state *state);
 
+/* The marked RGB thumbnail of a picture, with black bars. */
+enum { MERGE_THUMB_WIDTH=160, MERGE_THUMB_HEIGHT=120 };
+int merge_proxy_thumbnail(const struct merge_picture *picture,unsigned char *rgb,int (*stop_requested)(void));
+
 /* Merge worker only, after a successful merge. Saves the proxy and links it to the big
  * file. A failure leaves the merge as it is and no link. */
 void merge_proxy_save(int (*stop_requested)(void),void (*progress)(unsigned percent),

@@ -6,7 +6,7 @@ Runs the real output.c, proxy.c, dcf_jpeg.c and link.c (card_sim, see build.sh).
 the merged file goes only with a cascading delete of its own unchanged proxy, and that power
 loss or a card fault at any card operation never removes it otherwise.
 
-Usage: link_e2e.py BUILD NEF NEF NEF NEF [--formats jpeg ...] [--sweep-format jpeg] [--jobs 4]
+Usage: link_e2e.py BUILD NEF NEF NEF NEF --second NEF NEF NEF NEF [--formats jpeg ...] [--sweep-format jpeg] [--jobs 4]
 """
 import argparse
 import concurrent.futures
@@ -61,6 +61,14 @@ class Card:
 
     def merge(self, fmt, **env):
         return self.run([fmt, 4, self.root], HARNESS_PROXY=1, **env)
+
+    def merge_second(self, fmt, **env):
+        """Another series: the same one is not merged twice."""
+        dcim = self.root / "B/DCIM/100NZ7_2"
+        for i, path in enumerate(self.second, 2):
+            (dcim / f"DSC_{i:04d}.NEF").unlink()
+            (dcim / f"DSC_{i:04d}.NEF").symlink_to(path)
+        return self.merge(fmt, **env)
 
     def delete(self, *ids, **env):
         return self.run(["delete", self.root, *ids], **env)
@@ -218,7 +226,7 @@ def scenarios(card, pid, fresh):
 def two_merges(card, pid, fresh, fmt):
     """Two linked merges, then Delete All; and one of the two."""
     both = fresh(card)
-    info = both.merge(fmt)
+    info = both.merge_second(fmt)
     assert info.get("proxy") == "linked" and info["links"] == "2", info["log"]
     second = int(info["proxy_id"])
     assert second != pid and len(both.big()) == 2
@@ -275,14 +283,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("build", type=Path)
     parser.add_argument("frames", type=Path, nargs=4)
+    parser.add_argument("--second", type=Path, nargs=4, required=True, help="another series")
     parser.add_argument("--formats", choices=FORMATS, nargs="+", default=FORMATS)
     parser.add_argument("--sweep-format", choices=FORMATS, default="jpeg")
     parser.add_argument("--jobs", type=int, default=4)
     parser.add_argument("--stride", type=int, default=1, help="sweep every n-th card operation")
     args = parser.parse_args()
     sim = args.build.resolve() / "card_sim"
+    Card.second = [p.resolve(strict=True) for p in args.second]
     sources = [p.resolve(strict=True) for p in args.frames]
-    hashes = {p: digest(p) for p in sources}
+    hashes = {p: digest(p) for p in sources + Card.second}
     failures = []
 
     with tempfile.TemporaryDirectory(prefix="merge-link-") as tmp:
@@ -385,7 +395,7 @@ def main():
         # The delete side: one of two linked merges.
         two = fresh()
         first = linked(two, fmt)
-        info = two.merge(fmt)
+        info = two.merge_second(fmt)
         second = int(info["proxy_id"])
         names = [p.name for p in two.big()]
         assert len(names) == 2

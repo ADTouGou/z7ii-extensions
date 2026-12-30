@@ -16,6 +16,8 @@ void merge_import_touch(z72_u32 event);
  * could not be linked. */
 void merge_import_forget(const char *path);
 void merge_import_skip(const char *path);
+/* Merge worker, after a new link: look at the cards again. */
+void merge_import_wake(void);
 void merge_import_collect(struct z72_diagnostic_log *log);
 
 #endif

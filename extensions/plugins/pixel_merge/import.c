@@ -1,12 +1,13 @@
 /* SPDX-License-Identifier: MIT */
 #include "import.h"
 #include "import_platform.h"
+#include "adopt.h"
 #include "link.h"
 #include "link_platform.h"
 #include "merged_file.h"
 #include "metadata_fields.h"
 #include "proxy.h"
-#include "card_read.h"
+#include "card_directory.h"
 #include "dcf_jpeg.h"
 #include "delete_hooks.h"
 #include "diagnostics.h"
@@ -24,11 +25,10 @@ enum {
     IMPORT_TRIES=3,
     IMPORT_CANCELS=32,          /* saves interrupted without a photo in between */
     IMPORT_BATCH=16,
-    IMPORT_SKIPS=64,
-    IMPORT_DIRECTORY_END=0x043a0084u
+    IMPORT_SKIPS=64
 };
 enum { IMPORT_NONE, IMPORT_LIST, IMPORT_CATALOG, IMPORT_FULL, IMPORT_READ, IMPORT_FILE, IMPORT_INDEX,
-       IMPORT_MEMORY, IMPORT_DECODE, IMPORT_WRITER, IMPORT_LINK };
+       IMPORT_MEMORY, IMPORT_DECODE, IMPORT_WRITER, IMPORT_LINK, IMPORT_ADOPT };
 enum { FILE_DONE, FILE_LATER, FILE_RETRY, FILE_SKIP, FILE_FULL, FILE_HALT };
 
 /* A key orders the files of a card: the number, then the extension. */
@@ -40,7 +40,7 @@ static struct {
     char drive;
 } cards[2];
 static struct { u32 card,key; } skips[IMPORT_SKIPS];
-static u32 skip_count,delay,finished,touched,halted;
+static u32 skip_count,delay,finished,touched,halted,wanted,adopted;
 static u32 tries,tried_key,cancels;
 static u32 found,imported,skipped,failure,camera;
 /* The snapshot of the save in progress. */
@@ -48,30 +48,15 @@ static u32 save_touched,save_deletes,save_stopped;
 
 /* ---- the directory ---- */
 
-/* C 1.70 directory records, as the native Picture Control list reads them. */
-struct directory_entry {
-    char alias[14];
-    unsigned short name[256];
-    unsigned char attributes,remainder[17];
-};
-_Static_assert(sizeof(struct directory_entry)==0x220,"directory record size");
-typedef u32 (*directory_callback)(const struct directory_entry *,u32);
-
-/* The smallest keys at or above `from`. The callback makes no file or catalogue calls. */
+/* The smallest keys at or above `from`. */
 static struct { u32 from,count,more,keys[IMPORT_BATCH]; } batch;
 
 /* Exactly PSnnnnnn.EXT. Returns the key plus one, or 0. */
 static u32 name_key(const struct directory_entry *entry)
 {
     char name[14];
-    u32 n=0;
-    for (;n<sizeof(name);++n) {
-        u32 c=entry->name[0] ? entry->name[n] : (unsigned char)entry->alias[n];
-        if (c>126) return 0;
-        name[n]=(char)c;
-        if (!c) break;
-    }
-    if (n<12 || n==sizeof(name) || name[0]!='P' || name[1]!='S' || name[8]!='.') return 0;
+    const u32 n=directory_name(entry,name,sizeof(name));
+    if (n<12 || name[0]!='P' || name[1]!='S' || name[8]!='.') return 0;
     u32 number=0;
     for (u32 i=2;i<8;++i) {
         if (name[i]<'0' || name[i]>'9') return 0;
@@ -88,7 +73,7 @@ static u32 name_key(const struct directory_entry *entry)
 static u32 collect_names(const struct directory_entry *entries,u32 count)
 {
     for (u32 i=0;i<count;++i) {
-        if (entries[i].attributes&0x18u) continue;     /* directories and labels */
+        if (entries[i].attributes&(CARD_DIRECTORY_FOLDER|CARD_DIRECTORY_LABEL)) continue;     /* directories and labels */
         u32 key=name_key(&entries[i]);
         if (!key || --key<batch.from) continue;
         u32 at=batch.count;
@@ -116,10 +101,7 @@ static int list_files(char drive,u32 from)
     directory_path(path,drive);
     batch.from=from;
     batch.count=batch.more=0;
-    if (!Z72_CARD_CALL(0x104d3ef1u,u32,const char *)(path)) return 1;
-    const u32 status=Z72_CARD_CALL(0x104d3e93u,u32,const char *,u32,directory_callback,u32)(
-        path,0x27u,collect_names,0xf00u);
-    return status==FS_OK || status==IMPORT_DIRECTORY_END;
+    return directory_list(path,collect_names);
 }
 
 static void file_path(char path[MERGE_LINK_PATH_SIZE],char drive,u32 key)
@@ -191,6 +173,8 @@ void merge_import_forget(const char *path)
     if (path_key(path,&card,&key)) skip_drop(card,key,0);
 }
 
+void merge_import_wake(void) { __atomic_store_n(&wanted,1,__ATOMIC_RELEASE); }
+
 /* The shutter input dispatcher also runs a timer callback about ten times a second, so
  * only a half or full press counts. */
 void merge_import_touch(u32 event)
@@ -242,6 +226,14 @@ static int parse_file(const char *path)
     return result;
 }
 
+static int read_picture(const char *path)
+{
+    const int parsed=parse_file(path);
+    for (u32 i=0;i<sizeof(picture.path);++i) picture.path[i]=i<MERGE_LINK_PATH_SIZE ? path[i] : 0;
+    picture.metadata=&metadata;
+    return parsed;
+}
+
 static u32 result(u32 stage,u32 action)
 {
     failure=stage;
@@ -252,11 +244,9 @@ static u32 import_file(const char *path,u32 card,u32 key)
 {
     struct merge_big_file big;
     if (!merge_big_file_identify(path,&big)) return result(IMPORT_READ,FILE_RETRY);
-    const int parsed=parse_file(path);
+    const int parsed=read_picture(path);
     if (parsed<0) return result(IMPORT_READ,FILE_RETRY);
     if (!parsed) return result(IMPORT_FILE,FILE_SKIP);
-    for (u32 i=0;i<sizeof(picture.path);++i) picture.path[i]=i<MERGE_LINK_PATH_SIZE ? path[i] : 0;
-    picture.metadata=&metadata;
     if (import_stop()) return FILE_LATER;
     /* Never save a photo that could not be linked. */
     if (!merge_link_probe())
@@ -282,6 +272,20 @@ static u32 import_file(const char *path,u32 card,u32 key)
     if (status==PROXY_MEMORY) return result(IMPORT_MEMORY,FILE_RETRY);
     if (status==PROXY_FORMAT) return result(IMPORT_DECODE,FILE_SKIP);
     return result(status==PROXY_READ ? IMPORT_DECODE : IMPORT_WRITER,FILE_RETRY);
+}
+
+static const struct merge_picture *adopt_picture(const char *path)
+{
+    return read_picture(path)==1 ? &picture : 0;
+}
+
+/* A merged DNG with its photo: the DNG becomes the photo. */
+static u32 adopt_file(const char *path)
+{
+    const u32 done=merge_adopt(path,adopt_picture,import_stop);
+    if (done==ADOPT_DONE) { ++adopted; return FILE_DONE; }
+    if (done==ADOPT_LATER) return FILE_LATER;
+    return result(IMPORT_ADOPT,done==ADOPT_RETRY ? FILE_RETRY : FILE_SKIP);
 }
 
 static void rescan(u32 card)
@@ -315,18 +319,19 @@ static u32 import_card(u32 card)
             cards[card].cursor=key+1;
             continue;
         }
-        if (present && present!=-2) {
+        const int adopt=present==1 && !(key&3u) && merge_adopt_ready();
+        if (present && present!=-2 && !adopt) {
             if (present<0) failure=IMPORT_CATALOG;      /* cannot tell: leave the file */
             cards[card].cursor=key+1;
             continue;
         }
         if (tried_key!=key*2+card) { tried_key=key*2+card; tries=0; ++found; }
-        if (!merge_link_make_room()) {
+        if (!adopt && !merge_link_make_room()) {
             failure=IMPORT_FULL;
             cards[0].pending=cards[1].pending=0;
             return IMPORT_PAUSE;
         }
-        const u32 action=import_file(path,card,key);
+        const u32 action=adopt ? adopt_file(path) : import_file(path,card,key);
         if (action==FILE_LATER) return IMPORT_SETTLE*(1u+(cancels<11u ? cancels : 11u));
         if (action==FILE_HALT) { halted=1; return IMPORT_PAUSE; }
         if (action==FILE_RETRY && ++tries<IMPORT_TRIES) return IMPORT_BACKOFF;
@@ -334,7 +339,8 @@ static u32 import_card(u32 card)
         else if (action==FILE_RETRY) ++skipped;
         tries=0;
         tried_key=~0u;
-        cards[card].cursor=key+1;
+        /* The new photo of a DNG gives way to the DNG in the next turn. */
+        cards[card].cursor=action==FILE_DONE && !adopt && !(key&3u) && merge_adopt_ready() ? key : key+1;
         return IMPORT_PAUSE;
     }
     if (batch.more) return 0;
@@ -366,7 +372,7 @@ void merge_import_step(void)
         tried_key=~0u;
     }
     if (halted) return;
-    if (finished!=merge_link_finished()) {
+    if (finished!=merge_link_finished() || __atomic_exchange_n(&wanted,0,__ATOMIC_ACQUIRE)) {
         finished=merge_link_finished();
         for (u32 card=0;card<2;++card)
             if (cards[card].drive) rescan(card);
@@ -392,9 +398,10 @@ void merge_import_step(void)
 void merge_import_collect(struct z72_diagnostic_log *log)
 {
     static const char *const stages[]={"none","list","catalog","full","read","file","index",
-        "memory","decode","writer","link"};
+        "memory","decode","writer","link","adopt"};
     z72_diagnostics_u32(log,"import_found",found);
     z72_diagnostics_u32(log,"import_done",imported);
+    z72_diagnostics_u32(log,"import_adopted",adopted);
     z72_diagnostics_u32(log,"import_skipped",skipped);
     z72_diagnostics_text(log,"import_failure",stages[failure]);
     z72_diagnostics_u32(log,"import_pending",cards[0].pending+2*cards[1].pending);

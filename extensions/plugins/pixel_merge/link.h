@@ -19,6 +19,17 @@ struct merge_big_file { char path[MERGE_LINK_PATH_SIZE]; unsigned size,high,hash
 int merge_link_forget(const char *path);
 /* Reads the card: worker tasks only. Returns 1 and fills file, or 0. */
 int merge_big_file_identify(const char *path,struct merge_big_file *file);
+/* The file still starts with the bytes that were identified. Only a tail that adopt.c was
+ * appending may follow them. */
+int merge_big_file_same(const struct merge_big_file *file);
+enum { MERGE_ROOT_DIRECTORY=8,          /* the TIFF directory of every merged file as written */
+       MERGE_TAIL_ALIGN=512, MERGE_TAIL_DIRECTORY=2048 };
+/* A directory at root was written by adopt.c after a merge of this size. */
+static inline int merge_tail_root(unsigned root,unsigned size)
+{
+    const unsigned base=(size+MERGE_TAIL_ALIGN-1)&~(MERGE_TAIL_ALIGN-1u);
+    return root>=base && root<base+MERGE_TAIL_DIRECTORY;
+}
 /* Link the published copy to file and persist. 0: no link was made. */
 int merge_link_add(z72_u32 proxy_id,const struct merge_big_file *file);
 /* A linked delete is running. A merge waits for it before writing. */
@@ -34,6 +45,8 @@ void merge_link_hold(int held);         /* a merge waits while this is held */
 /* 1: a link names this file and its photo exists. 0: no link names it. -1: the catalogue
  * cannot tell. -2: linked, but no photo of those links is on this card. */
 int merge_link_present(const char *path);
+/* The unprotected, unchanged photo of the only such link that names this file. */
+int merge_link_photo(const char *path,z72_u32 *proxy,struct merge_big_file *file);
 int merge_link_make_room(void);         /* a full table drops links whose files are all gone */
 int merge_link_probe(void);             /* write the index now. 1: written */
 /* As merge_link_add, but never drops another link to make room. A link that could not be

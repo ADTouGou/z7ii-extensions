@@ -29,8 +29,8 @@ static u32 st_reserve(u32 card_index,u32 operation,void *flags,void *date,void *
     char path[64],host[512];
     unsigned highest=0;
     for (unsigned n=1;n<=9999;++n) {
-        static const char *const types[]={"NEF","JPG"};
-        for (unsigned t=0;t<2;++t) {
+        static const char *const types[]={"NEF","JPG","DNG"};
+        for (unsigned t=0;t<3;++t) {
             struct stat st;
             snprintf(path,sizeof path,"%c:\\DCIM\\100NZ7_2\\DSC_%04u.%s",'A'+card_index,n,types[t]);
             host_path(path,host,sizeof host);
@@ -104,7 +104,13 @@ static u32 st_catalogue(u32 id,void *out,u32 *physical)
     snprintf(path,sizeof path,"%c:\\DCIM\\100NZ7_2\\DSC_%04u.%s",'A'+(id>>29),
              (id>>5)&0x3fffu,id&1u ? "NEF" : "JPG");
     host_path(path,host,sizeof host);
-    if (lstat(host,&st)) return 0x043a0084u;
+    if (lstat(host,&st)) {
+        /* A DNG is catalogued as a NEF. */
+        const size_t n=strlen(host);
+        if (!(id&1u) || !getenv("HARNESS_DNG")) return 0x043a0084u;
+        memcpy(host+n-3,"DNG",3);
+        if (lstat(host,&st)) return 0x043a0084u;
+    }
     entry->id=id;
     entry->attributes=!(st.st_mode&S_IWUSR);
     /* FAT date and time, as in the native catalogue. */

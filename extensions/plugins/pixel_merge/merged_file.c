@@ -248,28 +248,35 @@ static int parse_tiff(struct parser *p,unsigned format,struct merge_picture *pic
         return 1;
     }
 
+    u32 green[3]={0},value[3]={0};
+    unsigned method=format;
+    if (format==MERGE_DNG) {
+        const unsigned char *entry=nx_entry(ifd,50728),*data;
+        if (!nx_match(nx_entry(ifd,50706),1,4) || !nx_match(entry,5,3) || !(data=value_of(p,entry,24)))
+            return 0;
+        /* AsShotNeutral: green multiplier / channel multiplier. */
+        for (unsigned c=0;c<3;++c) { green[c]=nx_u32(data+8*c); value[c]=nx_u32(data+8*c+4); }
+        method=advanced_method(p,ifd);
+        /* With embedded previews (adopt.c) the samples are in the second of three directories. */
+        entry=nx_entry(ifd,0x14a);
+        if (entry && (!nx_match(entry,4,3) || !(data=value_of(p,entry,12)) || !directory(p,nx_u32(data+4),ifd)))
+            return 0;
+    }
     if (!dimensions(ifd,picture) || !three(p,ifd,0x102,16) || !equals(ifd,0x103,1) ||
         !equals(ifd,0x115,3) || !equals(ifd,0x11c,1)) return 0;
     const u32 stride=picture->width*6u,bytes=stride*picture->height;
-    unsigned method=format;
     if (format==MERGE_TIFF) {
         if (!equals(ifd,0x106,2) || !equals(ifd,0x111,MERGED_JPEG_EXIF) ||
             !equals(ifd,0x116,picture->height) || !equals(ifd,0x117,bytes)) return 0;
         picture->data=MERGED_JPEG_EXIF;
         for (unsigned c=0;c<3;++c) { picture->black[c]=0; picture->gain[c]=1024; }
     } else {
-        if (!equals(ifd,0x106,34892) || !nx_match(nx_entry(ifd,50706),1,4) || !strips(p,ifd,picture,stride))
-            return 0;
+        if (!equals(ifd,0x106,34892) || !strips(p,ifd,picture,stride)) return 0;
         const unsigned char *entry=nx_entry(ifd,50714);
         if (!nx_match(entry,3,3)) return 0;
         const unsigned char *data=value_of(p,entry,6);
         if (!data) return 0;
         const u32 black4[3]={nx_u16(data),nx_u16(data+2),nx_u16(data+4)};
-        entry=nx_entry(ifd,50728);
-        if (!nx_match(entry,5,3) || !(data=value_of(p,entry,24))) return 0;
-        /* AsShotNeutral: green multiplier / channel multiplier. */
-        u32 green[3],value[3];
-        for (unsigned c=0;c<3;++c) { green[c]=nx_u32(data+8*c); value[c]=nx_u32(data+8*c+4); }
         if (!black4[0] && !black4[1] && !black4[2]) {
             /* The advanced DNG: black already subtracted, white balance not applied. */
             for (unsigned c=0;c<3;++c) {
@@ -277,8 +284,8 @@ static int parse_tiff(struct parser *p,unsigned format,struct merge_picture *pic
                 picture->black[c]=0;
                 picture->gain[c]=ratio(value[c]*1024u,green[c]);
             }
-            method=advanced_method(p,ifd);
         } else {
+            method=format;
             u32 black[3];
             for (unsigned c=0;c<3;++c) {
                 if (black4[c]&3u) return 0;
@@ -288,6 +295,7 @@ static int parse_tiff(struct parser *p,unsigned format,struct merge_picture *pic
         }
     }
     if (picture->data<8 || picture->data>p->file->size || bytes>p->file->size-picture->data) return 0;
+    if (format==MERGE_DNG && !directory(p,root,ifd)) return 0;
     capture(p,metadata);
     picture->format=format;
     picture->method=method;

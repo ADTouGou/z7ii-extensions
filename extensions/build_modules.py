@@ -109,7 +109,9 @@ FEATURES = {
                         # lens table: MIT code + CC BY-SA 3.0 data (core/ps_lens_db.h, Lensfun)
                         "pixel_merge/core/ps_lens.c"),
     # Merged-picture links: deleting the DCIM copy of a merge deletes the file in Synthesis.
-    "z72_merge_link": ("pixel_merge/link.c", "pixel_merge/import.c", "pixel_merge/merged_file.c"),
+    "z72_merge_link": ("pixel_merge/link.c", "pixel_merge/import.c", "pixel_merge/adopt.c", "pixel_merge/merged_file.c"),
+    # The stock catalogue and playback accept DNG files in DCIM.
+    "z72_dng_playback": ("dng_playback/dng.c",),
     "z72_release_mode": ("release_mode/settings.c",),
     "z72_shoulder_countdown": ("shoulder_countdown/countdown.c",),
     "z72_pixel_shift": ("pixel_shift/capture.c", "pixel_shift/menu.c", "pixel_shift/nef.c", "pixel_shift/settings.c"),

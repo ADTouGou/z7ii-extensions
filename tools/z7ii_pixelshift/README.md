@@ -814,6 +814,10 @@ an M1 with `JOBS=4`) is the default; `FULL=1` runs 216 merges (about 25 min with
 (no NEF). As a ctest: `cmake -DZ7PS_CARD_FAULTS=ON`, then `ctest -R card_faults`. Results:
 CAMERA_INTEGRATION.md, "Card and power faults".
 
+`adopt_e2e.py BUILD MERGED.DNG...` covers the move of a merged DNG to DCIM (`adopt.c`): the
+bytes of the merge, the directories and previews that are added, and a fault, a card removal and
+one or two power losses at every card operation.
+
 ### Both processors on the host
 
 With `HARNESS_DUAL=1`, `build.sh` also builds `dual_sim`: the code of both processors, with the

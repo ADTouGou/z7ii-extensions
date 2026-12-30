@@ -521,6 +521,19 @@ static void proxy_exif(const struct dcf_jpeg *job,unsigned char *header,u32 widt
     merge_picture_exif(job->arg,header,width,height,stamp,thumbnail_bytes);
 }
 
+int merge_proxy_thumbnail(const struct merge_picture *picture,unsigned char *rgb,int (*stop_requested)(void))
+{
+    enum { WIDTH=MERGE_THUMB_WIDTH, HEIGHT=MERGE_THUMB_HEIGHT, ROWS=107, TOP=(HEIGHT-ROWS)/2 };
+    proxy_stop=stop_requested;
+    for (u32 i=0;i<3*WIDTH*HEIGHT;++i) rgb[i]=0;
+    unsigned char *image=rgb+3*WIDTH*TOP;
+    if (proxy_sample(picture,image,WIDTH,ROWS)) return 0;
+    proxy_tone(image,3*WIDTH*ROWS);
+    const struct dcf_jpeg job={.arg=picture};
+    for (u32 y=0;y<HEIGHT;y+=8) proxy_mark(&job,rgb+3*WIDTH*y,3*WIDTH,y,WIDTH,HEIGHT);
+    return 1;
+}
+
 /* ---- the full-size main image ----
  *
  * The merged file is read once, a few rows at a time, while the main image is encoded. At x2
@@ -952,6 +965,7 @@ static u32 proxy_run(void)
         merge_link_add(proxy_state.id,&file) ? PROXY_LINKED : PROXY_LINK;
     /* The photo exists without a link: do not make another one for this file. */
     if (status!=PROXY_LINKED) merge_import_skip(picture->path);
+    else merge_import_wake();
     return status;
 }
 

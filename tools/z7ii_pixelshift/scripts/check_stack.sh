@@ -61,14 +61,15 @@ import build_modules as bm
 
 def record(*sources, include_dirs, defines, **_):
     """Stands in for module.build(): keep the generated files, print what would be compiled."""
-    gen = Path(include_dirs[-1])
+    gen = next(p for p in map(Path, include_dirs) if (p / "feature_registry.h").is_file())
+    kept = lambda p: out / p.relative_to(gen) if p.is_relative_to(gen) else p
     shutil.copytree(gen, out, dirs_exist_ok=True)
     for name in defines:
         print("DEFINE", name)
-    for path in include_dirs[:-1]:
-        print("INCLUDE", path)
+    for path in map(Path, include_dirs):
+        print("INCLUDE", kept(path))
     for path in map(Path, sources):
-        print("SRC", out / path.name if path.parent == gen else path)
+        print("SRC", kept(path))
 
 def record_peer(*sources, include_dirs, defines, **_):
     # The peer task only links the pixel_merge sources and the freestanding runtime.
@@ -147,6 +148,7 @@ DCF_TYPES=(
   --override 'dcf_fill=proxy_full_fill,proxy_mark'
   --override 'dcf_store=proxy_allowed,shot_allowed,proxy_copy,shot_stage'
   --override 'proxy_full_load=proxy_progress'
+  --override 'merge_adopt=adopt_picture,import_stop'
   --override 'proxy_parallel=dcf_lane'
 )
 MERGE_TYPES=(

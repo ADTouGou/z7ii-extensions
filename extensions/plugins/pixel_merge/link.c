@@ -323,7 +323,16 @@ int merge_link_forget(const char *path)
     return flush_index();
 }
 
-int merge_big_file_identify(const char *path,struct merge_big_file *file)
+static int dng_path(const char *path)
+{
+    u32 end=0;
+    while (path[end]) ++end;
+    return end>4 && path[end-4]=='.' && path[end-3]=='D' && path[end-2]=='N' && path[end-1]=='G';
+}
+
+/* The size and hash of the first `size` bytes of a file, or of all of it when size is 0. A
+ * tail that adopt.c appends leaves them unchanged: its new TIFF directory is not counted. */
+static int read_identity(const char *path,u32 size,struct merge_big_file *file)
 {
     *file=(struct merge_big_file){0};
     if (!link_path(path)) return 0;
@@ -331,8 +340,10 @@ int merge_big_file_identify(const char *path,struct merge_big_file *file)
     u32 handle[10];
     int ok=card_open(handle,path);
     if (ok) {
-        u32 size=handle[6],hash=2166136261u;
-        ok=!handle[7] && size;
+        const u32 bytes=handle[6];
+        if (!size) size=bytes;
+        ok=!handle[7] && size && size<=bytes;
+        u32 hash=2166136261u;
         u32 length=size<LINK_BLOCK ? size : LINK_BLOCK;
         u32 count=size<=LINK_BLOCK ? 1 : LINK_BLOCKS;
         hash=(hash^size)*16777619u;
@@ -342,7 +353,13 @@ int merge_big_file_identify(const char *path,struct merge_big_file *file)
             if (offset>size-length) offset=size-length;
             ok=nx_seek(handle,offset) && card_read(handle,block.data,sizeof(block.data),length,0);
             if (!ok) break;
-            const u32 *words=(const u32 *)block.data;
+            u32 *words=(u32 *)block.data;
+            if (!n && bytes>size) {     /* only a DNG that adopt.c was extending */
+                ok=length>8 && words[0]==0x002a4949u && dng_path(path) &&
+                   (words[1]==MERGE_ROOT_DIRECTORY || merge_tail_root(words[1],size));
+                if (!ok) break;
+                words[1]=MERGE_ROOT_DIRECTORY;
+            }
             for (u32 i=0;i<length>>2;++i) hash=(hash^words[i])*16777619u;
             for (u32 i=length&~3u;i<length;++i) hash=(hash^block.data[i])*16777619u;
         }
@@ -355,6 +372,17 @@ int merge_big_file_identify(const char *path,struct merge_big_file *file)
     }
     card_done();
     return ok;
+}
+
+int merge_big_file_identify(const char *path,struct merge_big_file *file)
+{
+    return read_identity(path,0,file);
+}
+
+int merge_big_file_same(const struct merge_big_file *file)
+{
+    struct merge_big_file now;
+    return !file->high && read_identity(file->path,file->size,&now) && now.hash==file->hash;
 }
 
 static int add_link(u32 proxy_id,const struct merge_big_file *file,int evict)
@@ -456,6 +484,27 @@ int merge_link_present(const char *path)
     }
 }
 
+int merge_link_photo(const char *path,u32 *proxy,struct merge_big_file *file)
+{
+    int matches=0;
+    struct link_record record;
+    for (u32 i=0;;++i) {
+        table_wait();
+        while (i<links && !same_path(table[i].file.path,path)) ++i;
+        const int more=i<links;
+        if (more) record=table[i];
+        table_done();
+        if (!more) return matches==1;
+        struct z72_file_identity now;
+        int protected=1;
+        if (z72_file_identity(record.proxy,&now,&protected)!=1 || protected ||
+            !same_photo(&record,record.proxy,&now)) continue;
+        ++matches;
+        *proxy=record.proxy;
+        *file=record.file;
+    }
+}
+
 static u32 link_before(u32 id,u32 mode,u32 cascade)
 {
     (void)mode;
@@ -521,9 +570,7 @@ static int delete_big_file(const struct link_token *token)
     u32 card=dcim_id_card(token->record.proxy);
     if (!link_path(file->path) || file->path[0]!=(char)('A'+card) || !same_card(token) ||
         link_ready_drive(card)!=file->path[0] || !copy_gone(token->record.proxy)) return 0;
-    struct merge_big_file now;
-    if (!merge_big_file_identify(file->path,&now) || now.size!=file->size || now.high!=file->high ||
-        now.hash!=file->hash) return 0;
+    if (!merge_big_file_same(file)) return 0;
     if (link_powering_off() || link_merge_active() || !same_card(token)) return 0;
     return !Z72_CARD_CALL(0x105beb81u,u32,const char *)(file->path);
 }

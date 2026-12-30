@@ -86,7 +86,7 @@ static int fault_kind,full_short,removed;
 static unsigned long long seed=0x9e3779b97f4a7c15ull;
 static FILE *trace;
 static unsigned last_percent,cancel_percent;
-static struct { FILE *f; char path[512]; int writable; unsigned long long written; } handles[HANDLES];
+static struct { FILE *f; char path[512]; int writable; unsigned long long written,kept; } handles[HANDLES];
 enum { K_NONE, K_ERROR, K_SHORT, K_REMOVE, K_POWER };
 
 static unsigned long long next_random(void)
@@ -104,6 +104,12 @@ static void host_path(const char *path,char *out,size_t size)
 }
 
 static int in_dcim(const char *path) { return strstr(path,"\\DCIM\\")!=0; }
+/* HARNESS_DNG=1: the camera plays DNG files, so a merged DNG may take the place of its JPEG. */
+static int adopting(const char *path,const char *extension)
+{
+    const size_t n=strlen(path);
+    return getenv("HARNESS_DNG") && n>4 && !strcmp(path+n-4,extension);
+}
 
 static void power_loss(void)
 {
@@ -111,7 +117,12 @@ static void power_loss(void)
     for (int i=0;i<HANDLES;++i) {
         if (!handles[i].f || !handles[i].writable) continue;
         fflush(handles[i].f);
-        unsigned long long keep=handles[i].written ? next_random()%(handles[i].written+1) : 0;
+        /* A file opened to change it keeps what it had, and part of what was added. */
+        struct stat now;
+        unsigned long long grown=handles[i].written;
+        if (handles[i].kept && !fstat(fileno(handles[i].f),&now))
+            grown=(unsigned long long)now.st_size-handles[i].kept;
+        unsigned long long keep=handles[i].kept+(grown ? next_random()%(grown+1) : 0);
         if (ftruncate(fileno(handles[i].f),(off_t)keep)) perror("ftruncate");
         fprintf(stdout,"power_loss: %s cut at %llu of %llu bytes\n",handles[i].path,keep,handles[i].written);
     }
@@ -144,7 +155,7 @@ static int open_handle(const char *path,const char *mode,int writable)
         if (!handles[i].f) return -1;
         snprintf(handles[i].path,sizeof handles[i].path,"%s",path);
         handles[i].writable=writable;
-        handles[i].written=0;
+        handles[i].written=handles[i].kept=0;
         return i;
     }
     return -1;
@@ -183,6 +194,7 @@ static u32 st_open(u32 *file,u32 mode,u32 flags)
     if (h<0) return errno==ENOENT ? 0x043a0084u : 1;
     fseek(handles[h].f,0,SEEK_END);
     file[0]=(u32)h; file[6]=(u32)ftell(handles[h].f); file[7]=0;
+    if (mode==2) handles[h].kept=file[6];
     fseek(handles[h].f,0,SEEK_SET);
     return FS_OK;
 }
@@ -257,18 +269,21 @@ static u32 st_fclose(int file)
 }
 static u32 st_rename(const char *from,const char *to)
 {
-    if (in_dcim(from) || in_dcim(to)) ++violations;
+    if (in_dcim(from) || (in_dcim(to) && !adopting(to,".DNG"))) ++violations;
     if (card_op("rename",from,0)) return 1;
     char a[512],b[512];
     struct stat st;
     host_path(from,a,sizeof a);
     host_path(to,b,sizeof b);
     if (stat(b,&st)==0) return 1;   /* FAT rename does not replace an existing name */
-    return rename(a,b) ? 1 : 0;
+    if (rename(a,b)) return 1;
+    /* HARNESS_SWAP: another card takes its place right after a rename to DCIM. */
+    if (getenv("HARNESS_SWAP") && strstr(to,"DCIM")) { ++link_sim_generation[0]; ++link_sim_generation[1]; }
+    return 0;
 }
 static u32 st_delete(const char *path)
 {
-    if (in_dcim(path)) ++violations;
+    if (in_dcim(path) && !adopting(path,".JPG")) ++violations;
     if (card_op("delete",path,0)) return 1;
     char a[512];
     host_path(path,a,sizeof a);
@@ -357,11 +372,18 @@ static int st_pool(u32 id,u32 *info)
     return 0;
 }
 #include "dcf_stubs.h"
-static void *st_image(u32 id){ return (void *)(uintptr_t)(id+1); }
+static void *st_image(u32 id){ return (void *)(uintptr_t)(id>>19 ? id : id+1); }
 static const char *st_path(void *image){
     if ((uintptr_t)image==DCF_OBJECT) return reserved_path;
-    static char p[64]; snprintf(p,sizeof p,"B:\\DCIM\\100NZ7_2\\DSC_%04u.NEF",(unsigned)(uintptr_t)image); return p; }
+    static char p[64];
+    const u32 id=(u32)(uintptr_t)image;
+    if (id>>19) { snprintf(p,sizeof p,"%c:\\DCIM\\%03uNZ7_2\\DSC_%04u.%s",'A'+(id>>29),id>>19&0x3ffu,id>>5&0x3fffu,id&1u ? "NEF" : "JPG"); return p; }
+    snprintf(p,sizeof p,"B:\\DCIM\\100NZ7_2\\DSC_%04u.NEF",(unsigned)(uintptr_t)image); return p; }
 static void st_release(void *image){ (void)image; }
+
+static unsigned refreshed;
+int dng_playback_ready(void) { return getenv("HARNESS_DNG")!=0; }
+void dng_playback_refresh(u32 card_index,u32 folder) { (void)card_index; if (folder==100) ++refreshed; }
 
 static void *output_call(unsigned long a)
 {
@@ -542,8 +564,8 @@ static int import_main(char **argv)
     unsigned leaked=0;
     for (int i=0;i<HANDLES;++i) if (handles[i].f) { ++leaked; fprintf(stderr,"leaked handle %s\n",handles[i].path); }
     import_sim_report();
-    printf("status=0 ticks=%u published=%u links=%u ops=%llu violations=%llu open_handles=%u\n",
-           ticks,proxy_published,link_sim_links(),ops,violations,leaked);
+    printf("status=0 ticks=%u published=%u refreshed=%u links=%u ops=%llu violations=%llu open_handles=%u\n",
+           ticks,proxy_published,refreshed,link_sim_links(),ops,violations,leaked);
     if (trace) fclose(trace);
     return violations || leaked ? 3 : 0;
 }

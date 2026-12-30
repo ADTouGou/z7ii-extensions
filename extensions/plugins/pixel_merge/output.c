@@ -12,6 +12,7 @@
 #include "lossless.h"
 #include "link.h"
 #include "merged_file.h"
+#include "card_directory.h"
 #include "proxy.h"
 #ifdef Z72_PIXEL_MERGE_PEER
 #include "diagnostics.h"
@@ -635,8 +636,15 @@ static int merge_output_paths(char final[MERGE_OUTPUT_PATH_SIZE],char temp[MERGE
 
 /* ---- the same merge, already on the card ---- */
 
-static char merge_existing_path[MERGE_OUTPUT_PATH_SIZE];
-const char *merge_existing_name(void) { return merge_existing_path+MERGE_OUTPUT_NAME_OFFSET; }
+/* "X:\\Synthesis\\PSnnnnnn.EXT" or "X:\\DCIM\\nnnXXXXX\\XXXXnnnn.DNG". */
+enum { MERGE_EXISTING_PATH_SIZE=sizeof("B:\\DCIM\\100NZ7_2\\DSC_0000.DNG") };
+static char merge_existing_path[MERGE_EXISTING_PATH_SIZE];
+const char *merge_existing_name(void)
+{
+    const char *name=merge_existing_path;
+    for (const char *p=name;*p;++p) if (*p=='\\') name=p+1;
+    return name;
+}
 
 static int merge_existing_read(void *context,z72_u32 offset,unsigned char *data,z72_u32 bytes)
 {
@@ -651,32 +659,124 @@ static int merge_same_field(const struct merge_metadata *a,const struct merge_me
     return 1;
 }
 
-/* A merged file carries the capture time of its first frame, in hundredths of a second, and
- * its name the last four digits of that frame's number. Both equal, in the same format and
- * method, make it a merge of the same set. Anything missing, unreadable or unknown is not a
- * match, so a doubt never refuses a merge. final: the output path, which gives the card, the
- * digits and the extension. */
-static int merge_find_existing(const char final[MERGE_OUTPUT_PATH_SIZE],unsigned format,
-                               const struct merge_metadata *metadata,int (*stop_requested)(void))
+/* A merged file carries the capture time of its first frame, in hundredths of a second. */
+static int merge_same_set(const char *path,unsigned format,const struct merge_metadata *metadata)
 {
     static struct merged_scratch scratch;
     static struct merge_metadata found;
+    z72_u32 file[10];
+    if (!card_open(file,path)) return 0;
+    struct merge_picture picture={0};
+    const struct merged_file source={merge_existing_read,file,file[6]};
+    const int parsed=file[7] ? 0 : merged_file_parse(&source,path,&picture,&found,&scratch);
+    nx_close(file);
+    return parsed==1 && picture.method==format && merge_same_field(&found,metadata,META_MODEL) &&
+        merge_same_field(&found,metadata,META_DATE) && merge_same_field(&found,metadata,META_SUBSECOND);
+}
+
+/* The next folder of DCIM and the next DNG files of a folder, in the order of their numbers. */
+enum { MERGE_DCIM_NAME=8, MERGE_DCIM_FOLDER=8, MERGE_DCIM_FILE=17, MERGE_DCIM_BATCH=32 };
+static struct {
+    unsigned from,count,number[MERGE_DCIM_BATCH];
+    char name[MERGE_DCIM_BATCH][MERGE_DCIM_NAME];
+} merge_dcim;
+
+static unsigned merge_dcim_number(const char *digits,unsigned count)
+{
+    unsigned number=0;
+    for (unsigned i=0;i<count;++i) {
+        if (digits[i]<'0' || digits[i]>'9') return 0;
+        number=number*10+(unsigned)(digits[i]-'0');
+    }
+    return number;
+}
+
+static void merge_dcim_add(const char *name,unsigned number,unsigned limit)
+{
+    if (number<merge_dcim.from || !number) return;
+    unsigned at=merge_dcim.count;
+    while (at && merge_dcim.number[at-1]>number) --at;
+    if (at>=limit) return;
+    if (merge_dcim.count<limit) ++merge_dcim.count;
+    for (unsigned n=merge_dcim.count-1;n>at;--n) {
+        merge_dcim.number[n]=merge_dcim.number[n-1];
+        for (unsigned i=0;i<MERGE_DCIM_NAME;++i) merge_dcim.name[n][i]=merge_dcim.name[n-1][i];
+    }
+    merge_dcim.number[at]=number;
+    for (unsigned i=0;i<MERGE_DCIM_NAME;++i) merge_dcim.name[at][i]=name[i];
+}
+
+static z72_u32 merge_dcim_folders(const struct directory_entry *entries,z72_u32 count)
+{
+    char name[14];
+    for (z72_u32 i=0;i<count;++i)
+        if ((entries[i].attributes&CARD_DIRECTORY_FOLDER) &&
+            directory_name(&entries[i],name,sizeof(name))==MERGE_DCIM_NAME)
+            merge_dcim_add(name,merge_dcim_number(name,3),1);
+    return 0;
+}
+
+static z72_u32 merge_dcim_files(const struct directory_entry *entries,z72_u32 count)
+{
+    char name[14];
+    for (z72_u32 i=0;i<count;++i)
+        if (!(entries[i].attributes&(CARD_DIRECTORY_FOLDER|CARD_DIRECTORY_LABEL)) &&
+            directory_name(&entries[i],name,sizeof(name))==MERGE_DCIM_NAME+4 &&
+            nx_equal((const unsigned char *)name+MERGE_DCIM_NAME,(const unsigned char *)".DNG",4))
+            merge_dcim_add(name,merge_dcim_number(name+4,4),MERGE_DCIM_BATCH);
+    return 0;
+}
+
+/* A merged DNG that became a photo (adopt.c), in the folder of the source frames or a later one. */
+static int merge_find_photo(unsigned format,const struct merge_metadata *metadata,int (*stop_requested)(void))
+{
+    char *const path=merge_existing_path;
+    const char *source=merge_sources[0].path;
+    static const char pattern[]="B:\\DCIM\\100NZ7_2\\DSC_0000.DNG";
+    for (unsigned i=0;i<sizeof(pattern);++i) path[i]=pattern[i];
+    path[0]=source[0];
+    const unsigned first=merge_dcim_number(source+MERGE_DCIM_FOLDER,3);
+    if (!first) return 0;
+    for (unsigned folder=first;folder<1000 && !stop_requested();++folder) {
+        path[MERGE_DCIM_FOLDER-1]=0;
+        merge_dcim.from=folder;
+        merge_dcim.count=0;
+        if (!directory_list(path,merge_dcim_folders) || !merge_dcim.count) return 0;
+        folder=merge_dcim.number[0];
+        path[MERGE_DCIM_FOLDER-1]='\\';
+        for (unsigned i=0;i<MERGE_DCIM_NAME;++i) path[MERGE_DCIM_FOLDER+i]=merge_dcim.name[0][i];
+        merge_dcim.from=1;
+        for (;;) {
+            path[MERGE_DCIM_FILE-1]=0;
+            merge_dcim.count=0;
+            if (stop_requested() || !directory_list(path,merge_dcim_files) || !merge_dcim.count) break;
+            path[MERGE_DCIM_FILE-1]='\\';
+            for (unsigned n=0;n<merge_dcim.count && !stop_requested();++n) {
+                for (unsigned i=0;i<MERGE_DCIM_NAME;++i) path[MERGE_DCIM_FILE+i]=merge_dcim.name[n][i];
+                if (merge_same_set(path,format,metadata)) return 1;
+            }
+            if (merge_dcim.count<MERGE_DCIM_BATCH) break;
+            merge_dcim.from=merge_dcim.number[merge_dcim.count-1]+1;
+        }
+    }
+    return 0;
+}
+
+/* The same capture time, camera, format and method make a file a merge of the same set. In
+ * Synthesis its name also carries the last four digits of the first frame's number. Anything
+ * missing, unreadable or unknown is not a match, so a doubt never refuses a merge. final:
+ * the output path, which gives the card, the digits and the extension. */
+static int merge_find_existing(const char final[MERGE_OUTPUT_PATH_SIZE],unsigned format,
+                               const struct merge_metadata *metadata,int (*stop_requested)(void))
+{
     char *const path=merge_existing_path;
     for (unsigned i=0;i<MERGE_OUTPUT_PATH_SIZE;++i) path[i]=final[i];
     for (unsigned n=0;n<100 && !stop_requested();++n) {
         path[MERGE_OUTPUT_NAME_OFFSET+2]=(char)('0'+merge_ratio(n,10));
         path[MERGE_OUTPUT_NAME_OFFSET+3]=(char)('0'+n-10*merge_ratio(n,10));
-        z72_u32 file[10];
-        if (!card_open(file,path)) continue;
-        struct merge_picture picture={0};
-        const struct merged_file source={merge_existing_read,file,file[6]};
-        const int parsed=file[7] ? 0 : merged_file_parse(&source,path,&picture,&found,&scratch);
-        nx_close(file);
-        if (parsed==1 && picture.method==format && merge_same_field(&found,metadata,META_MODEL) &&
-            merge_same_field(&found,metadata,META_DATE) &&
-            merge_same_field(&found,metadata,META_SUBSECOND)) return 1;
+        if (merge_same_set(path,format,metadata)) return 1;
     }
-    return 0;
+    return format>=MERGE_DNG && merge_find_photo(format,metadata,stop_requested);
 }
 
 static unsigned merge_workspace_pool,merge_format_pool,merge_motion_pool;

@@ -15,7 +15,7 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/../../../.." && pwd)"
 E="$ROOT/extensions"
 mkdir -p "$W/pm" "$W/inc"
-cp "$E"/plugins/pixel_merge/*.h "$E"/plugins/pixel_merge/{output,proxy,link,import,merged_file}.c "$W/pm/"
+cp "$E"/plugins/pixel_merge/*.h "$E"/plugins/pixel_merge/{output,proxy,link,import,merged_file,adopt}.c "$W/pm/"
 ln -sfn "$E/plugins/pixel_merge/core" "$W/pm/core"
 cp "$E"/sdk/storage/{card_read,card_slots,dcim_catalog,exif_ifd,dcf_jpeg,bank_file,dcim_identity}.h "$W/inc/"
 cp "$E/sdk/core/photo_capture_state.h" "$W/inc/"
@@ -49,13 +49,15 @@ PY
 C="$E/plugins/pixel_merge/core"
 cp "$HERE/card_sim.c" "$W/"
 cp "$HERE/link_sim.c" "$HERE/import_sim.c" "$W/pm/"
-for unit in proxy dcf_jpeg merged_file link_sim import_sim; do
+sed -i.bak 's#"../dng_playback/dng_playback.h"#"dng_playback.h"#' "$W/pm/adopt.c"
+cp "$E/plugins/dng_playback/dng_playback.h" "$W/inc/"
+for unit in proxy dcf_jpeg merged_file adopt link_sim import_sim; do
     ${HARNESS_CC:-cc} ${HARNESS_CFLAGS:--O2} -w -DZ72_PIXEL_MERGE_PEER -include "$W/harness.h" \
        -I"$W" -I"$W/inc" -I"$E/sdk/core" -I"$E/sdk/abi" -I"$E/sdk" -I"$E/sdk/playback" -I"$E/sdk/settings" -I"$E/sdk/movie" -I"$E/sdk/menu" -I"$E/sdk/display" -I"$C" -c "$W/pm/$unit.c" -o "$W/$unit.o"
 done
 ${HARNESS_CC:-cc} ${HARNESS_CFLAGS:--O2} -pthread -w -include "$W/harness.h" -I"$W" -I"$W/inc" -I"$E/sdk/core" -I"$E/sdk/abi" -I"$E/sdk" -I"$E/sdk/playback" -I"$E/sdk/settings" -I"$E/sdk/movie" -I"$E/sdk/menu" -I"$E/sdk/display" -I"$C" \
    "$W/card_sim.c" "$W/nef_file.c" "$C/ps_common.c" "$C/ps_align.c" "$C/ps_merge.c" "$C/ps_dng.c" \
-   "$C/ps_lens.c" "$W/proxy.o" "$W/dcf_jpeg.o" "$W/merged_file.o" "$W/link_sim.o" "$W/import_sim.o" -o "$W/card_sim"
+   "$C/ps_lens.c" "$W/proxy.o" "$W/dcf_jpeg.o" "$W/merged_file.o" "$W/adopt.o" "$W/link_sim.o" "$W/import_sim.o" -o "$W/card_sim"
 if [ "${HARNESS_DUAL:-0}" = 1 ]; then
     bash "$HERE/dual/build.sh" "$W" "$E"
 fi

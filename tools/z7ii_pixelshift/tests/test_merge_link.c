@@ -410,6 +410,28 @@ static void test_big_file(void)
     i=find_file(BIG);
     files[i].data=realloc(files[i].data,BIG_SIZE+4); memset(files[i].data+BIG_SIZE,0,4); files[i].size+=4;
     expect_kept();
+    /* The tail of adopt.c on a DNG is no change; anything else that grew is. */
+    static const struct { const char *name,*path; unsigned char root[4]; int deleted; } grown[]={
+        {"DNG with a tail","B:\\Synthesis\\PS000001.DNG",{8,0,0,0},1},
+        {"DNG with its new directory","B:\\Synthesis\\PS000001.DNG",{0x00,0xb0,0x0a,0},1},
+        {"DNG with another directory","B:\\Synthesis\\PS000001.DNG",{0x10,0,0,0},0},
+        {"TIF with a tail","B:\\Synthesis\\PS000001.TIF",{8,0,0,0},0},
+    };
+    for (unsigned n=0;n<sizeof(grown)/sizeof(*grown);++n) {
+        static const unsigned char head[8]={'I','I',42,0,8,0,0,0};
+        reset(grown[n].name);
+        put_file(grown[n].path,BIG_SIZE,1);
+        i=find_file(grown[n].path);
+        memcpy(files[i].data,head,8);
+        CHECK(link_one(PROXY,grown[n].path));
+        files[i].data=realloc(files[i].data,BIG_SIZE+90000);
+        memset(files[i].data+BIG_SIZE,0,90000);
+        memcpy(files[i].data+4,grown[n].root,4);
+        files[i].size+=90000;
+        stock_delete(PROXY,1,0);
+        run();
+        CHECK((find_file(grown[n].path)<0)==grown[n].deleted);
+    }
     standard("big high"); stock_delete(PROXY,1,0); files[find_file(BIG)].high=1; expect_kept();
     standard("empty"); stock_delete(PROXY,1,0); files[find_file(BIG)].size=0; expect_kept();
     standard("missing"); stock_delete(PROXY,1,0); drop_file(find_file(BIG)); run(); CHECK(!big_deletes);

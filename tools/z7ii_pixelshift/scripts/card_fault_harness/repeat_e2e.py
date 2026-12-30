@@ -47,6 +47,22 @@ def merge(card, fmt):
     return int(status[1], 0)
 
 
+def moved(card, fmt):
+    """Found as well after the DNG became a photo in DCIM (adopt.c), behind other DNG files."""
+    make(card)
+    originals(card, sets[0])
+    dcim = card / "B/DCIM/100NZ7_2"
+    for i in range(3000, 3040):
+        (dcim / f"DSC_{i:04d}.DNG").write_bytes(b"II*\0" + bytes(3000))
+    assert merge(card, fmt) == 0
+    env = dict(os.environ, HARNESS_DNG="1", HARNESS_POOL_FREE="48000000", HARNESS_POOL1_FREE="22233024")
+    out = subprocess.run([sim, "import", card], env=env, capture_output=True, text=True)
+    assert "adopted=1 " in out.stdout and not files(card), out.stdout + out.stderr[-500:]
+    assert merge(card, fmt) == EXISTS and not files(card), "repeated after the move"
+    originals(card, sets[1])
+    assert merge(card, fmt) == 0, "another series after the move"
+
+
 def check(fmt):
     card = work / fmt
     ext = EXT[fmt]
@@ -74,6 +90,8 @@ def check(fmt):
         for other in ("adaptive", "dng"):
             assert merge(card, other) == 0, "another DNG method"
             assert merge(card, other) == EXISTS
+    if ext == "DNG":
+        moved(card, fmt)
     shutil.rmtree(card)
     return fmt
 

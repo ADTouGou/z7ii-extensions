@@ -31,6 +31,6 @@ static unsigned import_camera_busy(void)
 int import_sim_pending(void) { return !halted && (cards[0].pending || cards[1].pending); }
 void import_sim_report(void)
 {
-    printf("found=%u imported=%u skipped=%u failure=%u halted=%u cancels=%u\n",
-           found,imported,skipped,failure,halted,cancels);
+    printf("adopted=%u found=%u imported=%u skipped=%u failure=%u halted=%u cancels=%u\n",
+           adopted,found,imported,skipped,failure,halted,cancels);
 }
