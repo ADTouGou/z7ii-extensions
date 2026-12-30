@@ -14,7 +14,8 @@ enum {
     MERGE_FILE_ERROR=0x10c, MERGE_LAYOUT_ERROR, MERGE_MEMORY_ERROR,
     MERGE_OUTPUT_ERROR, MERGE_CANCELLED, MERGE_DECODE_ERROR,
     MERGE_ALIGN_ERROR,  /* advanced DNG: no frame aligned to the reference, nothing saved */
-    MERGE_SERIES_ERROR  /* frames differ in ISO, exposure time, aperture, focal length or lens */
+    MERGE_SERIES_ERROR, /* frames differ in ISO, exposure time, aperture, focal length or lens */
+    MERGE_EXISTS        /* this set is already merged in this format, nothing written */
 };
 enum { MERGE_IDLE, MERGE_STARTING, MERGE_SCANNING, MERGE_WRITING };
 /* MERGE_CA_NOT_USED: advanced DNG formats, which do not use the lateral CA profile (the
@@ -47,6 +48,8 @@ static inline void merge_sleep(z72_u32 interval) { CALL(0x103dc539u,void,z72_u32
 unsigned merge_write_image(const z72_u32 *ids,unsigned count,int (*stop_requested)(void),
                            unsigned *ca_status,unsigned *used,unsigned format,
                            void (*progress)(unsigned),ps_assist *assist);
+/* After MERGE_EXISTS: the name of the merged file found, "PSnnnnnn.EXT". */
+const char *merge_existing_name(void);
 void merge_output_log(struct z72_diagnostic_log *log);
 
 int merge_reserve(void);

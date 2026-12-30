@@ -61,6 +61,8 @@ flowchart TD
 
 TIF、NEFX、JPEG 和普通 DNG 会检查每张原片的位置，再按预定位移合成。4 张和 8 张输出 8256 × 5504，16 张和 32 张输出 16512 × 11008。完成后，文件保存在原片所在卡根目录的 `Synthesis` 文件夹。进度条下方显示百分比和「取消」按钮。需要取消时，按 OK 或点按该按钮，也可以按 MENU 或点右上角的返回键。打开其他菜单页、回放或拍摄同样会停止合成。未完成的文件会被删除。输出 TIF、NEFX、JPEG 或 DNG 时，若显示「已保存，部分照片位置有误」，表示文件已保存，但部分照片与预定位置不符，画面可能出现重影。下方数字为位置正确的张数和总张数。
 
+同一组照片已经用同一格式合成过，且文件仍在同一张卡的 `Synthesis` 中时，相机不会重复合成，而是显示「已有相同的合成文件」和该文件的名称。改选其他格式仍可合成；DNG、DNG advanced: fast 和 DNG advanced: adaptive 视为三种不同的格式。如需重新合成（例如更新模块之后），请先删除原来的合成文件。相机比较首张原片的编号和拍摄时间；无法确认时照常合成。
+
 如果拍摄过程中云、树枝、车辆或光线发生变化，这几种格式会去除由此产生的细密网格。这些区域改用第一张照片的内容或局部平均值，因此分辨率低于静止区域，移动的主体可能仍有模糊或残影。没有变化的区域保留原有细节。移动幅度较大时，可尝试 **DNG advanced: adaptive**。
 
 #### 回放中的合成照片
@@ -148,6 +150,8 @@ Go to **Photo Shooting Menu → Pixel shift shooting → In-camera merge** and s
 | DNG advanced: adaptive | 14-bit uncompressed or lossless compressed NEF | Linear DNG with local alignment and motion-aware merging |
 
 TIF, NEFX, JPEG and standard DNG check where each original was taken and merge it at its planned position. With 4 or 8 shots it produces an 8256 × 5504 image, and with 16 or 32 shots it produces a 16512 × 11008 image. The result is saved in `Synthesis` at the root of the card holding the originals. The percentage and a **Cancel** button appear below the progress bar. Press OK or tap the button to cancel. MENU and the back button in the top-right corner also cancel, and so does opening another menu page, playback or shooting. The unfinished file is deleted. With TIF, NEFX, JPEG and DNG, **Saved, some frames misplaced** means that the file was saved, but some shots do not match their planned position and the picture may show double edges. The numbers below give the shots in place and the shots in the series. A series whose shots differ in ISO, shutter speed, aperture, focal length or lens is not merged.
+
+When the same set has already been merged in the same format and that file is still in `Synthesis` on the same card, the camera does not merge it again. It shows **Already merged, not repeated** and the name of the file. You can still merge the set in another format; DNG, DNG advanced: fast and DNG advanced: adaptive count as three formats. To merge it again, for example after a module update, delete the earlier merge first. The camera compares the number and the capture time of the first original, and merges as usual when it cannot tell.
 
 Where clouds, branches, cars or the light changed between the shots, these formats remove the fine grid that the change would leave in the picture. Those areas use the first photo or a local average instead, so they have less resolution than still areas, and a moving subject may still look blurred or leave a trace. Areas that did not change keep their detail. For large movement, try **DNG advanced: adaptive**.
 

@@ -11,6 +11,7 @@
 #include "post_peer.h"
 #include "lossless.h"
 #include "link.h"
+#include "merged_file.h"
 #include "proxy.h"
 #ifdef Z72_PIXEL_MERGE_PEER
 #include "diagnostics.h"
@@ -21,7 +22,7 @@ static _Alignas(64) unsigned char nx_scan[NX_SCAN_BYTES];
 #include "metadata.h"
 #include "lens_correction.h"
 
-enum { MERGE_KEEP_OPEN=4, MERGE_POST_RETRY=MERGE_SERIES_ERROR+3 };
+enum { MERGE_KEEP_OPEN=4, MERGE_POST_RETRY=MERGE_EXISTS+3 };
 static const char *const merge_extensions[]={"TIF","NEFX","JPG","DNG","DNG","DNG"};
 _Static_assert(sizeof(merge_extensions)/sizeof(*merge_extensions)==MERGE_FORMAT_END-MERGE_TIFF,
                "One extension per output format");
@@ -632,6 +633,52 @@ static int merge_output_paths(char final[MERGE_OUTPUT_PATH_SIZE],char temp[MERGE
     return 0;
 }
 
+/* ---- the same merge, already on the card ---- */
+
+static char merge_existing_path[MERGE_OUTPUT_PATH_SIZE];
+const char *merge_existing_name(void) { return merge_existing_path+MERGE_OUTPUT_NAME_OFFSET; }
+
+static int merge_existing_read(void *context,z72_u32 offset,unsigned char *data,z72_u32 bytes)
+{
+    return nx_read(context,offset,data,bytes);
+}
+
+static int merge_same_field(const struct merge_metadata *a,const struct merge_metadata *b,unsigned field)
+{
+    const struct merge_metadata_value *x=&a->fields[field],*y=&b->fields[field];
+    if (!x->size || x->size!=y->size) return 0;
+    for (unsigned n=0;n<x->size;++n) if (x->data[n]!=y->data[n]) return 0;
+    return 1;
+}
+
+/* A merged file carries the capture time of its first frame, in hundredths of a second, and
+ * its name the last four digits of that frame's number. Both equal, in the same format and
+ * method, make it a merge of the same set. Anything missing, unreadable or unknown is not a
+ * match, so a doubt never refuses a merge. final: the output path, which gives the card, the
+ * digits and the extension. */
+static int merge_find_existing(const char final[MERGE_OUTPUT_PATH_SIZE],unsigned format,
+                               const struct merge_metadata *metadata,int (*stop_requested)(void))
+{
+    static struct merged_scratch scratch;
+    static struct merge_metadata found;
+    char *const path=merge_existing_path;
+    for (unsigned i=0;i<MERGE_OUTPUT_PATH_SIZE;++i) path[i]=final[i];
+    for (unsigned n=0;n<100 && !stop_requested();++n) {
+        path[MERGE_OUTPUT_NAME_OFFSET+2]=(char)('0'+merge_ratio(n,10));
+        path[MERGE_OUTPUT_NAME_OFFSET+3]=(char)('0'+n-10*merge_ratio(n,10));
+        z72_u32 file[10];
+        if (!card_open(file,path)) continue;
+        struct merge_picture picture={0};
+        const struct merged_file source={merge_existing_read,file,file[6]};
+        const int parsed=file[7] ? 0 : merged_file_parse(&source,path,&picture,&found,&scratch);
+        nx_close(file);
+        if (parsed==1 && picture.method==format && merge_same_field(&found,metadata,META_MODEL) &&
+            merge_same_field(&found,metadata,META_DATE) &&
+            merge_same_field(&found,metadata,META_SUBSECOND)) return 1;
+    }
+    return 0;
+}
+
 static unsigned merge_workspace_pool,merge_format_pool,merge_motion_pool;
 
 #ifdef Z72_PIXEL_MERGE_PEER
@@ -750,7 +797,7 @@ static void *merge_alloc(struct z72_buffer *buffer,unsigned bytes,unsigned *pool
 
 #include "advanced.h"
 
-enum { MERGE_PEER_RETRY=MERGE_SERIES_ERROR+1 };
+enum { MERGE_PEER_RETRY=MERGE_EXISTS+1 };
 
 /* Read several consecutive bands per NEF without keeping more files open: a 16-shot set
  * would otherwise open every file again for each band. Refills are staggered over the
@@ -1057,6 +1104,8 @@ static unsigned merge_write_image_mode(const z72_u32 *ids,unsigned count,int (*s
     const char *extension=merge_extensions[format-MERGE_TIFF];
     for (unsigned i=0;extension[i];++i) final[MERGE_OUTPUT_NAME_OFFSET+9+i]=extension[i];
     if (!merge_output_paths(final,temp)) return MERGE_OUTPUT_ERROR;
+    if (merge_find_existing(final,format,metadata,stop_requested)) return MERGE_EXISTS;
+    if (stop_requested()) return MERGE_CANCELLED;
 #ifdef Z72_PIXEL_MERGE_PEER
     merge_record_output_path(final,format);
 #endif

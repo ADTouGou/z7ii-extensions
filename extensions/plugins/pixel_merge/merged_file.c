@@ -157,6 +157,18 @@ static int balance(struct merge_picture *picture,const u32 black[3],const u32 gr
     return 1;
 }
 
+/* Which advanced DNG: the Software text adv_dng_meta (advanced.h) writes. */
+static unsigned advanced_method(struct parser *p,unsigned char *ifd)
+{
+    static const char names[][29]={"z7ii-extensions ps_core fast","z7ii-extensions ps_core adap"};
+    const unsigned char *entry=nx_entry(ifd,0x131);
+    if (!entry || nx_u16(entry+2)!=2 || nx_u32(entry+4)<28) return 0;
+    const unsigned char *data=value_of(p,entry,28);
+    for (unsigned i=0;data && i<2;++i)
+        if (nx_equal(data,(const unsigned char *)names[i],28)) return i ? MERGE_DNG_ADAPTIVE : MERGE_DNG_FAST;
+    return 0;
+}
+
 static int strips(struct parser *p,unsigned char *ifd,struct merge_picture *picture,u32 stride)
 {
     const unsigned char *offsets=nx_entry(ifd,0x111),*counts=nx_entry(ifd,0x117);
@@ -232,13 +244,14 @@ static int parse_tiff(struct parser *p,unsigned format,struct merge_picture *pic
         /* The capture fields, from IFD0 and its Exif directory. */
         if (!directory(p,root,ifd)) return 0;
         capture(p,metadata);
-        picture->format=MERGE_NEFX;
+        picture->format=picture->method=MERGE_NEFX;
         return 1;
     }
 
     if (!dimensions(ifd,picture) || !three(p,ifd,0x102,16) || !equals(ifd,0x103,1) ||
         !equals(ifd,0x115,3) || !equals(ifd,0x11c,1)) return 0;
     const u32 stride=picture->width*6u,bytes=stride*picture->height;
+    unsigned method=format;
     if (format==MERGE_TIFF) {
         if (!equals(ifd,0x106,2) || !equals(ifd,0x111,MERGED_JPEG_EXIF) ||
             !equals(ifd,0x116,picture->height) || !equals(ifd,0x117,bytes)) return 0;
@@ -264,6 +277,7 @@ static int parse_tiff(struct parser *p,unsigned format,struct merge_picture *pic
                 picture->black[c]=0;
                 picture->gain[c]=ratio(value[c]*1024u,green[c]);
             }
+            method=advanced_method(p,ifd);
         } else {
             u32 black[3];
             for (unsigned c=0;c<3;++c) {
@@ -276,6 +290,7 @@ static int parse_tiff(struct parser *p,unsigned format,struct merge_picture *pic
     if (picture->data<8 || picture->data>p->file->size || bytes>p->file->size-picture->data) return 0;
     capture(p,metadata);
     picture->format=format;
+    picture->method=method;
     return 1;
 }
 
@@ -313,7 +328,7 @@ static int parse_jpeg(struct parser *p,struct merge_picture *picture,struct merg
     const u32 size=p->file->size;
     if (size<at+32 || !fetch(p,size-18,ifd,18) ||
         !((ifd[16]==0xff && ifd[17]==0xd9) || (ifd[0]==0xff && ifd[1]==0xd9))) return 0;
-    picture->format=MERGE_JPEG;
+    picture->format=picture->method=MERGE_JPEG;
     picture->width=width;
     picture->height=height;
     picture->data=0;

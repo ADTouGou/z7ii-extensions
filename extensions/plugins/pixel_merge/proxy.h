@@ -13,6 +13,7 @@ struct merge_metadata;
 struct merge_picture {
     char path[27];
     unsigned format,width,height;
+    unsigned method;                /* format, or the MERGE_DNG_ method; 0 if unknown (merged_file.c) */
     unsigned data;                  /* file offset of the first pixel; unused for JPEG */
     unsigned black[3],gain[3],orientation;
     const struct merge_metadata *metadata;  /* capture data of the first frame */

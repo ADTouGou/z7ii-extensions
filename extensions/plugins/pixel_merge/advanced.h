@@ -185,7 +185,7 @@ static int adv_write(void *ctx,const void *data,uint32_t bytes)
 }
 
 #ifdef Z72_PIXEL_MERGE_PEER
-enum { ADV_PEER_SCRATCH=8*MERGE_RAW_WIDTH*2, ADV_RETRY_LOCAL=MERGE_SERIES_ERROR+2 };
+enum { ADV_PEER_SCRATCH=8*MERGE_RAW_WIDTH*2, ADV_RETRY_LOCAL=MERGE_EXISTS+2 };
 
 static int adv_write_rows(void *ctx,uint32_t y0,uint32_t rows,const uint16_t *rgb)
 {

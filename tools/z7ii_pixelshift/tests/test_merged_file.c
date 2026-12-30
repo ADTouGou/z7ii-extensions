@@ -136,7 +136,12 @@ static void make_dng(struct image *image,unsigned scale,int advanced)
     tag(&d,273,4,count,longs(&d,offsets,count));
     tag(&d,274,3,1,1); tag(&d,277,3,1,3); tag(&d,278,4,1,rows);
     tag(&d,279,4,count,longs(&d,sizes,count));
-    tag(&d,284,3,1,1); tag(&d,0x8769,4,1,352);
+    tag(&d,284,3,1,1);
+    if (advanced) {
+        const char *software=scale==2 ? "z7ii-extensions ps_core adaptive x2" : "z7ii-extensions ps_core fast x1";
+        tag(&d,0x131,2,(u32)strlen(software)+1,data(&d,software,(u32)strlen(software)+1));
+    }
+    tag(&d,0x8769,4,1,352);
     tag(&d,50706,1,4,0x0401);
     tag(&d,50714,3,3,advanced ? shorts(&d,0,0,0) : shorts(&d,4*blacks[0],4*blacks[1],4*blacks[2]));
     const u32 neutral[]={green,red,green,green,green,blue};
@@ -293,6 +298,8 @@ int main(void)
         copy=base;
         CHECK(parse(&copy,layout->path)==1);
         CHECK(picture.format==layout->format);
+        CHECK(picture.method==(layout->make==advanced1 ? MERGE_DNG_FAST :
+                               layout->make==advanced2 ? MERGE_DNG_ADAPTIVE : layout->format));
         check_accepted(&copy);
         CHECK(metadata.fields[META_APERTURE].size==8);
         CHECK(metadata.fields[META_DATE].size==20);

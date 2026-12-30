@@ -27,6 +27,7 @@ enum merge_label {
     MERGE_DNG_LABEL, MERGE_CANCEL, MERGE_DNG_FAST_LABEL, MERGE_DNG_ADAPTIVE_LABEL,
     MERGE_NOT_ALIGNED, MERGE_SAVED_PARTIAL,
     MERGE_NO_MEMORY, MERGE_CARD_READ, MERGE_SERIES_DIFFER, MERGE_SAVED_DISPLACED,
+    MERGE_ALREADY,
     MERGE_LABEL_COUNT,
     MERGE_HELP=MERGE_LABEL_COUNT /* One help page per output format, in menu row order. */
 };
@@ -184,6 +185,7 @@ static const unsigned short *label(z72_u32 language,z72_u32 index)
             u"Frames not aligned, not saved",u"Saved, not all frames aligned",
             u"Not enough memory",u"Memory card read error",u"Shooting settings differ",
             u"Saved, some frames misplaced",
+            u"Already merged, not repeated",
         },
         {
             u"机内合成",u"正在读取照片组",u"没有完整的照片组",u"输出格式",
@@ -196,6 +198,7 @@ static const unsigned short *label(z72_u32 language,z72_u32 index)
             u"照片未对齐，未保存",u"已保存，有照片未对齐",
             u"内存不足",u"存储卡读取错误",u"照片拍摄设定不同",
             u"已保存，部分照片位置有误",
+            u"已有相同的合成文件",
         },
         {
             u"機內合成",u"正在讀取相片組",u"沒有完整的相片組",u"輸出格式",
@@ -208,6 +211,7 @@ static const unsigned short *label(z72_u32 language,z72_u32 index)
             u"相片未對位，未儲存",u"已儲存，有相片未對位",
             u"記憶體不足",u"記憶卡讀取錯誤",u"相片拍攝設定不同",
             u"已儲存，部分相片位置有誤",
+            u"已有相同的合成檔案",
         }
     };
     return index<MERGE_HELP ? labels[language][index] : help_text[language][index-MERGE_HELP];
@@ -426,6 +430,7 @@ static void merge_menu_update(void)
         else if (state.result==MERGE_MEMORY_ERROR) status=MERGE_NO_MEMORY;
         else if (state.result==MERGE_FILE_ERROR) status=MERGE_CARD_READ;
         else if (state.result==MERGE_SERIES_ERROR) status=MERGE_SERIES_DIFFER;
+        else if (state.result==MERGE_EXISTS) status=MERGE_ALREADY;
         else if (state.result) status=MERGE_FAILED;
         else if (state.used<state.frames)
             status=state.ca==MERGE_CA_NOT_USED ? MERGE_SAVED_PARTIAL : MERGE_SAVED_DISPLACED;
@@ -445,7 +450,9 @@ static void merge_menu_update(void)
             *end++=(char)('0'+state.frames%10);
         } else *end++='%';
         *end=0;
-        merge_menu_text(scene,MERGE_MENU_PERCENT,merge_menu_text_put(&edit,percentage),1);
+        /* A set merged before: the second line names the file. */
+        merge_menu_text(scene,MERGE_MENU_PERCENT,merge_menu_text_put(&edit,
+                        status==MERGE_ALREADY ? merge_existing_name() : percentage),1);
     }
     z72_menu_text_end(&edit);
     merge_menu_text(scene,MERGE_MENU_STATUS,text(status),1);
