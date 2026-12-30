@@ -12,7 +12,7 @@
 
 ## 转换和安装
 
-1. 在「设定菜单 → 自定义固件版本」确认宿主为 `1.70-r5`。按[快速开始](quick-start.md)安装同一版本的主、副模块。
+1. 首次安装请使用 `1.70-r5.1`。已装 R5 的用户请按[快速开始](quick-start.md#r5-升级建议)选择是否升级，再将同一版本的四个 BIN 复制到同一张卡。
 2. 在 Windows x64 打开 [cube-to-lut.exe](../releases/cube-to-lut.exe)，选择 2–65 阶 SDR 3D `.cube`。建议使用适合 sRGB 照片的配方。输出名用 1–19 个英文字母、数字、空格、短横线或下划线。
 3. 点击「生成 .LUT + .Y3D」。转换器固定使用 100% 强度。将同名文件对复制到实际加载模块的卡根目录下的 `LUT/`，按文件名排序，最多显示 16 组。
 4. 完整关机再开机，在照片 i 菜单或 v0.39.2 的照片拍摄菜单中进入「设定优化校准」并确认 L 槽。压缩表在后台预热，刚切换时拍摄可能耗时更长。看到「正在加载 Y3D4...」时，请等提示消失、取景恢复后再拍摄。
@@ -148,7 +148,7 @@ Z 7II、1.70-r5，FX JPEG L（8256 × 5504）。以下为发布前 Y3D2、Y3D3 �
 
 ## English
 
-With host `1.70-r5`, install matching main and secondary modules from the same release on the same card. Existing matching `.LUT` and `.Y3D` pairs still load. Choose Neutral and 100% strength to retain the rendering used in v0.39.0–v0.39.3. [Quick Start](quick-start.md#english)
+Use `1.70-r5.1` for new installations. If you have R5, check the [upgrade advice](quick-start.md#upgrading-from-r5). Install all four BIN files from the same release on one card. Existing matching `.LUT` and `.Y3D` pairs still load. Choose Neutral and 100% strength to retain the rendering used in v0.39.0–v0.39.3. [Quick Start](quick-start.md#english)
 
 1. Open the [Windows x64 converter](../releases/cube-to-lut.exe) and select an SDR 3D Cube of size 2–65 suitable for sRGB photos. Use 1–19 ASCII letters, digits, spaces, hyphens or underscores for the name.
 2. Click **生成 .LUT + .Y3D**. Conversion uses 100% strength. Copy the pair to `LUT/` at the root of the module card and power-cycle the camera.

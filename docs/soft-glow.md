@@ -2,7 +2,7 @@
 
 简体中文 | [English](#english)
 
-v0.42.0 在「照片拍摄菜单 → 柔光」新增独立的柔光设置。使用 `1.70-r5` 宿主，按[安装说明](quick-start.md#复制模块)复制完整卡载包。
+v0.42.0 在「照片拍摄菜单 → 柔光」新增独立的柔光设置。首次安装请使用 `1.70-r5.1` 宿主，按[安装说明](quick-start.md#复制模块)复制完整卡载包。
 
 | 设置 | 选项 |
 | --- | --- |
@@ -33,7 +33,7 @@ v0.42.0 在「照片拍摄菜单 → 柔光」新增独立的柔光设置。使�
 
 ## English
 
-v0.42.0 adds a standalone **Soft glow** entry to the Photo Shooting Menu. Use host `1.70-r5` and follow the [installation guide](quick-start.md#copy-the-module) to copy the complete card package.
+v0.42.0 adds a standalone **Soft glow** entry to the Photo Shooting Menu. For a first installation, use host `1.70-r5.1` and follow the [installation guide](quick-start.md#copy-the-module) to copy the complete card package.
 
 | Setting | Choices |
 | --- | --- |

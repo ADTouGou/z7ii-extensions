@@ -4,7 +4,7 @@
 
 ## 简体中文
 
-在「照片拍摄菜单 → **增强动物识别**」选择「开」，即可同时启用猫和狗的补检。默认关闭。关闭后仍可使用原厂动物识别。使用 `1.70-r5` 宿主，将同一套 `Z72APP.BIN`、`Z72MAIN.BIN`、`Z72SLV.BIN` 和 `Z72SMAIN.BIN` 放在同一张卡的根目录。 [安装说明](quick-start.md#复制模块)
+在「照片拍摄菜单 → **增强动物识别**」选择「开」，即可同时启用猫和狗的补检。默认关闭。关闭后仍可使用原厂动物识别。使用 `1.70-r5.1` 宿主，将同一套 `Z72APP.BIN`、`Z72MAIN.BIN`、`Z72SLV.BIN` 和 `Z72SMAIN.BIN` 放在同一张卡的根目录。 [安装说明](quick-start.md#复制模块)
 
 1. 在照片模式选择 AF-S 或 AF-C，打开 **i 菜单 → AF 区域模式**。
 2. 上排选择自动区域或宽区域 S、L、C1、C2，下排选择「动物」，按 OK 确认。 [区域选择](photo-af-area.md)
@@ -87,7 +87,7 @@ Z 7 II 实机确认了副核推理与往返计时，295 次完成的请求中返
 
 ## English
 
-Choose **Photo Shooting Menu → Enhanced animal detection → On** to enable supplementary detection for both cats and dogs. The default is Off. Nikon animal detection remains available when the enhancement is off. Use host `1.70-r5` and copy `Z72APP.BIN`, `Z72MAIN.BIN`, `Z72SLV.BIN` and `Z72SMAIN.BIN` from the same package to the root of one card. [Installation guide](quick-start.md#copy-the-module)
+Choose **Photo Shooting Menu → Enhanced animal detection → On** to enable supplementary detection for both cats and dogs. The default is Off. Nikon animal detection remains available when the enhancement is off. Use host `1.70-r5.1` and copy `Z72APP.BIN`, `Z72MAIN.BIN`, `Z72SLV.BIN` and `Z72SMAIN.BIN` from the same package to the root of one card. [Installation guide](quick-start.md#copy-the-module)
 
 1. In photo mode, select AF-S or AF-C and open **i menu → AF-area mode**.
 2. Select Auto-area or Wide-area S, L, C1 or C2 in the top row. Select Animals in the bottom row and press OK. [AF-area selection](photo-af-area.md#english)

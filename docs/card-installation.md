@@ -6,7 +6,7 @@
 
 ### 安装步骤
 
-1. **确认宿主版本。** 这个卡载包支持 `1.70-r5` 和 `1.70-r5.1` 宿主。首次安装、仍使用尼康原厂固件或宿主早于 r5，请先按[图文指南](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md#刷入宿主固件)安装 r5.1。已安装任一兼容宿主时，直接从下一步开始。
+1. **确认宿主版本。** 首次安装请使用 `1.70-r5.1`。已安装 R5 时，**从 CFexpress Type B／XQD 加载模块无需升级宿主，从 SD 加载模块建议升级至 R5.1**。 [图文安装指南](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md#刷入宿主固件)
 2. **解压并核对文件。** 从 [GitHub Releases](https://github.com/JKWTCN/z7ii-extensions/releases) 下载卡载包，用包内的 `SHA256SUMS` 核对文件。
 3. **复制到卡上。** 等待相机写卡结束，关机并取出电池。备份卡上的同名文件，再将同一个包里的 `Z72APP.BIN`、`Z72MAIN.BIN`、`Z72SLV.BIN` 和 `Z72SMAIN.BIN` 一起复制到**同一张卡的根目录**。使用风味灵活颜色时，同时复制 `Z72NPCAL.BIN`。自定义快门音文件按需复制。
 4. **开机确认。** 装回卡和电池，开机后打开「设定菜单 → 自定义固件版本」，核对宿主版本、模块版本和加载卡。
@@ -41,7 +41,7 @@
 
 ### Installation
 
-1. **Check the host firmware.** This card package supports hosts `1.70-r5` and `1.70-r5.1` on the Z 7 II. If this is your first installation, your camera still runs Nikon firmware, or your host is older than r5, follow the [illustrated guide](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md#install-the-host-firmware) to install r5.1 first. If either supported host is already installed, start with the next step.
+1. **Check the host firmware.** Use `1.70-r5.1` for a first installation. **If you have R5, keep it for CFexpress Type B/XQD loading. We recommend upgrading to R5.1 for SD loading.** [Illustrated installation guide](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md#install-the-host-firmware)
 2. **Extract and verify the files.** Download the card package from [GitHub Releases](https://github.com/JKWTCN/z7ii-extensions/releases) and verify the files with the included `SHA256SUMS`.
 3. **Copy the files to the card.** Wait for card activity to stop, turn off the camera, and remove the battery. Back up existing files with the same names. Copy `Z72APP.BIN`, `Z72MAIN.BIN`, `Z72SLV.BIN`, and `Z72SMAIN.BIN` from the same package to the **root of the same card**. Include `Z72NPCAL.BIN` if you use Flexible Color. Copy any custom shutter sounds you want to use.
 4. **Check the installation.** Reinsert the card and battery, turn on the camera, and open **Setup Menu → Custom firmware version** to check the host firmware, module version, and active card.

@@ -24,7 +24,11 @@ macOS 用户可在本机[构建 Z7II Tools 和五个独立命令行工具](tools
 | 当前状态 | 下一步 |
 | --- | --- |
 | 首次安装，或宿主早于 `1.70-r5` | 按[图文指南](docs/quick-start.md#刷入宿主固件)从原厂 C 1.70 升级包生成并安装 `1.70-r5.1` 宿主，再复制模块。 |
-| 已安装 `1.70-r5` 或 `1.70-r5.1` | 一次更新卡上四个 BIN，无需重刷宿主。 |
+| R5，从 CFexpress Type B／XQD 加载（`BIN: CFB`） | 无需升级宿主，更新卡上的四个 BIN 即可。 |
+| R5，从 SD 加载（`BIN: SD`） | **建议[升级到 R5.1](docs/quick-start.md#刷入宿主固件)**，再更新卡上的四个 BIN。 |
+| 已安装 `1.70-r5.1` | 只需更新卡上的四个 BIN。 |
+
+请在「设定菜单 → 自定义固件版本」查看实际加载模块的卡。照片和视频的保存位置不影响这项建议。
 
 [下载标准卡载包](https://github.com/JKWTCN/z7ii-extensions/releases) · [工具 SHA-256](releases/SHA256SUMS)
 
@@ -43,7 +47,7 @@ macOS 用户可在本机[构建 Z7II Tools 和五个独立命令行工具](tools
 
 打开 **设定菜单 → 自定义固件版本**。第一行是模块版本，`BIN: SD` 或 `BIN: CFB` 表示本次实际加载模块的卡。请按机身显示确认宿主版本和加载卡，下面的图片仅作示例。[版本页说明](docs/firmware-version.md)
 
-<img src="docs/images/host-firmware-version.jpg" alt="自定义固件版本菜单中的模块版本、加载卡和宿主版本" width="460">
+<img src="docs/images/host-firmware-version.png" alt="自定义固件版本，模块 v0.49.0，宿主 1.70-r5.1，加载卡 CFB" width="460">
 
 ## 功能索引
 

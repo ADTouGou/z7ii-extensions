@@ -6,9 +6,11 @@
 
 ## 兼容性要求 / Host firmware requirements
 
-v0.49.0 支持 `1.70-r5` 和 `1.70-r5.1`。已安装其中任一宿主的机身只需将同一发布包的 `Z72APP.BIN`、`Z72MAIN.BIN`、`Z72SLV.BIN` 和 `Z72SMAIN.BIN` 一起更新到同一张卡的根目录，无需重刷宿主。 [快速开始](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md)
+首次安装请使用 `1.70-r5.1`。已安装 R5 时，**从 CFexpress Type B／XQD 加载模块无需升级宿主，从 SD 加载模块建议升级至 R5.1**。
 
-**ztools** 是 Z 7II 的可选桌面工具，支持简体中文和英文。首次安装可以用它准备宿主固件，已安装 r5 或 r5.1 的用户可直接从「安装与更新」开始。
+v0.49.0 支持两种宿主。请将同一发布包的 `Z72APP.BIN`、`Z72MAIN.BIN`、`Z72SLV.BIN` 和 `Z72SMAIN.BIN` 一起更新到同一张卡的根目录。 [快速开始](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md)
+
+**ztools** 是 Z 7II 的可选桌面工具，支持简体中文和英文。首次安装可以用它准备宿主固件，保留当前宿主的用户可直接从「安装与更新」开始。
 
 - **首次安装宿主** — 导入自行下载的尼康原厂 C 1.70 固件 `Z7_2_0170.bin`，用标有 r5.1 的版本生成 `1.70-r5.1` 宿主和 JSON 校验报告。宿主文件可保存到电脑或直接写入卡根目录，再按[刷机指南](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md#刷入宿主固件)在机身上完成升级。
 - **安装与更新** — 将可写的 FAT32 或 exFAT 卡接入电脑，在侧栏选中该卡。空卡也能直接下载并安装 GitHub 最新正式版。已有本地组合包时，可拖入 ZIP 或包含四个 BIN 的文件夹。覆盖同名文件前，ztools 会先将旧文件备份到电脑。
@@ -20,9 +22,11 @@ v0.49.0 支持 `1.70-r5` 和 `1.70-r5.1`。已安装其中任一宿主的机身�
 
 USB 外接识别请下载 ZBridge。 [下载与连接说明](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/usb-external-af.md)
 
-v0.49.0 supports `1.70-r5` and `1.70-r5.1`. Cameras running either host only need a card update. Copy `Z72APP.BIN`, `Z72MAIN.BIN`, `Z72SLV.BIN`, and `Z72SMAIN.BIN` from the same release to the root of the same card. [Quick Start](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md#english)
+Use `1.70-r5.1` for a first installation. **If you have R5, keep it for CFexpress Type B/XQD loading. We recommend upgrading to R5.1 for SD loading.**
 
-**ztools** is an optional desktop app for the Z 7II, available in English and Simplified Chinese. Use it to prepare the host firmware for a first installation. If your camera already runs r5 or r5.1, skip to **Install and update**.
+v0.49.0 supports both hosts. Copy `Z72APP.BIN`, `Z72MAIN.BIN`, `Z72SLV.BIN`, and `Z72SMAIN.BIN` from the same release to the root of the same card. [Quick Start](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md#english)
+
+**ztools** is an optional desktop app for the Z 7II, available in English and Simplified Chinese. Use it to prepare the host firmware for a first installation. If you are keeping your current host, skip to **Install and update**.
 
 - **First-time host setup** — Supply Nikon’s original C 1.70 firmware file, `Z7_2_0170.bin`, to a ztools build marked r5.1 to generate the `1.70-r5.1` host and a JSON verification report. Save the host file to your computer or write it directly to the card root, then follow the [installation guide](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/quick-start.md#install-the-host-firmware) to finish the update on the camera.
 - **Install and update** — Connect a writable FAT32 or exFAT card and select it in the sidebar. Download the latest stable release from GitHub directly to the card, even if it’s blank. You can also drop in a local ZIP or a folder containing all four BIN files. Before replacing files, ztools backs them up to your computer.

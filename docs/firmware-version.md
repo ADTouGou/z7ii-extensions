@@ -4,7 +4,7 @@
 
 Open **Setup Menu → Custom firmware version** on the Nikon Z 7II to see the module version and installed host firmware revision. On `1.70-r4`, `1.70-r5`, or `1.70-r5.1`, `BIN: SD` or `BIN: CFB` on the second line identifies the module card. Starting with v0.33.2, the [settings folder](quick-start.md#settings-folder) on that card is `Z72EXT/` for FAT32 and `EXTENSIONS/` for exFAT.
 
-![相机显示 SD 模块版本和宿主固件版本 / Camera menu showing the SD module version and host firmware revision](images/host-firmware-version.jpg)
+![自定义固件版本 / Custom firmware version — v0.49.0 · Host: 1.70-r5.1 · BIN: CFB](images/host-firmware-version.png)
 
 ### v0.49.0 启动诊断 / Startup diagnostics
 

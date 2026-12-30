@@ -10,13 +10,25 @@
 
 操作前请备份数据，核对机型、固件版本及文件校验值，确保电量充足，切勿中断固件更新。如果无法理解或接受上述风险，请勿刷入或使用。使用风险由使用者自行承担；本项目不提供任何担保，详见 [MIT 许可证](../LICENSE)。
 
-标准卡载包使用主副核独立内存，支持 `1.70-r5` 和 `1.70-r5.1` 宿主。可在「设定菜单 → 自定义固件版本」查看已安装的宿主。已安装 r5 或 r5.1 时只需更新卡上的四个 BIN，无需重刷宿主。
+### R5 升级建议
+
+首次安装请使用 `1.70-r5.1`。已安装 `1.70-r5` 时，按「设定菜单 → 自定义固件版本」显示的模块加载卡决定是否升级。
+
+- **CFexpress Type B／XQD（`BIN: CFB`）**　无需升级宿主。保留 R5，更新卡上的四个 BIN 即可。
+- **SD（`BIN: SD`）**　建议升级到 R5.1，并更新卡上的四个 BIN。R5.1 支持提前读取入口文件、分阶段重试和按 MENU 唤醒加载。
+
+以实际加载模块的卡为准，与照片或视频的保存位置无关。若两卡都能加载，R5 优先 SD，R5.1 优先 CFexpress／XQD。升级后请复查 `BIN` 和该卡上的配置。
+
+已安装 R5.1 时只需更新卡包。R5.1 请配合 v0.49.0 或更新的卡包。
 
 ```mermaid
 flowchart TD
     host{"当前安装状态"}
     host -->|首次安装或宿主早于 r5| flash["安装 1.70-r5.1 宿主"]
-    host -->|已安装 r5 或 r5.1| copy["在同一卡根目录更新四个 BIN"]
+    host -->|R5，SD 加载| upgrade["建议升级到 R5.1"]
+    host -->|R5，CFexpress 或 XQD 加载| copy["在同一卡根目录更新四个 BIN"]
+    host -->|已安装 R5.1| copy
+    upgrade --> copy
     flash --> copy
 ```
 
@@ -112,13 +124,25 @@ flowchart TD
 
 Back up your data, check the camera model, firmware version, and file checksums, and make sure the battery has enough charge. Keep the camera powered on throughout the firmware update. Proceed only if you understand and accept the risks. The project is provided without warranty. See the [MIT License](../LICENSE).
 
-The standard card package uses independent memory for both processors and supports hosts `1.70-r5` and `1.70-r5.1`. Check the installed host under **Setup Menu → Custom firmware version**. If either host is already installed, update the four BIN files on the card.
+### Upgrading from R5
+
+For a first installation, use `1.70-r5.1`. If you have `1.70-r5`, check the module card under **Setup Menu → Custom firmware version**.
+
+- **CFexpress Type B/XQD (`BIN: CFB`)** — No host upgrade is needed. Keep R5 and update all four BIN files on the card.
+- **SD (`BIN: SD`)** — We recommend upgrading to R5.1 and updating all four BIN files. R5.1 preloads the entry file, adjusts retry intervals and starts loading on MENU wake.
+
+Use the module card, regardless of where photos or videos are stored. When both cards can load modules, R5 prefers SD and R5.1 prefers CFexpress/XQD. After upgrading, check the BIN indicator and settings on the selected card.
+
+On R5.1, update just the card package. Use v0.49.0 or later.
 
 ```mermaid
 flowchart TD
     host{"Current setup"}
     host -->|First installation or host older than r5| flash["Install host 1.70-r5.1"]
-    host -->|Host r5 or r5.1 already installed| copy["Update all four BIN files on the same card"]
+    host -->|R5 with SD| upgrade["Upgrade to R5.1 recommended"]
+    host -->|R5 with CFexpress or XQD| copy["Update all four BIN files on the same card"]
+    host -->|Already on R5.1| copy
+    upgrade --> copy
     flash --> copy
 ```
 

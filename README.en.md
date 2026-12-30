@@ -24,7 +24,11 @@ On a Mac, [build Z7II Tools and its five standalone commands](tools/macos/README
 | Your current setup | What to do |
 | --- | --- |
 | First installation or host older than `1.70-r5` | Follow the [illustrated guide](docs/quick-start.md#install-the-host-firmware) to build and install the `1.70-r5.1` host from Nikon’s original C 1.70 update, then copy the module files. |
-| Host `1.70-r5` or `1.70-r5.1` already installed | Update all four BIN files on the card. |
+| R5, modules on CFexpress Type B/XQD (`BIN: CFB`) | No host upgrade needed. Update all four BIN files on the card. |
+| R5, modules on SD (`BIN: SD`) | **We recommend [upgrading to R5.1](docs/quick-start.md#install-the-host-firmware)** and updating all four BIN files. |
+| Host `1.70-r5.1` already installed | Update all four BIN files on the card. |
+
+Check the module card under **Setup Menu → Custom firmware version**, regardless of where photos or videos are stored.
 
 [Download the standard card package](https://github.com/JKWTCN/z7ii-extensions/releases) · [Tool checksums](releases/SHA256SUMS)
 
@@ -43,7 +47,7 @@ On a Mac, [build Z7II Tools and its five standalone commands](tools/macos/README
 
 Open **Setup Menu → Custom firmware version**. The first line shows the module version. Look for `BIN: SD` or `BIN: CFB` to see which card supplied the module at startup. Check the host version on your own camera. The [version screen](docs/firmware-version.md) below is an example.
 
-<img src="docs/images/host-firmware-version.jpg" alt="Custom firmware version screen showing the module version, source card, and host firmware version" width="460">
+<img src="docs/images/host-firmware-version.png" alt="Custom firmware version showing v0.49.0, host 1.70-r5.1 and BIN: CFB" width="460">
 
 ## Features
 

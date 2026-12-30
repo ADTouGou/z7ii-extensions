@@ -31,7 +31,7 @@ Press **⌘1** through **⌘5** to switch tools. Each tab keeps its files, setti
 
 **Modified firmware can brick a camera.** Read the [project warnings and illustrated instructions](../../docs/quick-start.md#english), back up your photos and settings, confirm the camera is a Nikon Z 7II, and fully charge the battery. The Mac prepares files. The camera performs the firmware update.
 
-Check **Setup Menu → Custom firmware version** on the camera first. For `1.70-r5` or `1.70-r5.1`, go straight to step 2. Use v0.49.0 or newer modules on r5.1.
+Check **Setup Menu → Custom firmware version** on the camera first. Use `1.70-r5.1` for a first installation. **If you have R5, keep it for CFexpress Type B/XQD loading. We recommend upgrading to R5.1 for SD loading.** If you are keeping the installed host, go straight to step 2. Use v0.49.0 or newer modules on r5.1.
 
 1. **Host firmware** — For a first installation or a host upgrade, choose Nikon’s original `Z7_2_0170.bin` and a separate output folder on the Mac. Click **Build Host Firmware**. The app keeps the verification report on the Mac. Use **Copy to Card…** to copy the verified BIN to a camera-formatted card in a reader. Eject it, use the camera’s primary slot, and follow **Setup Menu → Firmware version**. Never interrupt the update. After it finishes, power off and move the update BIN off the card before step 2.
 2. **Card modules** — Use **Copy to Card…** to install all four BIN files in the root of the same card. [Standard card package instructions](../../docs/quick-start.md#copy-the-module)
@@ -109,8 +109,10 @@ If Terminal cannot access the original file, choose it in **Camera Update → Ho
 
 **刷入修改版固件有变砖风险。** 请先备份数据、充满电并阅读[快速开始](../../docs/quick-start.md#简体中文)。正常拍摄无需连接 Mac。
 
+首次安装请使用 `1.70-r5.1`。已安装 R5 时，**从 CFexpress Type B／XQD 加载模块无需升级宿主，从 SD 加载模块建议升级至 R5.1**。
+
 1. **宿主固件**　首次安装或升级宿主时，打开「相机更新」，选择尼康原厂 `Z7_2_0170.bin` 和 Mac 上的另一个输出文件夹。点击「生成宿主固件」，通过校验后点击「复制到存储卡…」，核对目标卡和文件列表。写入后推出存储卡，插入相机主插槽，按「设定菜单 → 固件版本」中的提示操作。升级完成后关机并从卡中移走升级文件。
-2. **卡上模块**　已有 r5 或 r5.1 宿主时直接从这一步开始。使用「复制到存储卡…」将四个 BIN 一起复制到同一张卡的根目录。 [标准包安装说明](../../docs/quick-start.md#复制模块)
+2. **卡上模块**　保留当前宿主时直接从这一步开始。使用「复制到存储卡…」将四个 BIN 一起复制到同一张卡的根目录。 [标准包安装说明](../../docs/quick-start.md#复制模块)
 
 无需连接相机即可试用「照片 LUT」。选择 [Identity.cube](Identity.cube) 和一个空文件夹，点击「生成 LUT 文件组」，确认已生成同名的 .LUT 和 .Y3D 文件。
 

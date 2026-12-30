@@ -98,9 +98,9 @@ The on-camera `[bird_eye]` log recorded 654 dual-core runs on the second process
 
 ## v0.40.0
 
-鸟身、鸟头和小鸟联合模型使用全量训练数据及缩放增强重新训练。副 EXPEED 6 会比较多路运动候选，用相邻帧的位置和运动证据复核选点，并抑制持续停在同一位置且缺少运动支持的低置信度输出。使用 `1.70-r5` 时请一起更新主、副模块。鸟类区域继续使用 `BIRDDEV.CFG`。
+鸟身、鸟头和小鸟联合模型使用全量训练数据及缩放增强重新训练。副 EXPEED 6 会比较多路运动候选，用相邻帧的位置和运动证据复核选点，并抑制持续停在同一位置且缺少运动支持的低置信度输出。使用 `1.70-r5.1` 或 `1.70-r5` 时请一起更新主、副模块。鸟类区域继续使用 `BIRDDEV.CFG`。
 
-The joint body, head and small-bird detector was retrained on the full training set with scale augmentation. The second EXPEED 6 compares motion candidates across neighboring frames and suppresses persistent low-confidence points without motion support. Update both modules together on `1.70-r5`. Bird-area settings continue to use `BIRDDEV.CFG`.
+The joint body, head and small-bird detector was retrained on the full training set with scale augmentation. The second EXPEED 6 compares motion candidates across neighboring frames and suppresses persistent low-confidence points without motion support. Update both modules together on `1.70-r5.1` or `1.70-r5`. Bird-area settings continue to use `BIRDDEV.CFG`.
 
 | 同批留出回放 / Matched held-out replay | 样本 / Samples | v0.39.4 | v0.40.0 |
 | --- | ---: | ---: | ---: |
@@ -212,9 +212,9 @@ For the eye-distance row, v0.35.0 used the subject center because it had no sepa
 
 ## v0.32.0 双 EXPEED 6 / Dual EXPEED 6
 
-在 `1.70-r5` 宿主上，按[安装说明](quick-start.md#复制模块)将完整卡载包放在同一张卡的根目录。副 E6 按当前 AF 模式执行鸟身和鸟头、飞机或车辆检测。主 E6 负责鸟眼定位、取帧、跟踪、显示和提交原厂 AF。使用 `1.70-r4` 或仅加载主模块时，全部检测均由主 E6 执行。 [飞机 AF](aircraft-af.md) · [车辆 AF](vehicle-af.md)
+在 `1.70-r5.1` 宿主上，按[安装说明](quick-start.md#复制模块)将完整卡载包放在同一张卡的根目录。副 E6 按当前 AF 模式执行鸟身和鸟头、飞机或车辆检测。主 E6 负责鸟眼定位、取帧、跟踪、显示和提交原厂 AF。使用 `1.70-r4` 或仅加载主模块时，全部检测均由主 E6 执行。 [飞机 AF](aircraft-af.md) · [车辆 AF](vehicle-af.md)
 
-On host `1.70-r5`, follow the [installation guide](quick-start.md#copy-the-module) to copy the complete package to the root of the same card. The second EXPEED 6 runs bird-body and head detection, aircraft detection, or vehicle detection according to the selected AF mode. The main processor localizes bird eyes, captures frames, tracks the subject, displays the box, and submits results to the camera's autofocus. On `1.70-r4` or when only the main module loads, the main processor runs all stages. [Aircraft AF](aircraft-af.md#english) · [Vehicle AF](vehicle-af.md#english)
+On host `1.70-r5.1`, follow the [installation guide](quick-start.md#copy-the-module) to copy the complete package to the root of the same card. The second EXPEED 6 runs bird-body and head detection, aircraft detection, or vehicle detection according to the selected AF mode. The main processor localizes bird eyes, captures frames, tracks the subject, displays the box, and submits results to the camera's autofocus. On `1.70-r4` or when only the main module loads, the main processor runs all stages. [Aircraft AF](aircraft-af.md#english) · [Vehicle AF](vehicle-af.md#english)
 
 从源码生成配对模块 / Build both modules from source
 

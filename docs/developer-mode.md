@@ -1,6 +1,8 @@
 # 开发者模式
 
-适用于安装 `1.70-r5` 或 `1.70-r5.1` 宿主的 Nikon Z 7II。使用 v0.48.0 或更新的整套卡载模块和配套电脑工具，即可通过 USB 自动重启。r5.1 需要 v0.49.0 或更新的配套模块。v0.47.0 仍可手动重启试用。首次使用时，在设定菜单最下面将「开发者模式」从 OFF 改为 ON，按 OK 保存到启动卡，再用 MTP/PTP 连接电脑。
+适用于 Nikon Z 7II。首次安装请使用 `1.70-r5.1`。已安装 R5 时，**从 CFexpress Type B／XQD 加载模块无需升级宿主，从 SD 加载模块建议升级至 R5.1**。
+
+通过 USB 自动重启时，R5.1 请使用 v0.49.0 或更新的卡包及配套工具。R5 从 v0.48.0 起支持自动重启，v0.47.0 可手动重启试用。首次使用时，在设定菜单最下面将「开发者模式」从 OFF 改为 ON，按 OK 保存到启动卡，再用 MTP/PTP 连接电脑。
 
 从仓库根目录运行命令。Windows 使用 Python 3.12 和 `comtypes`，通过系统 MTP 驱动控制试启动，以下示例可将 `python3` 换成 `python`。Linux 使用 PyUSB。使用 WSL 时，确保重启后 USB 设备能重新接入同一环境。请只连接一台 Z 7II。
 
@@ -74,7 +76,9 @@ python3 -B tools/z72_dev.py capture artifacts/dev-capture
 
 ## English
 
-Use host `1.70-r5` or `1.70-r5.1` and a matching set of v0.48.0 or newer card modules and computer tools for automatic restarts. For r5.1, use v0.49.0 or newer modules. With v0.47.0, use the power switch. At the bottom of the Setup Menu, set **开发者模式** (Developer mode) to ON and press OK. The switch defaults to OFF and is saved on the startup card. Connect one Z 7II over MTP/PTP.
+Use `1.70-r5.1` for a first installation. **If you have R5, keep it for CFexpress Type B/XQD loading. We recommend upgrading to R5.1 for SD loading.**
+
+For automatic USB restarts on R5.1, use v0.49.0 or newer modules and matching tools. On R5, automatic restarts are available from v0.48.0. With v0.47.0 on R5, use the power switch. At the bottom of the Setup Menu, set **开发者模式** (Developer mode) to ON and press OK. The switch defaults to OFF and is saved on the startup card. Connect one Z 7II over MTP/PTP.
 
 Use Python 3.12 from the repository root. Windows can use `comtypes` with the built-in MTP driver for trial commands. Linux uses PyUSB. With WSL, make sure the device reconnects to the same environment after each restart. The `status`, `preview` and `capture` commands use PyUSB. The last two also require gphoto2.
 
