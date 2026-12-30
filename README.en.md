@@ -148,7 +148,7 @@ Follow the feature links for menu locations, supported modes, and on-camera test
 | [Menu localization](docs/menu-localization.md)                     | English, Simplified Chinese, and Traditional Chinese labels for the extension settings                                                                |
 | [Feature modules](docs/feature-modules.md#english)                 | Set 60 extensions individually or in bulk from the Setup Menu. Reinsert the battery to apply. |
 | [Export log](docs/firmware-version.md#导出日志--export-log)        | Save startup, focus box, and recording diagnostics to the module card from the Setup Menu                                                             |
-| [Developer mode](docs/developer-mode.md#english) | Off by default. Upload and verify paired E6 builds over USB. Switch between trials with one restart or restart remotely to return to the stable pair. Multiple tasks can queue for USB access. |
+| [Developer mode](docs/developer-mode.md#english) | Off by default. Upload and verify paired E6 builds over USB. Switch between trials with one restart or restart remotely to return to the stable pair. Multiple tasks can queue for USB access. [View diagnostics, download E6 exception records and read files on both cards](docs/usb-files.md#english). |
 
 ### Playback and transfer
 

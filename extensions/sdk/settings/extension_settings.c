@@ -98,14 +98,6 @@ int extension_settings_record_valid(const struct extension_settings_file *settin
     return valid ? valid(words,count) : count==1 && settings->valid && settings->valid(words[0]);
 }
 
-/* C 1.70 directory scan records, as used by the native Picture Control list. */
-struct settings_directory_entry {
-    char alias[14];
-    unsigned short name[256];
-    unsigned char attributes,remainder[17];
-};
-_Static_assert(sizeof(struct settings_directory_entry)==0x220,"directory record size");
-
 enum { SCAN_BATCH=16, CFG_NAME_BYTES=sizeof("12345678.CFG"), FILE_MISSING=0x043a0084u };
 typedef z72_u32 (*directory_callback)(const struct settings_directory_entry *,z72_u32);
 

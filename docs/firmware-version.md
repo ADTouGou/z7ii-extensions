@@ -24,6 +24,10 @@ Starting with v0.42.0, the second EXPEED 6's shared worker waits for requests wh
 
 ## 导出日志 / Export log
 
+v0.49.0 的开发者模式支持从电脑读取当前快照，或用 `log --export` 在启动卡保存一组编号日志。使用 `log --download` 可将诊断和可用的主副核异常记录一起下载到电脑。 [命令示例](usb-files.md)
+
+With Developer mode in v0.49.0, read a snapshot from the computer or run `log --export` to save a numbered set on the startup card. Use `log --download` to copy diagnostics and any available E6 exception records to the computer. [Command examples](usb-files.md#english)
+
 在设定菜单「自定义固件版本」下方选择「导出日志」。右侧显示保存结果。每次成功导出会在同一配置目录中新建一份 `Z72DGnnn.LOG`，其中包括版本、启动计时、对焦框和录像等诊断信息。
 
 In the Setup Menu, select **Export log** below **Custom firmware version**. The result appears on the right. Each successful export creates a new `Z72DGnnn.LOG` in the same settings folder on the module card with version, startup timing, focus-area box diagnostics, and movie diagnostics.

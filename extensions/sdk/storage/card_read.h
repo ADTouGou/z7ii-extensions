@@ -6,6 +6,14 @@
 #define FS_OK 0x043a0080u
 #define Z72_CARD_CALL(a,r,...) ((r (*)(__VA_ARGS__))(a))
 
+/* C 1.70 directory scan records, as used by the native Picture Control list. */
+struct settings_directory_entry {
+    char alias[14];
+    unsigned short name[256];
+    unsigned char attributes,remainder[17];
+};
+_Static_assert(sizeof(struct settings_directory_entry)==0x220,"directory record size");
+
 static inline void publish(volatile void *p,z72_u32 size)
 {
     Z72_CARD_CALL(0x1034f9edu,void,volatile void *,z72_u32)(p,size);

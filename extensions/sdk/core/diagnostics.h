@@ -6,7 +6,7 @@
 
 struct z72_diagnostic_log;
 
-/* Invoked only by the manual export. Report a bounded snapshot of feature
+/* Used by menu export and USB diagnostics. Report a bounded snapshot of feature
  * state without changing it or accessing the card. Section names, keys and
  * text values are single-line ASCII. */
 struct z72_diagnostics_source {

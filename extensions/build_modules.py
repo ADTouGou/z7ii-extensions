@@ -19,6 +19,7 @@ SDK_INCLUDE_DIRS = (SDK / "abi", SDK / "core", SDK / "menu", SDK / "movie", SDK 
 CORE = (
     "core/startup.c",
     "core/work_buffer.c",
+    "core/usb_ptp.c",
     "core/features.c",
     "core/modules.c",
     "core/photo_release.c",

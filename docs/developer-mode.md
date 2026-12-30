@@ -6,6 +6,10 @@
 
 从仓库根目录运行命令。Windows 使用 Python 3.12 和 `comtypes`，通过系统 MTP 驱动控制试启动，以下示例可将 `python3` 换成 `python`。Linux 使用 PyUSB。使用 WSL 时，确保重启后 USB 设备能重新接入同一环境。请只连接一台 Z 7II。
 
+## USB 日志与文件
+
+支持从电脑读取和导出诊断快照、下载主副核异常记录，以及查看、下载和跟踪 A 卡或 B 卡上的文件和目录。见[命令和使用条件](usb-files.md)。
+
 ## 自动换包和回退
 
 将同一次构建的两个功能镜像 `Z72APP.BIN` 和 `Z72SLV.BIN` 放在候选目录，例如 `extensions/build_modules.py` 的成对输出。**不要把含有四个 BIN 的卡载安装目录当作候选目录。** 停止拍摄和传输，等卡灯熄灭，松开快门。重启期间保持电源开关 ON 和 USB 连接。
@@ -90,6 +94,10 @@ Use Python 3.12 from the repository root. Windows can use `comtypes` with the bu
 For manual staging, use `stage` with `--card cfb` for A or `--card sd` for B. Use `activate PACKAGE_ID` to select the uploaded pair or a previously staged one. Run `restart` or cycle the power switch and use `wait-boot PACKAGE_ID` or `wait-boot stable` to verify startup.
 
 If the camera is busy, has a scheduled wake-up or times out, check `boot-status` before retrying. The loader consumes the trial selection before entering the candidate. If the trial hangs and USB becomes unavailable, wait for the card light to go out and cycle the power switch. [Dual E6 GDB checkpoint guide](../tools/usb_gdb/README.md)
+
+### USB diagnostics and card files
+
+Use `log` to read or export diagnostics and E6 exception records. Use `file` to browse, download or follow files and directories on either card. [Commands and requirements](usb-files.md#english)
 
 ### Sharing USB between tasks
 

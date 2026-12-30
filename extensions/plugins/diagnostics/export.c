@@ -1,5 +1,9 @@
 /* SPDX-License-Identifier: MIT */
 #include "diagnostics.h"
+#include "card_read.h"
+#include "photo_capture_state.h"
+#include "usb_ptp.h"
+#include "work_buffer.h"
 #include "slave_peer.h"
 #include "exception.h"
 #include "extension_settings.h"
@@ -157,25 +161,37 @@ static int write_log(int file,const struct export_file *source)
     return 1;
 }
 
-static int save_log(char drive)
+static const char *const names[]={"Z72DG000","EXMAS000","EXSLA000"};
+static u32 collecting;
+
+static void snapshot(char drive,struct export_file files[3])
 {
-    struct export_file files[3]={0};
-    static const char *const names[]={"Z72DG000","EXMAS000","EXSLA000"};
+    collect_log(drive);
     append(&log,"\r\n[exception]\r\n");
     collect_exception(&files[1],"master",(const volatile unsigned char *)0x12960000u);
     collect_exception(&files[2],"slave",slave_exception());
-    if (log.overflow || !extension_settings_directory_ready(drive)) return 0;
     files[0].data=(const volatile unsigned char *)log.bytes;
     files[0].size=log.size;
+}
+
+static void log_path(char *path,u32 kind,u32 index,const char *suffix)
+{
+    char *digits=extension_settings_path(path,names[kind],suffix)+5;
+    digits[0]=(char)('0'+index/100);
+    digits[1]=(char)('0'+index/10%10);
+    digits[2]=(char)('0'+index%10);
+}
+
+/* Return the published index plus one, reserving zero for failure. */
+static u32 save_log(char drive,struct export_file files[3])
+{
+    if (log.overflow || !extension_settings_directory_ready(drive)) return 0;
     for (u32 i=0;i<1000;++i) {
         u32 j=0;
         for (;j<3;++j) {
             /* A previous interrupted export may have left only a sidecar. */
-            char *digits=extension_settings_path(files[j].path,names[j],"LOG")+5;
-            char *temp_digits=extension_settings_path(files[j].temp,names[j],"TMP")+5;
-            digits[0]=temp_digits[0]=(char)('0'+i/100);
-            digits[1]=temp_digits[1]=(char)('0'+i/10%10);
-            digits[2]=temp_digits[2]=(char)('0'+i%10);
+            log_path(files[j].path,j,i,"LOG");
+            log_path(files[j].temp,j,i,"TMP");
             u32 status=file_status(files[j].path);
             if (status==FILE_OK) break;
             if (status!=FILE_MISSING) return 0;
@@ -198,10 +214,12 @@ static int save_log(char drive)
                 return 0;
             }
         }
-        return 1;
+        return i+1;
     }
     return 0;
 }
+
+#include "usb_log.h"
 
 static int feedback_active(void)
 {
@@ -226,9 +244,11 @@ static u32 export_log(u32 a,u32 b,u32 c,u32 d)
     z72_setup_menu_refresh_status(&setup);
     char drive=extension_settings_module_drive();
     int saved=0;
-    if (drive=='A' || drive=='B') {
-        collect_log(drive);
-        saved=save_log(drive);
+    if ((drive=='A' || drive=='B') && !__atomic_exchange_n(&collecting,1,__ATOMIC_ACQUIRE)) {
+        struct export_file files[3]={0};
+        snapshot(drive,files);
+        saved=save_log(drive,files)!=0;
+        __atomic_store_n(&collecting,0,__ATOMIC_RELEASE);
     }
     feedback_visible=saved;
     /* Native confirmation redraws the row from its descriptor. */
@@ -265,5 +285,5 @@ static const struct z72_feature_setup setup={
     .open=export_log,.value=status,.bind_page=bind,.menu_font=&font
 };
 __attribute__((visibility("hidden"))) const struct z72_feature z72_diagnostics={
-    .setup=&setup,.menu_input=&menu_input,.diagnostics=&z72_boot_diagnostics
+    .setup=&setup,.install_hooks=install_usb_log,.menu_input=&menu_input,.diagnostics=&z72_boot_diagnostics
 };
