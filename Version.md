@@ -52,6 +52,7 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 - **功能开关**　在设定菜单中可批量开启、关闭或逐项勾选 61 项扩展，拔插电池后应用。遇到严重异常时，可以先停用相关功能并复查。[功能开关使用说明](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/feature-modules.md)
 - **开发者模式**　新增 `log` 和 `file`。通过 USB 查看、跟踪和导出诊断日志，下载主副 E6 异常记录。可只读浏览 A、B 两张卡，预览文件、下载整个目录或跟踪变化。已通过 Z 7II 实机验证。 [USB 日志与文件](docs/usb-files.md)
 - **自定义照片 DISP**　修复机身 d12 开启时，后屏取景网格在 H+ 连拍中闪烁的问题。各页沿用所选的网格设置。已通过 Z 7 II 实机验证。 [自定义 DISP](docs/custom-disp.md#v0490)
+- **照片 f2 自定义控制**　修复切换照片和视频模式时，读取自定义按键分配可能导致机身卡死的问题。SDK 统一管理卡载引导器和主模块的跳板，避免原厂切换代码映射时跳转失效。已通过 Z 7II 1.70-r5.1 实机验证。 [照片 f2 自定义控制](docs/f2-custom-controls.md#v0490)
 
 - **自动主体识别**　照片和视频拍摄菜单分别新增开关，默认 OFF。开启后可在宽区域 S/L、C1/C2 和自动区域中自动选用人物、猫狗、鸟类、车辆或飞机的识别模型。R5 加入限频飞机复核。 [使用说明与测试](docs/auto-subject-detection.md)
 
@@ -65,6 +66,7 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 - **Feature modules** — Use the Setup Menu to enable or disable 61 extensions individually or in bulk. Reinsert the battery to apply the selection. If an extension causes a serious problem, try disabling it and repeating the same operation. [Feature modules guide](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/feature-modules.md#english)
 - **Developer mode** — Use `log` to view, follow and export diagnostics over USB and download exception records from both E6 processors. Use `file` for read-only browsing, file previews, directory downloads and change monitoring on either card. Verified on a Z 7II. [USB logs and files](docs/usb-files.md#english)
 - **Custom photo DISP** — Fixed monitor framing-grid flicker during H+ bursts with d12 enabled. Each page keeps its selected grid setting. Verified on a Z 7 II. [Custom DISP](docs/custom-disp.md#v0490)
+- **Photo f2 custom controls** — Fixed a freeze that could occur when the camera read button assignments while switching between photo and movie modes. The SDK now keeps branch targets for the card loader and main module accessible during firmware code remapping. Verified on a Z 7II running 1.70-r5.1. [Photo f2 custom controls](docs/f2-custom-controls.md#v0490)
 
 - **Auto subject detection** — Separate switches in the Photo shooting and Video recording menus default to off. When enabled, Wide-area S/L, C1/C2 and Auto-area AF can select among people, cats and dogs, birds, vehicles, and aircraft. R5 adds rate-limited aircraft confirmation. [Use and testing](docs/auto-subject-detection.md#english)
 
