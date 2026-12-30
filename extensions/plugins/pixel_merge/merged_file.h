@@ -11,6 +11,10 @@ struct merge_picture;
 struct merge_metadata;
 
 enum { MERGED_SCRATCH_BYTES=2048 };
+/* In the Exif block of a merged JPEG that became a photo (adopt.c): no copy and no other JPEG
+ * of the camera has it. */
+enum { MERGED_PHOTO_MARK=1008, MERGED_PHOTO_BYTES=16 };
+static const char merged_photo_mark[MERGED_PHOTO_BYTES+1]="Z72 MERGED PHOTO";
 struct merged_file {
     /* Exactly `bytes` at `offset` into data (64-byte aligned, at most MERGED_SCRATCH_BYTES,
      * rounded up to 64 for the card service). Returns 0 on a read error. */

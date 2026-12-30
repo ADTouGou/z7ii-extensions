@@ -48,12 +48,12 @@ def merge(card, fmt):
 
 
 def moved(card, fmt):
-    """Found as well after the DNG became a photo in DCIM (adopt.c), behind other DNG files."""
+    """Found as well after the merge became a photo in DCIM (adopt.c), behind other files."""
     make(card)
     originals(card, sets[0])
     dcim = card / "B/DCIM/100NZ7_2"
     for i in range(3000, 3040):
-        (dcim / f"DSC_{i:04d}.DNG").write_bytes(b"II*\0" + bytes(3000))
+        (dcim / f"DSC_{i:04d}.{EXT[fmt]}").write_bytes(b"II*\0" + bytes(3000))
     assert merge(card, fmt) == 0
     env = dict(os.environ, HARNESS_DNG="1", HARNESS_POOL_FREE="48000000", HARNESS_POOL1_FREE="22233024")
     out = subprocess.run([sim, "import", card], env=env, capture_output=True, text=True)
@@ -90,8 +90,7 @@ def check(fmt):
         for other in ("adaptive", "dng"):
             assert merge(card, other) == 0, "another DNG method"
             assert merge(card, other) == EXISTS
-    if ext == "DNG":
-        moved(card, fmt)
+    moved(card, fmt)
     shutil.rmtree(card)
     return fmt
 

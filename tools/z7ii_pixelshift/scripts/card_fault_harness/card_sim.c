@@ -104,11 +104,12 @@ static void host_path(const char *path,char *out,size_t size)
 }
 
 static int in_dcim(const char *path) { return strstr(path,"\\DCIM\\")!=0; }
-/* HARNESS_DNG=1: the camera plays DNG files, so a merged DNG may take the place of its JPEG. */
-static int adopting(const char *path,const char *extension)
+/* HARNESS_DNG=1: the camera plays merged files, so one may take the place of its JPEG. */
+static int adopting(const char *path,const char *extensions)
 {
-    const size_t n=strlen(path);
-    return getenv("HARNESS_DNG") && n>4 && !strcmp(path+n-4,extension);
+    const char *extension=strrchr(path,'.');
+    const char *found=extension ? strstr(extensions,extension) : 0;
+    return getenv("HARNESS_DNG") && found && (found[strlen(extension)]==' ' || !found[strlen(extension)]);
 }
 
 static void power_loss(void)
@@ -269,7 +270,7 @@ static u32 st_fclose(int file)
 }
 static u32 st_rename(const char *from,const char *to)
 {
-    if (in_dcim(from) || (in_dcim(to) && !adopting(to,".DNG"))) ++violations;
+    if (in_dcim(from) || (in_dcim(to) && !adopting(to,".DNG .TIF .NEFX .JPG"))) ++violations;
     if (card_op("rename",from,0)) return 1;
     char a[512],b[512];
     struct stat st;
@@ -286,7 +287,9 @@ static u32 st_delete(const char *path)
     if (in_dcim(path) && !adopting(path,".JPG")) ++violations;
     if (card_op("delete",path,0)) return 1;
     char a[512];
+    struct stat st;
     host_path(path,a,sizeof a);
+    if (stat(a,&st) || !(st.st_mode&S_IWUSR)) return 1;     /* missing or read-only */
     return unlink(a) ? 1 : 0;
 }
 static int st_lookup(const char *dir)

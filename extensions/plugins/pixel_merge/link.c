@@ -9,6 +9,7 @@
 #include "diagnostics.h"
 #include "features.h"
 #include "nef_file.h"
+#include "../dng_playback/dng_playback.h"
 
 /* Three tasks use the table: playback (the delete observer, which never
  * reads the card or waits long), the merge worker (forget and add) and the
@@ -323,15 +324,45 @@ int merge_link_forget(const char *path)
     return flush_index();
 }
 
-static int dng_path(const char *path)
+int merge_link_drop(const char *path,u32 proxy_id)
 {
-    u32 end=0;
-    while (path[end]) ++end;
-    return end>4 && path[end-4]=='.' && path[end-3]=='D' && path[end-2]=='N' && path[end-1]=='G';
+    table_wait();
+    for (u32 i=links;i--;)
+        if (table[i].proxy==proxy_id && same_path(table[i].file.path,path)) {
+            remove_link(i);
+            STORE(owed,2);
+        }
+    table_done();
+    return flush_index();
+}
+
+/* The first block of a merged file that grew, with the header as it was merged. 0: no tail of
+ * adopt.c makes it so. */
+static int merged_header(u32 *handle,const char *path,u32 size,u32 length)
+{
+    u32 *words=(u32 *)block.data;
+    while (*path!='.') ++path;
+    if (length!=LINK_BLOCK || words[0]!=0x002a4949u) return 0;
+    if (path[1]=='D') {
+        if (words[1]!=MERGE_ROOT_DIRECTORY && !merge_tail_root(words[1],size)) return 0;
+        words[1]=MERGE_ROOT_DIRECTORY;
+        return 1;
+    }
+    if (path[1]=='J') return 0;
+    u32 *view=words+(path[1]=='T' ? VIEW_TIF : VIEW_NEFX)/4;
+    if (view[0]!=VIEW_WORD0) return 1;
+    /* The hash tells whether the saved bytes are the right ones, also for a view that an
+     * error left half written. */
+    const u32 root=dng_playback_view(view);
+    static _Alignas(64) u32 saved[16];
+    if ((root && !merge_tail_root(root,size)) || !nx_read(handle,merge_tail_base(size)+MERGE_TAIL_SAVED,saved,VIEW_BYTES))
+        return 0;
+    for (u32 i=0;i<VIEW_BYTES/4;++i) view[i]=saved[i];
+    return 1;
 }
 
 /* The size and hash of the first `size` bytes of a file, or of all of it when size is 0. A
- * tail that adopt.c appends leaves them unchanged: its new TIFF directory is not counted. */
+ * tail that adopt.c appends leaves them unchanged: its new root or view is not counted. */
 static int read_identity(const char *path,u32 size,struct merge_big_file *file)
 {
     *file=(struct merge_big_file){0};
@@ -354,12 +385,7 @@ static int read_identity(const char *path,u32 size,struct merge_big_file *file)
             ok=nx_seek(handle,offset) && card_read(handle,block.data,sizeof(block.data),length,0);
             if (!ok) break;
             u32 *words=(u32 *)block.data;
-            if (!n && bytes>size) {     /* only a DNG that adopt.c was extending */
-                ok=length>8 && words[0]==0x002a4949u && dng_path(path) &&
-                   (words[1]==MERGE_ROOT_DIRECTORY || merge_tail_root(words[1],size));
-                if (!ok) break;
-                words[1]=MERGE_ROOT_DIRECTORY;
-            }
+            if (!n && bytes>size && !(ok=merged_header(handle,path,size,length))) break;
             for (u32 i=0;i<length>>2;++i) hash=(hash^words[i])*16777619u;
             for (u32 i=length&~3u;i<length;++i) hash=(hash^block.data[i])*16777619u;
         }

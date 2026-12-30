@@ -29,7 +29,7 @@ enum {
 };
 enum { IMPORT_NONE, IMPORT_LIST, IMPORT_CATALOG, IMPORT_FULL, IMPORT_READ, IMPORT_FILE, IMPORT_INDEX,
        IMPORT_MEMORY, IMPORT_DECODE, IMPORT_WRITER, IMPORT_LINK, IMPORT_ADOPT };
-enum { FILE_DONE, FILE_LATER, FILE_RETRY, FILE_SKIP, FILE_FULL, FILE_HALT };
+enum { FILE_DONE, FILE_LATER, FILE_RETRY, FILE_SKIP, FILE_FULL, FILE_HALT, FILE_KEEP };
 
 /* A key orders the files of a card: the number, then the extension. */
 static const char extensions[][5]={"DNG","JPG","NEFX","TIF"};
@@ -279,12 +279,13 @@ static const struct merge_picture *adopt_picture(const char *path)
     return read_picture(path)==1 ? &picture : 0;
 }
 
-/* A merged DNG with its photo: the DNG becomes the photo. */
+/* A merged file with its photo: it becomes the photo. */
 static u32 adopt_file(const char *path)
 {
     const u32 done=merge_adopt(path,adopt_picture,import_stop);
     if (done==ADOPT_DONE) { ++adopted; return FILE_DONE; }
     if (done==ADOPT_LATER) return FILE_LATER;
+    if (done==ADOPT_KEEP) return FILE_KEEP;
     return result(IMPORT_ADOPT,done==ADOPT_RETRY ? FILE_RETRY : FILE_SKIP);
 }
 
@@ -319,7 +320,7 @@ static u32 import_card(u32 card)
             cards[card].cursor=key+1;
             continue;
         }
-        const int adopt=present==1 && !(key&3u) && merge_adopt_ready();
+        const int adopt=present==1 && merge_adopt_ready();
         if (present && present!=-2 && !adopt) {
             if (present<0) failure=IMPORT_CATALOG;      /* cannot tell: leave the file */
             cards[card].cursor=key+1;
@@ -339,8 +340,8 @@ static u32 import_card(u32 card)
         else if (action==FILE_RETRY) ++skipped;
         tries=0;
         tried_key=~0u;
-        /* The new photo of a DNG gives way to the DNG in the next turn. */
-        cards[card].cursor=action==FILE_DONE && !adopt && !(key&3u) && merge_adopt_ready() ? key : key+1;
+        /* The new photo of a merged file gives way to that file in the next turn. */
+        cards[card].cursor=action==FILE_DONE && !adopt && merge_adopt_ready() ? key : key+1;
         return IMPORT_PAUSE;
     }
     if (batch.more) return 0;

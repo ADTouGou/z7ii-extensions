@@ -17,17 +17,24 @@ struct merge_big_file { char path[MERGE_LINK_PATH_SIZE]; unsigned size,high,hash
 /* Purge and persist every link naming this path. Call once the final name is
  * chosen, before the commit rename. Returns 0 if the index was not written. */
 int merge_link_forget(const char *path);
+/* The same for one link, whose photo adopt.c has replaced. */
+int merge_link_drop(const char *path,z72_u32 proxy_id);
 /* Reads the card: worker tasks only. Returns 1 and fills file, or 0. */
 int merge_big_file_identify(const char *path,struct merge_big_file *file);
 /* The file still starts with the bytes that were identified. Only a tail that adopt.c was
  * appending may follow them. */
 int merge_big_file_same(const struct merge_big_file *file);
 enum { MERGE_ROOT_DIRECTORY=8,          /* the TIFF directory of every merged file as written */
-       MERGE_TAIL_ALIGN=512, MERGE_TAIL_DIRECTORY=2048 };
+       MERGE_TAIL_ALIGN=512, MERGE_TAIL_DIRECTORY=2048,
+       MERGE_TAIL_SAVED=MERGE_TAIL_DIRECTORY-16 };  /* there: the header bytes under the view */
+static inline unsigned merge_tail_base(unsigned size)
+{
+    return (size+MERGE_TAIL_ALIGN-1)&~(MERGE_TAIL_ALIGN-1u);
+}
 /* A directory at root was written by adopt.c after a merge of this size. */
 static inline int merge_tail_root(unsigned root,unsigned size)
 {
-    const unsigned base=(size+MERGE_TAIL_ALIGN-1)&~(MERGE_TAIL_ALIGN-1u);
+    const unsigned base=merge_tail_base(size);
     return root>=base && root<base+MERGE_TAIL_DIRECTORY;
 }
 /* Link the published copy to file and persist. 0: no link was made. */

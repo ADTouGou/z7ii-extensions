@@ -434,20 +434,21 @@ static u32 proxy_decode(const struct merge_picture *picture,unsigned char *image
 }
 
 /* The merge has no Picture Control and looks darker than the camera's own JPEG. This curve,
- * for the copy only, is the median from two series shot with Picture Control Neutral. */
-static void proxy_curve(unsigned char curve[256])
+ * for the copy only, is the median from two series shot with Picture Control Neutral. The copy
+ * of a merged JPEG looks like that JPEG: it lends its previews to it (adopt.c). */
+static void proxy_curve(const struct merge_picture *picture,unsigned char curve[256])
 {
     static const unsigned char knots[17]={0,17,37,59,84,111,136,156,173,191,208,224,236,243,248,252,255};
     for (unsigned i=0;i<256;++i) {
         const unsigned at=i>>4,part=i&15u;
-        curve[i]=(unsigned char)((knots[at]*(16-part)+knots[at+1]*part+8)>>4);
+        curve[i]=picture->format==MERGE_JPEG ? (unsigned char)i : (unsigned char)((knots[at]*(16-part)+knots[at+1]*part+8)>>4);
     }
 }
 
-static void proxy_tone(unsigned char *image,unsigned bytes)
+static void proxy_tone(const struct merge_picture *picture,unsigned char *image,unsigned bytes)
 {
     unsigned char curve[256];
-    proxy_curve(curve);
+    proxy_curve(picture,curve);
     for (unsigned i=0;i<bytes;++i) image[i]=curve[image[i]];
 }
 
@@ -528,7 +529,7 @@ int merge_proxy_thumbnail(const struct merge_picture *picture,unsigned char *rgb
     for (u32 i=0;i<3*WIDTH*HEIGHT;++i) rgb[i]=0;
     unsigned char *image=rgb+3*WIDTH*TOP;
     if (proxy_sample(picture,image,WIDTH,ROWS)) return 0;
-    proxy_tone(image,3*WIDTH*ROWS);
+    proxy_tone(picture,image,3*WIDTH*ROWS);
     const struct dcf_jpeg job={.arg=picture};
     for (u32 y=0;y<HEIGHT;y+=8) proxy_mark(&job,rgb+3*WIDTH*y,3*WIDTH,y,WIDTH,HEIGHT);
     return 1;
@@ -793,7 +794,7 @@ static void proxy_full_done(const struct dcf_jpeg *job)
     struct proxy_full *full=proxy_making;
     if (full->picture->format==MERGE_JPEG)
         proxy_bilinear(full->jpeg->image,full->preview,PROXY_WIDTH,PROXY_HEIGHT);
-    proxy_tone(full->preview,PROXY_WIDTH*PROXY_HEIGHT*3);
+    proxy_tone(full->picture,full->preview,PROXY_WIDTH*PROXY_HEIGHT*3);
 }
 
 /* Returns a proxy stage. factor: merged pixels per pixel of the copy, in each direction. */
@@ -831,7 +832,7 @@ static u32 proxy_save_full(const struct merge_picture *picture,u32 factor,u32 li
         full->top=full->status=full->next=full->at=0;
         full->rest=picture->height;
         for (u32 c=0;c<3;++c) full->dc[c]=0;
-        proxy_curve(full->curve);
+        proxy_curve(picture,full->curve);
         full->rows=(void *)decoder.data;
         full->jpeg=(void *)decoder.data;
         if (!jpeg) {
@@ -910,7 +911,7 @@ static u32 proxy_save_size(const struct merge_picture *picture,unsigned width,un
     if (!status && !z72_buffer_acquire(&transfer,DCF_JPEG_CHUNK+DCF_JPEG_CONTEXT,Z72_LOCAL_ONLY))
         status=PROXY_MEMORY;
     if (!status) {
-        proxy_tone(storage.data,width*height*3);
+        proxy_tone(picture,storage.data,width*height*3);
         proxy_transfer=transfer.data;
         const struct dcf_jpeg job={
             .pixels=storage.data,.width=width,.height=height,.step=3,

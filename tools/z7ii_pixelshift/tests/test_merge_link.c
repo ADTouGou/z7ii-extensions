@@ -84,6 +84,13 @@ int nx_seek(z72_u32 *file,z72_u32 offset)
     position[i]=offset;
     return 1;
 }
+int nx_read(z72_u32 *file,z72_u32 offset,void *data,z72_u32 bytes)
+{
+    int i=(int)file[0];
+    if (offset>files[i].size || bytes>files[i].size-offset) return 0;
+    memcpy(data,files[i].data+offset,bytes);
+    return 1;
+}
 static int f_create(const char *path,z72_u32 flags) { (void)flags; return make_file(path); }
 static z72_u32 f_write(int handle,void *request,z72_u32 bytes,z72_u32 *actual)
 {
@@ -415,7 +422,10 @@ static void test_big_file(void)
         {"DNG with a tail","B:\\Synthesis\\PS000001.DNG",{8,0,0,0},1},
         {"DNG with its new directory","B:\\Synthesis\\PS000001.DNG",{0x00,0xb0,0x0a,0},1},
         {"DNG with another directory","B:\\Synthesis\\PS000001.DNG",{0x10,0,0,0},0},
-        {"TIF with a tail","B:\\Synthesis\\PS000001.TIF",{8,0,0,0},0},
+        {"TIF with a tail","B:\\Synthesis\\PS000001.TIF",{8,0,0,0},1},
+        {"TIF with another directory","B:\\Synthesis\\PS000001.TIF",{0x00,0xb0,0x0a,0},0},
+        {"NEFX with a tail","B:\\Synthesis\\PS000001.NEFX",{8,0,0,0},1},
+        {"JPEG with a tail","B:\\Synthesis\\PS000001.JPG",{8,0,0,0},0},
     };
     for (unsigned n=0;n<sizeof(grown)/sizeof(*grown);++n) {
         static const unsigned char head[8]={'I','I',42,0,8,0,0,0};
@@ -431,6 +441,29 @@ static void test_big_file(void)
         stock_delete(PROXY,1,0);
         run();
         CHECK((find_file(grown[n].path)<0)==grown[n].deleted);
+    }
+    /* The view of a TIF or NEFX counts as the header bytes that adopt.c saved in the tail. */
+    static const struct { const char *path; unsigned at; } views[]={
+        {"B:\\Synthesis\\PS000001.TIF",1008},{"B:\\Synthesis\\PS000001.NEFX",8}};
+    for (unsigned n=0;n<8;++n) {
+        const unsigned at=views[n&1].at,base=(BIG_SIZE+511)&~511u;
+        reset("view");
+        put_file(views[n&1].path,BIG_SIZE,1);
+        i=find_file(views[n&1].path);
+        memcpy(files[i].data,"II*\0\10\0\0\0",8);
+        CHECK(link_one(PROXY,views[n&1].path));
+        files[i].data=realloc(files[i].data,base+90000);
+        memset(files[i].data+BIG_SIZE,0,base-BIG_SIZE+90000);
+        memcpy(files[i].data+base+2032,files[i].data+at,16);
+        unsigned mark[4]={0x5632375a,0x31574549,base+100,~(base+100)};
+        if (n>>1==1) { mark[2]=base+2048; mark[3]=~mark[2]; }    /* not in the directories */
+        if (n>>1==2) files[i].data[base+2040]^=1;                /* other bytes saved */
+        if (n>>1==3) mark[3]=mark[2]=0;                             /* half written: the same */
+        memcpy(files[i].data+at,mark,16);
+        files[i].size=base+90000;
+        stock_delete(PROXY,1,0);
+        run();
+        CHECK((find_file(views[n&1].path)<0)==(n>>1==0 || n>>1==3));
     }
     standard("big high"); stock_delete(PROXY,1,0); files[find_file(BIG)].high=1; expect_kept();
     standard("empty"); stock_delete(PROXY,1,0); files[find_file(BIG)].size=0; expect_kept();

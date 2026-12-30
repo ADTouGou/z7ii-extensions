@@ -745,15 +745,23 @@ static void test_delete(void)
 
 static void test_adopt(void)
 {
-    reset("a DNG becomes the photo, other formats keep the pair");
-    put_name("PS000001.DNG"); put_name("PS000002.TIF"); put_name("PS000003.JPG");
+    reset("each format becomes the photo");
+    put_name("PS000001.DNG"); put_name("PS000002.TIF"); put_name("PS000003.JPG"); put_name("PS000004.NEFX");
     adopt_on=1;
     settle();
-    CHECK(saves==3); CHECK(adopt_calls==1); CHECK(adopt_held==1); CHECK(links==2);
-    CHECK(!has("PS000001.DNG")); CHECK(has("PS000002.TIF")); CHECK(has("PS000003.JPG"));
-    CHECK(logged("import_adopted")==1);
+    CHECK(saves==4); CHECK(adopt_calls==4); CHECK(adopt_held==4); CHECK(!links);
+    CHECK(!has("PS000001.DNG")); CHECK(!has("PS000002.TIF"));
+    CHECK(!has("PS000003.JPG")); CHECK(!has("PS000004.NEFX"));
+    CHECK(logged("import_adopted")==4);
     reboot(); settle();
-    CHECK(saves==3); CHECK(adopt_calls==1);
+    CHECK(saves==4); CHECK(adopt_calls==4);
+
+    reset("one that stays with its copy is neither an error nor tried in a loop");
+    put_name("PS000001.JPG"); put_name("PS000002.TIF");
+    adopt_on=1; adopt_gives=ADOPT_KEEP;
+    settle();
+    CHECK(adopt_calls==2); CHECK(saves==2); CHECK(links==2); CHECK(has("PS000001.JPG"));
+    CHECK(!logged("import_skipped"));
 
     reset("a DNG that already has its photo");
     put_name("PS000001.DNG");
@@ -779,7 +787,7 @@ static void test_adopt(void)
     put_name("PS000001.DNG"); put_name("PS000002.TIF");
     adopt_on=1; adopt_gives=ADOPT_RETRY;
     settle();
-    CHECK(adopt_calls==IMPORT_TRIES); CHECK(saves==2); CHECK(links==2);
+    CHECK(adopt_calls==2*IMPORT_TRIES); CHECK(saves==2); CHECK(links==2);
 
     reset("interrupted work is done later");
     put_name("PS000001.DNG");

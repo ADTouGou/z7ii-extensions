@@ -1,21 +1,70 @@
 /* SPDX-License-Identifier: MIT */
-/* Lets the stock catalogue and playback accept DNG files in DCIM. A DNG is catalogued as a
- * NEF, whose decoder shows the JPEG previews any TIFF-based raw file can carry. A spare bit
- * of the catalogue object remembers the real extension, so that every path the camera
- * builds from the object (open, delete, protect) names the DNG. */
+/* Lets the stock catalogue and playback accept DNG, TIF and NEFX files in DCIM. They are
+ * catalogued as NEF, whose decoder shows the JPEG previews any TIFF-based file can carry. A
+ * spare bit of the catalogue object remembers the real extension, so that every path the
+ * camera builds from the object (open, delete, protect) names the right file. */
 #include "dng_playback.h"
 #include "features.h"
 #include "inline_call.h"
 
 typedef z72_u32 u32;
-enum { TYPE_NEF=1, EXTENSION_DNG=0x00474e44, NATIVE_PARSE=0x104b580d, NATIVE_NAME=0x104b5ccd,
-       NATIVE_ADD_TYPE=0x104b5a1d };
-static const char dng_extension[4] __attribute__((aligned(4)))="DNG";
+enum { TYPE_NEF=1, NATIVE_PARSE=0x104b580d, NATIVE_NAME=0x104b5ccd, NATIVE_ADD_TYPE=0x104b5a1d,
+       NATIVE_ENTRY=0x104b5a43, NATIVE_ROOT=0x10529be5, NATIVE_FIRST=0x104b5893 };
+static const struct { char name[8]; u32 flag; } kinds[3] __attribute__((aligned(4)))={
+    {"DNG",DNG_FLAG},{"TIF",TIF_FLAG},{"NEFX",NEFX_FLAG}
+};
+enum { KINDS=sizeof(kinds)/sizeof(*kinds) };
+
+static u32 kind_of(const unsigned char *extension)
+{
+    for (u32 k=0;k<KINDS;++k) {
+        u32 i=0;
+        while (kinds[k].name[i] && extension[i]==(unsigned char)kinds[k].name[i]) ++i;
+        if (!kinds[k].name[i] && !extension[i]) return k;
+    }
+    return KINDS;
+}
+
+static const char *flag_name(u32 types)
+{
+    for (u32 k=0;k<KINDS;++k) if (types&kinds[k].flag) return kinds[k].name;
+    return 0;
+}
+
+/* A directory record: a 14-byte 8.3 name, then the long name in UTF-16. The native parser
+ * drops a long name of more than twelve characters before it reads the 8.3 field. Give it
+ * "DSC_nnnn.NEFX", which just fits that field, and hide the thirteenth character for the
+ * length of the call. */
+__attribute__((used)) static u32 parse_entry(u32 object,unsigned char *record)
+{
+    enum { ALIAS=14 };
+    u32 (*native)(u32,unsigned char *)=(u32 (*)(u32,unsigned char *))NATIVE_ENTRY;
+    unsigned short *name=(unsigned short *)(record+ALIAS);
+    static const char tail[]=".NEFX";
+    u32 length=0;
+    while (length<ALIAS && name[length]) ++length;
+    if (length!=ALIAS-1) return native(object,record);
+    unsigned char kept[ALIAS],alias[ALIAS];
+    for (u32 i=0;i<ALIAS;++i) {
+        const u32 c=name[i];
+        if (c>126) return native(object,record);
+        kept[i]=record[i];
+        alias[i]=(unsigned char)(c>='a' && c<='z' ? c-32 : c);
+        if (i>=8 && alias[i]!=(unsigned char)tail[i-8]) return native(object,record);
+    }
+    const unsigned short last=name[ALIAS-2];
+    for (u32 i=0;i<ALIAS;++i) record[i]=alias[i];
+    name[ALIAS-2]=0;
+    const u32 result=native(object,record);
+    name[ALIAS-2]=last;
+    for (u32 i=0;i<ALIAS;++i) record[i]=kept[i];
+    return result;
+}
 
 /* File name to type: the argument points to the upper-case extension. */
 __attribute__((used)) static u32 parse_extension(const u32 *extension)
 {
-    if (*extension==EXTENSION_DNG) return TYPE_NEF;
+    if (kind_of((const unsigned char *)extension)<KINDS) return TYPE_NEF;
     return ((u32 (*)(const u32 *))NATIVE_PARSE)(extension);
 }
 
@@ -30,20 +79,38 @@ __attribute__((naked)) static void parse_extension_entry(void)
 __attribute__((used)) static void add_type(unsigned char *object,u32 type,const unsigned char *digits)
 {
     ((void (*)(unsigned char *,u32))NATIVE_ADD_TYPE)(object,type);
-    const unsigned char *e=digits+5;
-    if (type==TYPE_NEF && e[0]=='D' && e[1]=='N' && e[2]=='G' && !e[3])
-        *(unsigned short *)(object+DNG_TYPES)|=DNG_FLAG;
+    const u32 kind=type==TYPE_NEF ? kind_of(digits+5) : KINDS;
+    if (kind<KINDS) *(unsigned short *)(object+DNG_TYPES)|=(unsigned short)kinds[kind].flag;
 }
 __attribute__((naked)) static void add_type_entry(void)
 {
     __asm__ volatile("mov r2,r4\n b.w add_type");
 }
 
+/* Files with one number share one object, and the stock code is about to add up their types.
+ * A NEF of the camera keeps the object: the other file, as an export copied back to the card,
+ * stays out of playback, as without this module. */
+__attribute__((used)) static u32 join_types(unsigned char *object,unsigned char *added)
+{
+    unsigned short *a=(unsigned short *)(object+DNG_TYPES),*b=(unsigned short *)(added+DNG_TYPES);
+    if ((*a>>TYPE_NEF&1) && (*b>>TYPE_NEF&1) && (!(*a&NAMED_FLAGS) || !(*b&NAMED_FLAGS))) {
+        *a&=(unsigned short)~NAMED_FLAGS;
+        *b&=(unsigned short)~NAMED_FLAGS;
+    }
+    return ((u32 (*)(u32))NATIVE_FIRST)(*a);
+}
+/* The caller keeps both objects in r2 and r3. */
+__attribute__((naked)) static void join_types_entry(void)
+{
+    __asm__ volatile("push {r2,r3,r12,lr}\n mov r0,r2\n mov r1,r3\n bl join_types\n pop {r2,r3,r12,pc}");
+}
+
 /* Type to extension while a name is built. r4 points to the name prefix in the object and
  * r3 keeps the file number for the caller. */
 __attribute__((used)) static const char *extension_name(u32 type,const unsigned char *prefix)
 {
-    if (type==TYPE_NEF && (*(const unsigned short *)(prefix+DNG_TYPES-DNG_PREFIX)&DNG_FLAG)) return dng_extension;
+    const char *name=type==TYPE_NEF ? flag_name(*(const unsigned short *)(prefix+DNG_TYPES-DNG_PREFIX)) : 0;
+    if (name) return name;
     return ((const char *(*)(u32))NATIVE_NAME)(type);
 }
 __attribute__((naked)) static void extension_name_entry(void)
@@ -56,8 +123,10 @@ __attribute__((used)) static const char *extension_of_id(u32 type,u32 id)
 {
     if (type==TYPE_NEF) {
         u32 object[16]={0},physical=0;
-        if (((u32 (*)(u32,void *,u32 *))0x105072ef)(id,object,&physical)==0x043a0080 && physical &&
-            (((const unsigned char *)object)[DNG_TYPES+1]&(DNG_FLAG>>8))) return dng_extension;
+        if (((u32 (*)(u32,void *,u32 *))0x105072ef)(id,object,&physical)==0x043a0080 && physical) {
+            const char *name=flag_name((u32)((const unsigned char *)object)[DNG_TYPES+1]<<8);
+            if (name) return name;
+        }
     }
     return ((const char *(*)(u32))NATIVE_NAME)(type);
 }
@@ -67,10 +136,24 @@ __attribute__((naked)) static void extension_of_id_entry(void)
 }
 
 /* The types a delete goes through, one bit after another until none is left. It cannot take
- * the spare bit away and would never end. r0 points to its copy of the object. */
+ * a spare bit away and would never end. r0 points to its copy of the object. */
 __attribute__((naked)) static void delete_types_entry(void)
 {
-    __asm__ volatile("ldrh r0,[r0,%0]\n bic r0,r0,%1\n bx lr"::"i"(DNG_TYPES),"i"(DNG_FLAG));
+    __asm__ volatile("ldrh r0,[r0,%0]\n bic r0,r0,%1\n bx lr"::"i"(DNG_TYPES),"i"(NAMED_FLAGS));
+}
+
+/* The root directory of a TIFF-based file. The native reader holds: file, TIFF base, two byte
+ * order functions, ..., seek at word 7, read at word 8. */
+__attribute__((used)) static u32 view_root(const u32 *reader)
+{
+    const u32 root=((u32 (*)(const u32 *))NATIVE_ROOT)(reader);
+    u32 mark[4],done=0;
+    if (!root || reader[1]) return root;        /* an embedded TIFF */
+    if (((u32 (*)(u32,u32,u32,u32 *))reader[7])(reader[0],root==8 ? VIEW_TIF : VIEW_NEFX,0,&done) ||
+        ((u32 (*)(u32,void *,u32,u32 *))reader[8])(reader[0],mark,sizeof(mark),&done) || done!=sizeof(mark))
+        return root;
+    const u32 view=dng_playback_view(mark);
+    return view ? view : root;
 }
 
 static const struct { struct z72_inline_site site; void (*target)(void); } hooks[]={
@@ -79,11 +162,16 @@ static const struct { struct z72_inline_site site; void (*target)(void); } hooks
     {{.site=0x104b5d46u,.original=0xffc1f7ffu,.continuation=0x4622a122u,.island=0x100ff878u},extension_name_entry},
     {{.site=0x10508a76u,.original=0xf929f7adu,.continuation=0xd00f0006u,.island=0x100ff880u},extension_of_id_entry},
     {{.site=0x10567918u,.original=0xf9a9f74eu,.continuation=0x46384683u,.island=0x100ff888u},delete_types_entry},
+    {{.site=0x10529c4cu,.original=0xffcaf7ffu,.continuation=0x69edb168u,.island=0x100ff890u},(void (*)(void))view_root},
+    {{.site=0x104931c4u,.original=0xfc3df022u,.continuation=0xd0740007u,.island=0x100ff898u},(void (*)(void))parse_entry},
+    {{.site=0x10494950u,.original=0xf877f021u,.continuation=0x4635b900u,.island=0x100ff8a0u},(void (*)(void))parse_entry},
+    {{.site=0x104b6e68u,.original=0xfdebf7feu,.continuation=0x45c1b138u,.island=0x100ff8a8u},(void (*)(void))parse_entry},
+    {{.site=0x104b5b30u,.original=0xfeaff7ffu,.continuation=0x8b984605u,.island=0x100ff8b0u},join_types_entry},
 };
 static u32 installed;
 
 /* The catalogue of a card keeps the listing of each folder it has read and reads a missing one
- * on demand. Dropping a listing makes the camera read that folder again, now with the DNGs. */
+ * on demand. Dropping a listing makes the camera read that folder again, now with these files. */
 enum { CATALOG_FOLDERS=0x186ac0, CATALOG_CURRENT=0x1c0b60, CATALOG_MUTEX=0x1dd410, CATALOG_OK=0x043a0080,
        INSTALL_TRIES=50 };
 #define NATIVE(a,r,...) ((r (*)(__VA_ARGS__))(a))
@@ -108,7 +196,7 @@ void dng_playback_refresh(u32 card,u32 number)
 
 static void install(void)
 {
-    /* Names last to first: a DNG must never be catalogued without its flag and its name. */
+    /* Names last to first: a file must never be catalogued without its flag and its name. */
     for (u32 i=sizeof(hooks)/sizeof(*hooks);i--;) {
         enum z72_inline_result result=Z72_INLINE_BUSY;
         for (u32 attempt=0;attempt<INSTALL_TRIES && result==Z72_INLINE_BUSY;++attempt) {

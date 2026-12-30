@@ -305,19 +305,21 @@ static int parse_tiff(struct parser *p,unsigned format,struct merge_picture *pic
 static int parse_jpeg(struct parser *p,struct merge_picture *picture,struct merge_metadata *metadata)
 {
     unsigned char *ifd=p->scratch->ifd;
-    /* SOI, then the fixed APP1 of merge_jpeg_header. */
+    /* SOI, then the fixed APP1 of merge_jpeg_header. After adopt.c a thumbnail follows it. */
     static const unsigned char start[]={0xff,0xd8,0xff,0xe1,(MERGED_JPEG_EXIF+8)>>8,
                                         (MERGED_JPEG_EXIF+8)&255,'E','x','i','f',0,0};
-    if (!fetch(p,0,ifd,20) || !nx_equal(ifd,start,sizeof(start)) || nx_u32(ifd+12)!=0x002a4949u)
+    if (!fetch(p,0,ifd,12+MERGED_JPEG_EXIF) || !nx_equal(ifd,start,4) || !nx_equal(ifd+6,start+6,6) ||
+        nx_u32(ifd+12)!=0x002a4949u || (!nx_equal(ifd+4,start+4,2) &&
+        !nx_equal(ifd+12+MERGED_PHOTO_MARK,(const unsigned char *)merged_photo_mark,MERGED_PHOTO_BYTES)))
         return 0;
-    const u32 root=nx_u32(ifd+16);
+    const u32 root=nx_u32(ifd+16),segment=(u32)ifd[4]<<8|ifd[5];
     p->base=12;
     p->limit=MERGED_JPEG_EXIF;
-    if (p->file->size<12+MERGED_JPEG_EXIF || !directory(p,root,ifd) || !orientation(ifd,picture))
+    if (!directory(p,root,ifd) || !orientation(ifd,picture))
         return 0;
     capture(p,metadata);
 
-    u32 at=12+MERGED_JPEG_EXIF,width=0,height=0;
+    u32 at=4+segment,width=0,height=0;
     for (unsigned n=0;;++n) {
         if (n>=MERGED_JPEG_MARKERS || !fetch(p,at,ifd,4) || ifd[0]!=0xff) return 0;
         const unsigned marker=ifd[1],bytes=(unsigned)ifd[2]<<8|ifd[3];

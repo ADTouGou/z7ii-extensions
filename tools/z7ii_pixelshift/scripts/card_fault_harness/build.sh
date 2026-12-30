@@ -49,7 +49,7 @@ PY
 C="$E/plugins/pixel_merge/core"
 cp "$HERE/card_sim.c" "$W/"
 cp "$HERE/link_sim.c" "$HERE/import_sim.c" "$W/pm/"
-sed -i.bak 's#"../dng_playback/dng_playback.h"#"dng_playback.h"#' "$W/pm/adopt.c"
+sed -i.bak 's#"../dng_playback/dng_playback.h"#"dng_playback.h"#' "$W/pm/adopt.c" "$W/pm/link.c"
 cp "$E/plugins/dng_playback/dng_playback.h" "$W/inc/"
 for unit in proxy dcf_jpeg merged_file adopt link_sim import_sim; do
     ${HARNESS_CC:-cc} ${HARNESS_CFLAGS:--O2} -w -DZ72_PIXEL_MERGE_PEER -include "$W/harness.h" \

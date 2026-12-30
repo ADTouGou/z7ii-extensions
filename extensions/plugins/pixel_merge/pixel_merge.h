@@ -48,7 +48,7 @@ static inline void merge_sleep(z72_u32 interval) { CALL(0x103dc539u,void,z72_u32
 unsigned merge_write_image(const z72_u32 *ids,unsigned count,int (*stop_requested)(void),
                            unsigned *ca_status,unsigned *used,unsigned format,
                            void (*progress)(unsigned),ps_assist *assist);
-/* After MERGE_EXISTS: the name of the merged file found, as "PSnnnnnn.EXT" or "DSC_nnnn.DNG". */
+/* After MERGE_EXISTS: the name of the merged file found, as "PSnnnnnn.EXT" or "DSC_nnnn.EXT". */
 const char *merge_existing_name(void);
 void merge_output_log(struct z72_diagnostic_log *log);
 

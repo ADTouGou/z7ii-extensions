@@ -636,8 +636,8 @@ static int merge_output_paths(char final[MERGE_OUTPUT_PATH_SIZE],char temp[MERGE
 
 /* ---- the same merge, already on the card ---- */
 
-/* "X:\\Synthesis\\PSnnnnnn.EXT" or "X:\\DCIM\\nnnXXXXX\\XXXXnnnn.DNG". */
-enum { MERGE_EXISTING_PATH_SIZE=sizeof("B:\\DCIM\\100NZ7_2\\DSC_0000.DNG") };
+/* "X:\\Synthesis\\PSnnnnnn.EXT" or "X:\\DCIM\\nnnXXXXX\\XXXXnnnn.EXT". */
+enum { MERGE_EXISTING_PATH_SIZE=sizeof("B:\\DCIM\\100NZ7_2\\DSC_0000.NEFX") };
 static char merge_existing_path[MERGE_EXISTING_PATH_SIZE];
 const char *merge_existing_name(void)
 {
@@ -674,10 +674,11 @@ static int merge_same_set(const char *path,unsigned format,const struct merge_me
         merge_same_field(&found,metadata,META_DATE) && merge_same_field(&found,metadata,META_SUBSECOND);
 }
 
-/* The next folder of DCIM and the next DNG files of a folder, in the order of their numbers. */
+/* The next folder of DCIM and the next files of the wanted format in a folder, in the order of their numbers. */
 enum { MERGE_DCIM_NAME=8, MERGE_DCIM_FOLDER=8, MERGE_DCIM_FILE=17, MERGE_DCIM_BATCH=32 };
 static struct {
     unsigned from,count,number[MERGE_DCIM_BATCH];
+    const char *extension;
     char name[MERGE_DCIM_BATCH][MERGE_DCIM_NAME];
 } merge_dcim;
 
@@ -719,21 +720,26 @@ static z72_u32 merge_dcim_folders(const struct directory_entry *entries,z72_u32 
 static z72_u32 merge_dcim_files(const struct directory_entry *entries,z72_u32 count)
 {
     char name[14];
-    for (z72_u32 i=0;i<count;++i)
-        if (!(entries[i].attributes&(CARD_DIRECTORY_FOLDER|CARD_DIRECTORY_LABEL)) &&
-            directory_name(&entries[i],name,sizeof(name))==MERGE_DCIM_NAME+4 &&
-            nx_equal((const unsigned char *)name+MERGE_DCIM_NAME,(const unsigned char *)".DNG",4))
+    for (z72_u32 i=0;i<count;++i) {
+        if ((entries[i].attributes&(CARD_DIRECTORY_FOLDER|CARD_DIRECTORY_LABEL)) ||
+            directory_name(&entries[i],name,sizeof(name))<=MERGE_DCIM_NAME || name[MERGE_DCIM_NAME]!='.') continue;
+        unsigned n=0;
+        while (merge_dcim.extension[n] && name[MERGE_DCIM_NAME+1+n]==merge_dcim.extension[n]) ++n;
+        if (!merge_dcim.extension[n] && !name[MERGE_DCIM_NAME+1+n])
             merge_dcim_add(name,merge_dcim_number(name+4,4),MERGE_DCIM_BATCH);
+    }
     return 0;
 }
 
-/* A merged DNG that became a photo (adopt.c), in the folder of the source frames or a later one. */
+/* A merged file that became a photo (adopt.c), in the folder of the source frames or a later one. */
 static int merge_find_photo(unsigned format,const struct merge_metadata *metadata,int (*stop_requested)(void))
 {
     char *const path=merge_existing_path;
     const char *source=merge_sources[0].path;
-    static const char pattern[]="B:\\DCIM\\100NZ7_2\\DSC_0000.DNG";
+    static const char pattern[]="B:\\DCIM\\100NZ7_2\\DSC_0000.";
     for (unsigned i=0;i<sizeof(pattern);++i) path[i]=pattern[i];
+    merge_dcim.extension=merge_extensions[format-MERGE_TIFF];
+    for (unsigned i=0,more=1;more;++i) more=(path[sizeof(pattern)-1+i]=merge_dcim.extension[i])!=0;
     path[0]=source[0];
     const unsigned first=merge_dcim_number(source+MERGE_DCIM_FOLDER,3);
     if (!first) return 0;
@@ -776,7 +782,7 @@ static int merge_find_existing(const char final[MERGE_OUTPUT_PATH_SIZE],unsigned
         path[MERGE_OUTPUT_NAME_OFFSET+3]=(char)('0'+n-10*merge_ratio(n,10));
         if (merge_same_set(path,format,metadata)) return 1;
     }
-    return format>=MERGE_DNG && merge_find_photo(format,metadata,stop_requested);
+    return merge_find_photo(format,metadata,stop_requested);
 }
 
 static unsigned merge_workspace_pool,merge_format_pool,merge_motion_pool;

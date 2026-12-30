@@ -2,20 +2,21 @@
 #ifndef Z72_PIXEL_MERGE_ADOPT_H
 #define Z72_PIXEL_MERGE_ADOPT_H
 
-/* A merged DNG becomes a photo of its own. Its playback copy (a JPEG in DCIM) is appended to
- * the DNG as embedded previews, the DNG takes the place and the number of that JPEG, and the
- * JPEG goes away. Needs the dng_playback feature. */
+/* A merged file becomes a photo of its own, in the place and with the number of its playback
+ * copy (a JPEG in DCIM), and the copy goes away. A DNG, TIF or NEFX carries that copy from then
+ * on as embedded previews. A JPEG takes over its header and previews. Needs the dng_playback
+ * feature. */
 #include "z72.h"
 
 struct merge_picture;
 struct z72_diagnostic_log;
 
-enum { ADOPT_DONE, ADOPT_LATER, ADOPT_RETRY, ADOPT_SKIP };
+enum { ADOPT_DONE, ADOPT_LATER, ADOPT_RETRY, ADOPT_SKIP, ADOPT_KEEP };   /* KEEP: this one stays with its copy */
 
-/* The camera accepts DNG files in DCIM. */
+/* The camera accepts these files in DCIM. */
 int merge_adopt_ready(void);
-/* Link worker only, for a DNG in Synthesis with a linked photo. parse: read the merged file
- * back, 0 if it is not one. Every step leaves a complete DNG and a photo that shows it, and
+/* Link worker only, for a merged file in Synthesis with a linked photo. parse: read the merged file
+ * back, 0 if it is not one. Every step leaves the complete merge and a photo that shows it, and
  * a later call continues after an interruption. */
 unsigned merge_adopt(const char *path,const struct merge_picture *(*parse)(const char *path),
                      int (*stop_requested)(void));
