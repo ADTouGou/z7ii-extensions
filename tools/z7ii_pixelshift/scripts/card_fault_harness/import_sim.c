@@ -8,10 +8,14 @@
 #define MERGE_LINK_PLATFORM
 static char link_ready_drive(unsigned card) { return (char)('A'+card); }
 static int link_powering_off(void) { return getenv("HARNESS_POWEROFF")!=0; }
+static int link_merge_waiting(void) { return getenv("HARNESS_MERGING")!=0; }
+static void link_sleep(unsigned milliseconds) { (void)milliseconds; }
 static int link_merge_active(void) { return getenv("HARNESS_MERGING")!=0; }
 
 #define MERGE_IMPORT_PLATFORM
+enum { IMPORT_USB_HOST=1 };
 static unsigned import_usb_state(void) { return 0; }
+static void import_stay_awake(void) {}
 static unsigned import_camera_busy(void);
 
 #include "pm/import.c"

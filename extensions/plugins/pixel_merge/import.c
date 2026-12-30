@@ -39,12 +39,17 @@ static struct {
     u32 age,later;              /* ticks since the card came; a file waits for IMPORT_CONFIRM */
     char drive;
 } cards[2];
-static struct { u32 card,key; } skips[IMPORT_SKIPS];
+static struct { u32 card,key,photo; } skips[IMPORT_SKIPS];    /* photo: it may have one without a link */
 static u32 skip_count,delay,finished,touched,halted,wanted,adopted;
 static u32 tries,tried_key,cancels;
 static u32 found,imported,skipped,failure,camera;
 /* The snapshot of the save in progress. */
 static u32 save_touched,save_deletes,save_stopped;
+/* merge_import_all: who may stop it, and what it reports. All 0 in the background. */
+static int (*asked_stop)(void);
+static void (*asked_report)(unsigned number,unsigned total,unsigned percent);
+static void (*asked_parallel)(void (*run)(void *,unsigned),void *arg);
+static u32 asked_number,asked_total;
 
 /* ---- the directory ---- */
 
@@ -146,13 +151,21 @@ static int skip_listed(u32 card,u32 key)
 }
 
 /* A full list keeps what it has: a later file is read again after the next event only. */
-static void skip_add(u32 card,u32 key)
+static void skip_add(u32 card,u32 key,u32 photo)
 {
     if (skip_listed(card,key)) return;
     ++skipped;
     if (skip_count==IMPORT_SKIPS) return;
     skips[skip_count].card=card;
+    skips[skip_count].photo=photo;
     skips[skip_count++].key=key;
+}
+
+/* The files that failed before a photo was written may be tried again. */
+static void skip_retry(u32 card)
+{
+    for (u32 i=skip_count;i--;)
+        if (skips[i].card==card && !skips[i].photo) skips[i]=skips[--skip_count];
 }
 
 static void skip_drop(u32 card,u32 key,int whole_card)
@@ -164,7 +177,7 @@ static void skip_drop(u32 card,u32 key,int whole_card)
 void merge_import_skip(const char *path)
 {
     u32 card,key;
-    if (path_key(path,&card,&key)) skip_add(card,key);
+    if (path_key(path,&card,&key)) skip_add(card,key,1);
 }
 
 void merge_import_forget(const char *path)
@@ -197,10 +210,16 @@ static int import_stop(void)
 {
     if (save_stopped) return 1;
     save_stopped=1;
+    if (asked_stop) {
+        if (link_powering_off() || asked_stop() || merge_link_delete_count()!=save_deletes) return 1;
+        save_stopped=0;
+        return 0;
+    }
     if (LOAD(touched)!=save_touched || merge_link_delete_count()!=save_deletes ||
-        link_merge_active() || merge_link_import_blocked() ||
+        link_merge_waiting() || merge_link_import_blocked() ||
         dcf_jpeg_wanted() || import_camera_busy()) return 1;
     save_stopped=0;
+    import_stay_awake();
     return 0;
 }
 
@@ -240,6 +259,13 @@ static u32 result(u32 stage,u32 action)
     return action;
 }
 
+/* The photo is the longer half of the work on one file. */
+enum { PHOTO_SHARE=70 };
+static void photo_progress(unsigned percent)
+{
+    asked_report(asked_number,asked_total,percent>=100 ? PHOTO_SHARE : (percent*PHOTO_SHARE*41u)>>12);
+}
+
 static u32 import_file(const char *path,u32 card,u32 key)
 {
     struct merge_big_file big;
@@ -252,11 +278,12 @@ static u32 import_file(const char *path,u32 card,u32 key)
     if (!merge_link_probe())
         return link_powering_off() || import_camera_busy() ? FILE_LATER : result(IMPORT_INDEX,FILE_HALT);
 
-    const u32 status=merge_proxy_publish(&picture,import_stop,&state);
+    const u32 status=merge_proxy_publish(&picture,import_stop,&state,
+                                         asked_report ? photo_progress : 0,asked_parallel);
     if (!status) {
         cancels=0;
         if (!merge_link_add_new(state.id,&big)) {
-            skip_add(card,key);
+            skip_add(card,key,1);
             return result(IMPORT_LINK,FILE_HALT);
         }
         ++imported;
@@ -336,7 +363,7 @@ static u32 import_card(u32 card)
         if (action==FILE_LATER) return IMPORT_SETTLE*(1u+(cancels<11u ? cancels : 11u));
         if (action==FILE_HALT) { halted=1; return IMPORT_PAUSE; }
         if (action==FILE_RETRY && ++tries<IMPORT_TRIES) return IMPORT_BACKOFF;
-        if (action==FILE_SKIP) skip_add(card,key);
+        if (action==FILE_SKIP) skip_add(card,key,failure==IMPORT_WRITER);
         else if (action==FILE_RETRY) ++skipped;
         tries=0;
         tried_key=~0u;
@@ -380,20 +407,124 @@ void merge_import_step(void)
     }
     if (!cards[0].pending && !cards[1].pending) return;
     camera=import_camera_busy();
-    if (camera || link_merge_active() || merge_link_import_blocked()) {
+    if (camera || link_merge_waiting() || merge_link_import_blocked()) {
         if (delay<IMPORT_SETTLE) delay=IMPORT_SETTLE;
         return;
     }
     if (delay) { --delay; return; }
     merge_link_hold(1);
     /* Pairs with a merge worker that looked before the hold. */
-    if (!link_merge_active()) {
+    if (!link_merge_waiting()) {
         save_touched=LOAD(touched);
         save_deletes=merge_link_delete_count();
         save_stopped=0;
         delay=import_card(cards[0].pending ? 0u : 1u);
     }
     merge_link_hold(0);
+}
+
+/* ---- all at once ---- */
+
+/* 1: work for merge_import_all. -1: it cannot be told. 0: playback shows it already. */
+static int asked_work(const char *path,u32 card,u32 key)
+{
+    if (skip_listed(card,key)) return 0;
+    int present;
+    /* The catalogue may still be filling after power-up. */
+    while ((present=merge_link_present(path))==-2 && cards[card].age<IMPORT_CONFIRM) {
+        if (import_stop()) return 0;
+        link_sleep(250);
+    }
+    if (present==-1) return -1;
+    if (present!=1) return 1;
+    if (!merge_adopt_ready()) return 0;
+    /* A JPEG of the double size stays with its copy. */
+    return (key&3u)!=1 || read_picture(path)!=1 || picture.width==NX_IMAGE_WIDTH;
+}
+
+/* 1: shown. 0: not shown. -1: no use to go on. */
+static int asked_file(const char *path,u32 card,u32 key)
+{
+    for (u32 attempt=0;attempt<2;++attempt) {
+        if (import_stop()) return -1;
+        u32 action=FILE_DONE;
+        if (merge_link_present(path)!=1) {
+            if (!merge_link_make_room()) { failure=IMPORT_FULL; return -1; }
+            action=import_file(path,card,key);
+        }
+        if (action==FILE_DONE) {
+            if (!merge_adopt_ready()) return 1;
+            asked_report(asked_number,asked_total,PHOTO_SHARE);
+            action=adopt_file(path);
+            /* Its copy is in playback, also when it is protected. */
+            if (action==FILE_DONE || action==FILE_KEEP || action==FILE_SKIP) return 1;
+        }
+        if (action==FILE_HALT || action==FILE_LATER) return -1;
+        if (action==FILE_SKIP) {
+            skip_add(card,key,failure==IMPORT_WRITER);
+            return 0;
+        }
+    }
+    return 0;
+}
+
+struct merge_import_total merge_import_all(int (*stop_requested)(void),
+    void (*report)(unsigned number,unsigned total,unsigned percent),
+    void (*parallel)(void (*run)(void *,unsigned),void *arg))
+{
+    struct merge_import_total sum={0,0,0,0};
+    if (!merge_link_import_ready() || import_usb_state()==IMPORT_USB_HOST) {
+        sum.failed=1;
+        return sum;
+    }
+    asked_stop=stop_requested;
+    asked_report=report;
+    asked_parallel=parallel;
+    asked_number=asked_total=0;
+    save_deletes=merge_link_delete_count();
+    save_stopped=halted=cancels=0;
+    u32 found_work=0;
+    /* First count, then work. Files that failed in the background get another chance. */
+    for (u32 pass=0;pass<2;++pass) for (u32 card=0;card<2;++card) {
+        if (pass) asked_total=found_work;
+        const char drive=link_ready_drive(card);
+        if (!drive || cards[card].drive!=drive) continue;
+        if (!pass) skip_retry(card);
+        for (u32 from=0;;) {
+            if (import_stop()) goto done;
+            if (!list_files(drive,from)) {
+                failure=IMPORT_LIST;
+                if (pass) ++sum.failed;
+                break;
+            }
+            const u32 more=batch.more,count=batch.count;
+            for (u32 i=0;i<count;++i) {
+                const u32 key=batch.keys[i];
+                char path[MERGE_LINK_PATH_SIZE];
+                if (import_stop()) goto done;
+                from=key+1;
+                file_path(path,drive,key);
+                const int work=asked_work(path,card,key);
+                if (!pass) { found_work+=(u32)(work!=0); continue; }
+                if (!work) continue;
+                if (++asked_number>asked_total) asked_total=asked_number;
+                asked_report(asked_number,asked_total,0);
+                const int shown=work<0 ? 0 : asked_file(path,card,key);
+                if (shown>0) ++sum.shown;
+                else if (!save_stopped) ++sum.failed;
+                if (shown<0) goto done;
+            }
+            if (!more) break;
+        }
+    }
+done:
+    sum.total=asked_total;      /* 0 when the count did not finish */
+    sum.stopped=save_stopped;
+    cancels=0;
+    asked_stop=0;
+    asked_report=0;
+    asked_parallel=0;
+    return sum;
 }
 
 void merge_import_collect(struct z72_diagnostic_log *log)

@@ -2,6 +2,7 @@
 #include "dcf_jpeg.h"
 #include "features.h"
 #include "gallery.h"
+#include "import.h"
 #include "link.h"
 #include "native_task.h"
 #include "photo_capture_state.h"
@@ -20,7 +21,7 @@
 
 enum {
     REFRESH_DISPLAY_TIMER=0x106533d5u, REFRESH_STANDBY_TIMER=0x103db2c1u,
-    DISPLAY_REFRESH_MS=500
+    DISPLAY_REFRESH_MS=500, SETTLE_TRIES=200
 };
 static struct merge_status job;
 static struct merge_gallery *scan_gallery;
@@ -96,6 +97,41 @@ int merge_stop_requested(void)
     return LOAD(job.cancel) || z72_photo_powering_off() || !merge_menu_current();
 }
 
+static void show_progress(unsigned number,unsigned total,unsigned percent)
+{
+    STORE(job.used,number);
+    STORE(job.frames,total);
+    percent=job_ratio((number-1)*100+percent,total);
+    STORE(job.percent,percent>99 ? 99 : percent);
+}
+
+/* The menu keeps its place until the end, as for a merge. */
+static void show_earlier(void)
+{
+    /* A deleted photo whose merge is still to be deleted must not come back. */
+    int settled=0;
+    for (unsigned i=0;i<SETTLE_TRIES && !merge_stop_requested();++i) {
+        settled=!merge_link_import_blocked() && !merge_link_busy();
+        if (settled) break;
+        merge_sleep(50);
+    }
+    STORE(job.state,MERGE_SHOWING);
+    while (merge_link_busy()) merge_sleep(20);
+    const unsigned stopped=(unsigned)merge_stop_requested();
+    struct merge_import_total sum={0,!stopped,0,stopped};
+    if (settled && !stopped) {
+        STORE(assist.state,helper_started ? PS_IDLE : PS_ASLEEP);
+        sum=merge_import_all(merge_stop_requested,show_progress,helper_started ? proxy_parallel : 0);
+        STORE(assist.state,PS_ASLEEP);
+    }
+    STORE(job.used,sum.shown);
+    STORE(job.frames,sum.total);
+    const unsigned result=sum.failed ? MERGE_SHOW_ERROR :
+        sum.stopped && (!sum.total || sum.shown<sum.total) ? MERGE_CANCELLED : 0;
+    STORE(job.result,result);
+    if (!result) STORE(job.percent,100);
+}
+
 static void merge_worker(void *arg)
 {
     (void)arg;
@@ -135,6 +171,8 @@ static void merge_worker(void *arg)
                 STORE(assist.state,PS_ASLEEP);
                 STORE(job.percent,100);
             }
+        } else if (state==MERGE_SETTLING) {
+            show_earlier();
         } else {
             merge_sleep(50);
             continue;
@@ -156,7 +194,7 @@ static void menu_watcher(void *arg)
     z72_u32 last_refresh=0;
     for (;;) {
         unsigned state=LOAD(job.state);
-        if ((state==MERGE_SCANNING || state==MERGE_WRITING) && !merge_stop_requested()) {
+        if (state>=MERGE_SCANNING && !merge_stop_requested()) {
             z72_u32 now=merge_tick();
             if (now-last_refresh>=DISPLAY_REFRESH_MS) {
                 merge_refresh_timers();
@@ -230,6 +268,15 @@ void merge_output(const struct merge_group *group,unsigned format)
     STORE(job.used,0);
     STORE(job.frames,0);
     STORE(job.state,MERGE_WRITING);
+}
+
+void merge_show_earlier(void)
+{
+    STORE(job.percent,0);
+    STORE(job.result,0);
+    STORE(job.used,0);
+    STORE(job.frames,0);
+    STORE(job.state,MERGE_SETTLING);
 }
 
 void merge_set_cancel(int cancel) { STORE(job.cancel,(unsigned)cancel); }

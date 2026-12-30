@@ -37,7 +37,8 @@ struct dcf_jpeg_state;
  * in state->id, or a stage above. One caller at a time: the merge worker and the importer
  * take turns through merge_link_busy. */
 unsigned merge_proxy_publish(const struct merge_picture *picture,int (*stop_requested)(void),
-                             struct dcf_jpeg_state *state);
+                             struct dcf_jpeg_state *state,void (*progress)(unsigned percent),
+                             void (*parallel)(void (*run)(void *,unsigned),void *arg));
 
 /* The marked RGB thumbnail of a picture, with black bars. */
 enum { MERGE_THUMB_WIDTH=160, MERGE_THUMB_HEIGHT=120 };

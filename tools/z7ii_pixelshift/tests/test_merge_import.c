@@ -17,12 +17,15 @@ static void *fake_call(unsigned address);
 static char link_ready_drive(unsigned card);
 static int link_powering_off(void);
 static int link_merge_active(void);
+static int link_merge_waiting(void);
 static void link_sleep(unsigned milliseconds);
 static int link_start_task(void (*worker)(void *));
 
 #define MERGE_IMPORT_PLATFORM
 static unsigned import_camera_busy(void);
+enum { IMPORT_USB_HOST=1 };
 static unsigned import_usb_state(void);
+static void import_stay_awake(void);
 
 #include "../../../extensions/plugins/pixel_merge/link.c"
 #include "../../../extensions/plugins/pixel_merge/import.c"
@@ -211,7 +214,9 @@ char *extension_settings_path(char path[Z72_SETTINGS_PATH_BYTES],const char *nam
 static char link_ready_drive(unsigned card) { return ready_letter[card]; }
 static int link_powering_off(void) { return power_off; }
 static int link_merge_active(void) { return merging; }
-static void link_sleep(unsigned milliseconds) { (void)milliseconds; }
+static int link_merge_waiting(void) { return merging; }
+static void (*on_sleep)(void);
+static void link_sleep(unsigned milliseconds) { if (on_sleep && milliseconds==250) on_sleep(); }
 static int link_start_task(void (*worker)(void *)) { (void)worker; return 1; }
 enum z72_inline_result z72_card_watch_install(void) { return Z72_INLINE_READY; }
 int z72_card_watch_ready(void) { return watch_ready; }
@@ -247,7 +252,9 @@ static z72_u32 logged(const char *key)
 
 static unsigned busy_reason;
 static unsigned import_camera_busy(void) { return busy_reason; }
-static unsigned import_usb_state(void) { return 0; }
+static unsigned usb,awake;
+static unsigned import_usb_state(void) { return usb; }
+static void import_stay_awake(void) { ++awake; }
 static int encoder_wanted;
 int dcf_jpeg_wanted(void) { return encoder_wanted; }
 
@@ -268,9 +275,12 @@ static void (*during_save)(void);
 static char published[200][32];
 static unsigned saves,publications,next_number,held_saves;
 unsigned merge_proxy_publish(const struct merge_picture *picture,int (*stop_requested)(void),
-                             struct dcf_jpeg_state *out)
+                             struct dcf_jpeg_state *out,void (*progress)(unsigned percent),
+                             void (*parallel)(void (*run)(void *,unsigned),void *arg))
 {
     ++saves;
+    (void)parallel;
+    if (progress) { progress(0); progress(50); progress(100); }
     held_saves+=merge_link_busy()!=0;
     out->stage=publish_stage;
     if (during_save) during_save();
@@ -807,6 +817,139 @@ static void test_adopt(void)
     CHECK(!adopt_calls);
 }
 
+/* ---- all at once, from the menu ---- */
+
+static unsigned reports,last_number,last_total,last_percent,backwards;
+static int asked_cancel;
+static void ask_report(unsigned number,unsigned total,unsigned percent)
+{
+    if (!number || number>total || percent>100 || number<last_number ||
+        (number==last_number && percent<last_percent)) ++backwards;
+    ++reports; last_number=number; last_total=total; last_percent=percent;
+}
+static int ask_stop(void) { return asked_cancel; }
+static void ask_cancel(void) { if (saves==2) asked_cancel=1; }
+static struct merge_import_total ask(void)
+{
+    reports=last_number=last_total=last_percent=0;
+    return merge_import_all(ask_stop,ask_report,0);
+}
+static void sleep_ages(void) { ++cards[0].age; ++cards[1].age; if (asked_cancel==2) asked_cancel=1; }
+static int ask_stop_late(void) { return asked_cancel==1; }
+#define TOTAL(t,a,b,c) CHECK((t).shown==(a) && (t).failed==(b) && (t).total==(c))
+
+static void test_asked(void)
+{
+    asked_cancel=0;
+    reset("all at once, although the camera is not idle");
+    put_name("PS000001.DNG"); put_name("PS000002.TIF"); put_name("PS000003.JPG"); put_name("PS000004.NEFX");
+    adopt_on=1; busy_reason=3; encoder_wanted=1;
+    ticks(200);
+    CHECK(!saves);
+    struct merge_import_total t=ask();
+    TOTAL(t,4,0,4); CHECK(saves==4); CHECK(adopt_calls==4); CHECK(!links); CHECK(reports>=8); CHECK(!backwards);
+    CHECK(last_number==4); CHECK(last_total==4);
+    CHECK(!has("PS000001.DNG")); CHECK(!has("PS000004.NEFX"));
+    t=ask();
+    TOTAL(t,0,0,0); CHECK(!reports); CHECK(saves==4);
+    encoder_wanted=0; busy_reason=0;
+    settle();
+    CHECK(saves==4); CHECK(!asked_stop); CHECK(!asked_report);      /* the background goes on as before */
+
+    reset("more files than one listing holds");
+    for (unsigned i=1;i<=40;++i) put_merge(i);
+    adopt_on=1; busy_reason=3; ticks(1);
+    t=ask();
+    TOTAL(t,40,0,40); CHECK(saves==40); CHECK(!backwards);
+
+    reset("cancelled: what is done stays, the rest comes the next time");
+    for (unsigned i=1;i<=5;++i) put_merge(i);
+    adopt_on=1; busy_reason=3; ticks(1); during_save=ask_cancel;
+    t=ask();
+    TOTAL(t,1,0,5); CHECK(saves==2); CHECK(adopt_calls==1); CHECK(t.stopped);
+    t=ask();
+    TOTAL(t,0,0,0); CHECK(t.stopped);           /* not the same as nothing left to do */
+    asked_cancel=0; during_save=0;
+    t=ask();
+    TOTAL(t,4,0,4); CHECK(adopt_calls==5); CHECK(!links); CHECK(!t.stopped);
+
+    reset("a file that the background gave up is tried again");
+    put_name("PS000001.DNG");
+    adopt_on=1; publish_status=PROXY_FORMAT;
+    settle();
+    CHECK(saves==1); CHECK(logged("import_skipped")==1);
+    publish_status=0; busy_reason=3;
+    t=ask();
+    TOTAL(t,1,0,1); CHECK(saves==2);
+
+    reset("a file that cannot be shown does not stop the others");
+    put_name("PS000001.DNG"); put_name("PS000002.TIF"); put_name("PS000003.NEFX");
+    unreadable=SYNTHESIS "PS000002.TIF";
+    adopt_on=1; busy_reason=3; ticks(1);
+    t=ask();
+    TOTAL(t,2,1,3); CHECK(has("PS000002.TIF"));
+
+    reset("a protected copy already shows its merge");
+    put_name("PS000001.DNG");
+    adopt_on=1; adopt_gives=ADOPT_SKIP; busy_reason=3; ticks(1);
+    t=ask();
+    TOTAL(t,1,0,1); CHECK(links==1);
+
+    reset("the index cannot be written: no photo without a link");
+    put_name("PS000001.DNG"); put_name("PS000002.DNG");
+    adopt_on=1; busy_reason=3; ticks(1); fail_write=1;
+    t=ask();
+    CHECK(!t.shown); CHECK(t.failed==1); CHECK(!saves);
+
+    reset("a failing directory is an error, not an empty one");
+    put_name("PS000001.DNG");
+    adopt_on=1; busy_reason=3; ticks(1); list_fails=1;
+    t=ask();
+    CHECK(!t.shown); CHECK(t.failed);
+    list_fails=0;
+
+    reset("not while a computer uses the card");
+    put_name("PS000001.DNG");
+    ticks(1); usb=IMPORT_USB_HOST;
+    t=ask();
+    CHECK(t.failed); CHECK(!saves);
+    usb=0;
+
+    reset("a photo that may exist without a link is not made twice");
+    put_name("PS000001.DNG"); put_name("PS000002.DNG");
+    adopt_on=1; busy_reason=3; ticks(1);
+    merge_import_skip(SYNTHESIS "PS000001.DNG");
+    publish_status=PROXY_WRITER; publish_stage=DCF_JPEG_FINALIZE;
+    t=ask();
+    TOTAL(t,0,1,1); CHECK(saves==1);
+    publish_status=publish_stage=0;
+    t=ask();
+    TOTAL(t,0,0,0); CHECK(saves==1);
+    busy_reason=0; merge_import_wake(); settle();
+    CHECK(saves==1);
+
+    reset("a photo missing just after power-up: only once the catalogue is complete");
+    put_name("PS000001.TIF");
+    settle();
+    CHECK(links==1);
+    remove_entry(table[0].proxy);
+    reboot(); busy_reason=3; ticks(1);
+    on_sleep=sleep_ages; asked_cancel=2;
+    t=merge_import_all(ask_stop_late,ask_report,0);
+    TOTAL(t,0,0,0); CHECK(t.stopped); CHECK(saves==1); CHECK(cards[1].age<IMPORT_CONFIRM);
+    asked_cancel=0;
+    t=ask();
+    TOTAL(t,1,0,1); CHECK(saves==2); CHECK(cards[1].age>=IMPORT_CONFIRM);
+    on_sleep=0;
+
+    reset("a save in the background keeps the camera awake");
+    put_name("PS000001.DNG");
+    awake=0; ticks(IMPORT_SETTLE/2); CHECK(!awake);
+    settle(); CHECK(saves==1); CHECK(awake);
+    const unsigned before=awake;
+    settle(); CHECK(awake==before);
+}
+
 int main(void)
 {
     test_import();
@@ -815,6 +958,7 @@ int main(void)
     test_failures();
     test_delete();
     test_adopt();
+    test_asked();
     printf("test_merge_import: %s (%d failures)\n",failures ? "FAIL" : "OK",failures);
     return failures!=0;
 }

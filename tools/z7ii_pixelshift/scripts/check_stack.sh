@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 # Static stack budget of the native tasks the camera module starts with z72_native_task_start
 # (extensions/sdk/core/native_task.h: 8192-byte stack):
-#   pixel_merge/job.c       merge_worker (merge, gallery scan), menu_watcher, merge_helper
+#   pixel_merge/job.c       merge_worker (merge, gallery scan, import.c from the menu), menu_watcher, merge_helper
 #   lens_exif/service.c     lx_worker
 #   pixel_merge/link.c      link_worker (linked deletes, import.c)
 # Companion tasks use their own image and budgets (mg_peer_worker 12288,
@@ -147,13 +147,18 @@ DCF_TYPES=(
   --override 'dcf_lane=proxy_allowed,proxy_full_fill,proxy_mark'
   --override 'dcf_fill=proxy_full_fill,proxy_mark'
   --override 'dcf_store=proxy_allowed,shot_allowed,proxy_copy,shot_stage'
-  --override 'proxy_full_load=proxy_progress'
+  --override 'proxy_full_load=proxy_progress,photo_progress'
   --override 'merge_adopt=adopt_picture,import_stop'
+  # merge_import_all, from the menu
+  --override 'import_stop=merge_stop_requested'
+  --override 'photo_progress=show_progress'
+  --type-override 'void(i32,i32,i32)=show_progress'
+  --type-override 'i32(ptr,i32,ptr,i32)=import_read,merge_card_read_bytes'
   --override 'proxy_parallel=dcf_lane'
 )
 MERGE_TYPES=(
   --override 'proxy_other=dcf_lane'
-  --type-override 'i32()=merge_stop_requested'
+  --type-override 'i32()=merge_stop_requested,import_stop@plugins~pixel_merge~import'
   --type-override 'void(i32)=progress@plugins~pixel_merge~job'
   --type-override 'i32(ptr)=adv_cancelled,adv_ticks_us'
   --type-override 'void(ptr)=adv_yield'
@@ -162,7 +167,6 @@ MERGE_TYPES=(
   --type-override 'i32(ptr,i32,i32,ptr)=adv_emit_rows'
   --type-override 'i32(ptr,i32,i32,i32,ptr)=adv_read_rows'
   --type-override 'i32(ptr,ptr,i32)=adv_write'
-  --type-override 'i32(ptr,i32,ptr,i32)=merge_card_read_bytes'
   --type-override 'i32(i32,i32,ptr,i32)=merge_post_read_bytes'
   --type-override 'i32(ptr,i32)=merge_post_accept'
   # adv_pump_peer passes adv_write_rows, which writes directly. Using the
@@ -189,7 +193,6 @@ echo "== merged-picture link task (link.c, import.c) =="
 #    stop poll (also the one proxy.c calls) and the header reader of merged_file.c.
 LINK_TYPES=(
   --type-override 'i32()=import_stop@plugins~pixel_merge~import'
-  --type-override 'i32(ptr,i32,ptr,i32)=import_read'
   "${DCF_TYPES[@]}"
 )
 "${G[@]}" --stack 8192 --entry link_worker "${LINK_TYPES[@]}" "${COMMON[@]}" "${stems[@]}" || rc=1

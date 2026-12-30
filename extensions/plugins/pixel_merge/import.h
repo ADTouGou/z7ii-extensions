@@ -18,6 +18,12 @@ void merge_import_forget(const char *path);
 void merge_import_skip(const char *path);
 /* Merge worker, after a new link: look at the cards again. */
 void merge_import_wake(void);
+/* Merge worker, asked from the menu: the same for every such file at once, without waiting for
+ * an idle camera. report: the number of the file, the files in all, percent of this file. */
+struct merge_import_total { unsigned shown,failed,total,stopped; };
+struct merge_import_total merge_import_all(int (*stop_requested)(void),
+    void (*report)(unsigned number,unsigned total,unsigned percent),
+    void (*parallel)(void (*run)(void *,unsigned),void *arg));
 void merge_import_collect(struct z72_diagnostic_log *log);
 
 #endif

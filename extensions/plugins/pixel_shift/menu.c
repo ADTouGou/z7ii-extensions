@@ -13,12 +13,12 @@ typedef z72_u32 u32;
 #define CALL PIXEL_CALL
 
 enum { ROOT, MODE, COUNT, DELAY, GAP, CALIBRATION, X_STEP, Y_STEP, VIEW_COUNT };
-enum { ROW_ID=0x34a0u, ROW_COUNT=7, ROOT_MERGE_ROW=5 };
+enum { ROW_ID=0x34a0u, ROW_COUNT=7, ROOT_MERGE_ROW=5, ROOT_EARLIER_ROW=6 };
 enum { COUNT_SLOT=290u, DELAY_SLOT, GAP_SLOT, X_SLOT, Y_SLOT };
 static const struct {
     u32 layout,title,count,labels[ROW_COUNT];
 } pages[VIEW_COUNT]={
-    {0,PIXEL_TITLE,ROOT_MERGE_ROW+1,{PIXEL_MODE_TITLE,PIXEL_COUNT_TITLE,PIXEL_DELAY_TITLE,PIXEL_GAP_TITLE,PIXEL_CAL_TITLE}},
+    {0,PIXEL_TITLE,ROOT_EARLIER_ROW+1,{PIXEL_MODE_TITLE,PIXEL_COUNT_TITLE,PIXEL_DELAY_TITLE,PIXEL_GAP_TITLE,PIXEL_CAL_TITLE}},
     {0x1187c510u,PIXEL_MODE_TITLE,3,{PIXEL_REPEAT_TEXT,PIXEL_ONE_TEXT,PIXEL_OFF_TEXT}},
     {0x1187c530u,PIXEL_COUNT_TITLE,4,{PIXEL_4_TEXT,PIXEL_8_TEXT,PIXEL_16_TEXT,PIXEL_32_TEXT}},
     {0x1187c550u,PIXEL_DELAY_TITLE,6,{PIXEL_OFF_TEXT,PIXEL_1S,PIXEL_2S,PIXEL_3S,PIXEL_5S,PIXEL_10S}},
@@ -150,6 +150,7 @@ static u32 pick(u32 row)
     if (view==ROOT) {
         root_row=row;
         if (row==ROOT_MERGE_ROW) return z72_pixel_merge_open(views[ROOT].header,callbacks);
+        if (row==ROOT_EARLIER_ROW) return z72_pixel_merge_earlier_open(views[ROOT].header,callbacks);
         return show(MODE+row);
     }
     if (view==CALIBRATION) {
@@ -204,7 +205,8 @@ static struct z72_menu_page bind_page(u32 text,z72_open_setup_choice opener)
             copy(item,(const void *)stock[3],sizeof(views[i].rows[row]));
             u32 label=i>=X_STEP ? PIXEL_STEP_6+row+(i==X_STEP ? PIXEL_X_MIN : PIXEL_Y_MIN)-6u :
                 pages[i].labels[row];
-            item[0]=i==ROOT && row==ROOT_MERGE_ROW ? z72_pixel_merge_label() : pixel_text_id(label);
+            item[0]=i==ROOT && row==ROOT_MERGE_ROW ? z72_pixel_merge_label() :
+                i==ROOT && row==ROOT_EARLIER_ROW ? z72_pixel_merge_earlier_label() : pixel_text_id(label);
             item[1]=item[2]=0xffffu;
             item[3]=0;
             item[4]=list ? 0x1001u : 0x1000u;

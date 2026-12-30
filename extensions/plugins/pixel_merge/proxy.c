@@ -947,11 +947,12 @@ static u32 proxy_publish(const struct merge_picture *picture,struct dcf_jpeg_sta
 }
 
 unsigned merge_proxy_publish(const struct merge_picture *picture,int (*stop_requested)(void),
-                             struct dcf_jpeg_state *state)
+                             struct dcf_jpeg_state *state,void (*progress)(unsigned percent),
+                             void (*parallel)(void (*run)(void *,unsigned),void *arg))
 {
     proxy_stop=stop_requested;
-    proxy_progress=0;
-    proxy_parallel=0;
+    proxy_progress=progress;
+    proxy_parallel=parallel;
     return proxy_publish(picture,state);
 }
 
