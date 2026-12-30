@@ -71,4 +71,6 @@ void z72_photo_af_hud_after(void);
 void z72_photo_af_dial_update(void);
 int z72_photo_af_leave_extensions(z72_u32 bank);
 int z72_photo_af_select(z72_u32 bank,z72_u32 target);
+/* Only true during the synchronous GUI selection/restore callbacks. */
+int z72_photo_af_temporary(z72_u32 bank);
 #endif

@@ -33,7 +33,7 @@
 
 ## 其他常用设置
 
-1. **切换区域**。选择「AF 区域模式」直接指定一个区域，或选择「循环切换 AF 区域模式」，勾选多个区域后选「完成」。每个按键有独立列表。[可选区域](af-area-shortcut.md#movie-g2)
+1. 选择「AF 区域模式」后，按住按键临时切换，松开还原。选择「循环切换 AF 区域模式」时，勾选多个区域后选「完成」，每次松开保留新选择。每个按键有独立列表。[可选区域](af-area-shortcut.md#movie-g2)
 2. **切换主体**。在视频拍摄菜单开启「宽区域主体切换」，用方向键或分配为相应方向的 g2 按键选择区内主体。外框保持原位。[识别框实机截图](subject-af-multiple-boxes.md#movie-af)
 3. **截取屏幕**。要同时截取视频待机画面和菜单，建议将 Fn1 设为「屏幕截图」。菜单中也可使用 Fn2、AF-ON 或副选择器中央。后背按键在菜单中保留导航和确认功能。录像中和视频回放时不截图。[格式和保存位置](screen-capture.md#movie-capture)
 
@@ -57,7 +57,7 @@ In **g2 Custom controls**, assign **Select center focus point** to the sub-selec
 
 ### Other assignments
 
-- Assign a [fixed AF area or a cycle](af-area-shortcut.md#movie-g2). Check the areas for that button and choose **Done**.
+- Assign a [fixed AF area or a cycle](af-area-shortcut.md#movie-g2). Hold a fixed-area button to switch temporarily and release to restore. For a cycle, check the areas for that button and choose **Done**. Each press advances one step and keeps the new selection.
 - Enable **Movie Shooting Menu → Wide-area subject switching**. Use a direction or a g2 button assigned to that direction to [select another subject](subject-af-multiple-boxes.md#movie-af) without moving the area.
 - For [screen capture](screen-capture.md#movie-capture) in both standby and menus, use Fn1, Fn2, AF-ON or the sub-selector center. Rear controls retain menu navigation. Capture is unavailable during recording and movie playback.
 

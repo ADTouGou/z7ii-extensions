@@ -1,19 +1,25 @@
 # AF-area shortcuts / AF 区域快捷切换
 
+在照片 f2 或视频 g2 中指定固定的 **AF 区域模式** 后，按住按键临时切换，松开恢复原来的区域和主体。例如，单点 AF 下按住指定为宽区域 L（人物）的 Fn1，松开后回到单点 AF。若同时按住多个按键，以最后按下的为准，全部松开后恢复最初设置。
+
+手动另选区域或切换 U 档会保留新选择。机身暂忙时，恢复会等到相应模式的取景可操作时再执行。若当前对焦模式不允许选择原区域，机身不会强制切回原对焦模式。
+
+In photo f2 and movie g2, hold a fixed **AF-area mode** shortcut to use the assigned area. Release to restore the previous area and subject. If you hold several buttons, the last one pressed takes priority. Releasing all of them restores the original selection. Choosing another area manually or changing U modes takes precedence. Restoration waits for live view to become available and respects the current focus mode.
+
 <a id="movie-g2"></a>
 ## 视频 g2 / Movie g2 · v0.46.0
 
-在[视频 g2 自定义控制](g2-custom-controls.md)中为按键指定固定区域，或选择「循环切换 AF 区域模式」。每个按键单独勾选，选择「完成」保存。单按前进一项，松开后保留选择。录像键仍用于启停录像。
+在[视频 g2 自定义控制](g2-custom-controls.md)中选择固定区域后，按住按键使用该区域，松开恢复。选择「循环切换 AF 区域模式」时，每个按键单独勾选列表，选择「完成」保存。每按一次前进一项，松开后保留选择。录像键仍用于启停录像。
 
 视频有 10 个可选项，包括单点、宽区域 S、宽区域 L 和自动区域各自的普通／人物／动物选项，以及 C1、C2。在「视频拍摄菜单 → 自定义宽区域 AF」中分别设置视频 C1／C2 的大小和识别主体。照片 f2 使用自己的预设和循环列表。
 
-In [movie g2](g2-custom-controls.md#english), assign a fixed area or **Cycle AF-area mode** and choose **Done** to save each button’s list. The ten choices are Single-point, Wide-area S, three variants each of Wide-area L and Auto-area (standard, people, animals), C1 and C2. Edit movie C1/C2 separately in **Movie Shooting Menu → Custom wide-area AF**.
+In [movie g2](g2-custom-controls.md#english), hold the assigned button to use a fixed area. For **Cycle AF-area mode**, choose **Done** to save each button’s list. Each press advances one step and the selection stays active after release. The ten choices are Single-point, Wide-area S, three variants each of Wide-area L and Auto-area (standard, people, animals), C1 and C2. Edit movie C1/C2 separately in **Movie Shooting Menu → Custom wide-area AF**.
 
 ## 照片 f2 / Photo f2
 
 In the **Custom Setting Menu → f2 Custom controls**, select Fn1, Fn2, AF-ON, the sub-selector center, movie-record in photo mode, playback, release mode, delete, any multi-selector direction or OK. The **Press** section has two area shortcuts.
 
-- **AF-area mode** assigns one fixed area. Press the button once to select it.
+- **AF-area mode** applies a fixed area while the button is held. Release restores the prior area and subject.
 - **Cycle AF-area mode** advances to the next checked area on each press. Holding the button does not repeat the action. The area stays selected after release.
 
 ### Cycle AF-area mode
@@ -28,7 +34,7 @@ The cycle follows the order shown in the area list, starting after the current a
 
 ### 循环切换 AF 区域模式
 
-在 **自定义设定菜单 → f2 自定义控制** 中选择 Fn1、Fn2、AF-ON、辅助选择器中央、录像键、播放键、释放模式键、删除键、四个方向按钮或 OK。在「按下」中选择「AF 区域模式」可直接切换到固定区域，选择「循环切换 AF 区域模式」则每按一次切换到下一个勾选的区域。按住不会连续切换，松开后保持新区域。
+在 **自定义设定菜单 → f2 自定义控制** 中选择 Fn1、Fn2、AF-ON、辅助选择器中央、录像键、播放键、释放模式键、删除键、四个方向按钮或 OK。在「按下」中选择「AF 区域模式」可按住临时切换，松开还原。选择「循环切换 AF 区域模式」时，每按一次切换到下一个勾选的区域，松开后保持新区域。
 
 1. 选中「循环切换 AF 区域模式」并按右键或 OK。每颗按键单独设置，初次分配时默认全选。
 2. 按上下键移动光标，按右键或 OK 勾选或取消勾选。至少保留一个区域。

@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: MIT */
 #include "movie.h"
+#include "af_hold.h"
 #include "af_reticle.h"
 #include "../screenshots/screenshots.h"
 #include "display_state.h"
@@ -20,6 +21,7 @@ typedef z72_u32 u32;
 enum { SWITCH=Z72_F2_BUTTONS, SETTINGS=SWITCH+1, SWITCH_ROW=0x3920 };
 static struct extension_settings_file file=Z72_EXTENSION_SETTINGS("G2AF",0x31463247u,0);
 static u32 settings[SETTINGS],pending[Z72_F2_BUTTONS],native_busy=~0u;
+static struct z72_af_hold hold;
 static const u32 properties[G2_NATIVE]={0x117c,0x117f,0x1182,0x1184};
 static const u32 none[G2_NATIVE]={0x106cba7d,0x106cbdd9,0x106cbe97,0x106ca7b7};
 static u32 property(u32 id) { return CALL(0x1063c7d5u,u32,u32)(id); }
@@ -117,6 +119,8 @@ static void map_input(u32 packet)
     for (u32 i=0;i<Z72_F2_BUTTONS;++i) {
         if (i==G2_REC) continue;
         int down=z72_f2_held(packet,i),was=z72_f2_was_held(packet,i);
+        /* Observe release before the physical key is suppressed. */
+        if (!live || !down) z72_af_hold_key(&hold,i,0,0);
         if (!was) routed[i]=0;
         /* Preserve the rear keys for menu navigation and confirmation. */
         if (movie_menu && i<G2_NATIVE && LOAD(settings[i])==G2_SCREENSHOT &&
@@ -132,6 +136,7 @@ static void map_input(u32 packet)
             } else if (value && (value&G2_KIND)!=G2_DIRECTION) {
                 routed[i]=CONSUMED;
                 if (value==G2_SCREENSHOT) screenshots_movie_press();
+                else if ((value&G2_KIND)==G2_FIXED) z72_af_hold_key(&hold,i,down,!was);
                 else __atomic_fetch_add(&pending[i],1u,__ATOMIC_RELEASE);
             } else if (logical>=Z72_F2_UP_BUTTON && logical<=Z72_F2_RIGHT_BUTTON) {
                 if (movie_boxes_direction(logical)) routed[i]=CONSUMED;
@@ -168,6 +173,15 @@ static u32 current(void)
     return subject<=2 ? (area==4 ? 2u : 5u)+subject : G2_AREAS;
 }
 
+static u32 fixed_target(u32 button)
+{
+    /* The first two photo rows absent from movie are Pinpoint and Dynamic. */
+    u32 value=g2_binding(button);
+    if ((value&G2_KIND)!=G2_FIXED) return 0;
+    u32 index=value&G2_MASK;
+    return !index ? 2 : index+3;
+}
+
 static void select_af(u32 value)
 {
     u32 focus=property(MOVIE_AF_FOCUS);
@@ -192,7 +206,7 @@ static void select_af(u32 value)
             if (++target>=G2_AREAS) target=0;
             if (mask&(1u<<target)) break;
         }
-    } else if ((value&G2_KIND)!=G2_FIXED) return;
+    } else return;
     if (target==now || target>=G2_AREAS) return;
     if (target>=8) {
         z72_photo_af_select(Z72_AF_MOVIE,Z72_AF_C1+target-8);
@@ -206,6 +220,7 @@ static void update(void)
     static enum z72_inline_result input_hook;
     if (input_hook==Z72_INLINE_BUSY) input_hook=z72_raw_input_install();
     if (!context() || property(0x168c)!=1) {
+        z72_af_hold_cancel(&hold);
         STORE(native_busy,~0u);
         for (u32 i=0;i<Z72_F2_BUTTONS;++i) if (LOAD(pending[i])) STORE(pending[i],0);
         return;
@@ -217,6 +232,9 @@ static void update(void)
     for (u32 i=0;i<Z72_F2_BUTTONS;++i) {
         u32 presses=LOAD(pending[i]);
         if (!presses) continue;
+        u32 kind=LOAD(settings[i])&G2_KIND;
+        if (kind==G2_CYCLE || kind==G2_FOCUS) z72_af_hold_cancel(&hold);
+        if (z72_af_hold_update(&hold,Z72_AF_MOVIE,fixed_target)) return;
         if (CALL(0x106355a1u,u32,void)()) return;
         if (!__atomic_compare_exchange_n(&pending[i],&presses,presses-1,0,__ATOMIC_ACQ_REL,__ATOMIC_RELAXED)) return;
         u32 value=g2_binding(i);
@@ -227,6 +245,7 @@ static void update(void)
             z72_show_or_center_reticle();
         return;
     }
+    z72_af_hold_update(&hold,Z72_AF_MOVIE,fixed_target);
 }
 
 static void idle(void)

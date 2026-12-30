@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MIT */
 #include "photo_af.h"
 #include "photo_af_subject_icons.h"
+#include "af_hold.h"
 #include "setup_switch.h"
 
 typedef z72_u32 u32;
@@ -10,6 +11,7 @@ enum { EVENTS=16, FIRST_ID=0x3500 };
 static const struct z72_photo_af_area *extra[Z72_AF_MAX+1];
 static const struct z72_photo_af_area *base_styles[Z72_AF_NATIVE];
 static u32 count=Z72_AF_NATIVE,targets[Z72_AF_ROWS];
+static u32 temporary_bank=Z72_AF_SWITCHING,selection_revision[2];
 static struct af_page {
     u32 ids[Z72_AF_ROWS],size;
     u32 header[6],rows[Z72_AF_ROWS][7],maps[Z72_AF_ROWS],callbacks[5],events[Z72_AF_ROWS][EVENTS][4];
@@ -91,6 +93,8 @@ const struct z72_photo_af_area *z72_photo_af_base_style(u32 native_label)
     return 0;
 }
 
+int z72_photo_af_temporary(u32 bank) { return temporary_bank==bank; }
+
 static int leave_others(u32 bank,u32 keep)
 {
     /* Wide S and C1/C2 share their leave callback, as do each detector's
@@ -102,6 +106,9 @@ static int leave_others(u32 bank,u32 keep)
         while (first<r && (!extra[targets[first]] || extra[targets[first]]->leave!=area->leave)) ++first;
         if (first==r && !area->leave(bank)) return 0;
     }
+    /* A deliberate selection may use exactly the same native properties
+     * as a temporary detector, e.g. Wide L People after Wide L Birds. */
+    if (!z72_photo_af_temporary(bank)) ++selection_revision[bank];
     return 1;
 }
 
@@ -158,13 +165,12 @@ static u32 selected_target(u32 bank)
 
 u32 z72_photo_af_selected_target(void) { return selected_target(z72_af_bank()); }
 
-u32 z72_photo_af_current(void)
+static u32 current_target(u32 bank)
 {
-    if (z72_af_bank()!=Z72_AF_PHOTO) return 0;
-    u32 selected=selected_target(Z72_AF_PHOTO);
+    u32 selected=selected_target(bank);
     if (selected) return selected;
-    u32 area=z72_af_area(Z72_AF_PHOTO),subject=0;
-    if (area==4 || area==6) subject=z72_af_subject(Z72_AF_PHOTO,area);
+    u32 area=z72_af_area(bank),subject=0;
+    if (area==4 || area==6) subject=z72_af_subject(bank,area);
     for (u32 r=0;r<Z72_AF_NATIVE;++r)
         if (native_areas[r]==area && native_subjects[r]==subject) return r+1;
     return 0;
@@ -173,6 +179,11 @@ u32 z72_photo_af_current(void)
 const u32 *z72_photo_af_subject_mask(u32 subject)
 {
     return subject && subject<Z72_AF_SUBJECT_COUNT ? af_i_subject_masks[subject-1] : 0;
+}
+
+u32 z72_photo_af_current(void)
+{
+    return z72_af_bank()==Z72_AF_PHOTO ? current_target(Z72_AF_PHOTO) : 0;
 }
 
 u32 z72_photo_af_subject_label(u32 subject)
@@ -279,10 +290,10 @@ const struct z72_photo_af_area *z72_photo_af_extension(u32 id)
     return id<=Z72_AF_MAX ? extra[id] : 0;
 }
 
-int z72_photo_af_select_subject(u32 bank,u32 id,u32 subject)
+static int select_subject(u32 bank,u32 id,u32 subject,int extended_small)
 {
     if (!id || id>Z72_AF_MAX || bank>Z72_AF_MOVIE || z72_af_bank()!=bank) return 0;
-    if (id>Z72_AF_NATIVE || (id==Z72_AF_WIDE_S && subject && subject!=~0u)) {
+    if (id>Z72_AF_NATIVE || extended_small) {
         const struct z72_photo_af_area *area=extra[id];
         int ok=area && area->available(bank) && leave_others(bank,id) &&
             (subject!=~0u && area->select_subject ? area->select_subject(bank,id,subject) : area->select(bank));
@@ -295,6 +306,11 @@ int z72_photo_af_select_subject(u32 bank,u32 id,u32 subject)
     return (area!=4 && area!=6) || z72_af_write(z72_af_subject_property(bank,area),native_subjects[id-1]);
 }
 
+int z72_photo_af_select_subject(u32 bank,u32 id,u32 subject)
+{
+    return select_subject(bank,id,subject,id==Z72_AF_WIDE_S && subject && subject!=~0u);
+}
+
 int z72_photo_af_select(u32 bank,u32 id)
 {
     return z72_photo_af_select_subject(bank,id,~0u);
@@ -305,6 +321,158 @@ static u32 native_row(u32 bank,u32 id)
 {
     if (bank==Z72_AF_PHOTO) return id-1;
     return id==2 ? 0 : id-3;
+}
+
+/* Fixed f2/g2 bindings are momentary. A press that ends while rendering
+ * is busy must not fire later. A second key temporarily supersedes the
+ * first without replacing the original selection. */
+void z72_af_hold_key(struct z72_af_hold *hold,u32 button,int down,int press)
+{
+    u32 key=__atomic_load_n(&hold->keys[button],__ATOMIC_RELAXED);
+    if (!down && key) __atomic_store_n(&hold->keys[button],0,__ATOMIC_RELEASE);
+    if (down && press && !key) {
+        if (!++hold->sequence) ++hold->sequence;
+        __atomic_store_n(&hold->keys[button],hold->sequence,__ATOMIC_RELEASE);
+    }
+}
+
+void z72_af_hold_cancel(struct z72_af_hold *hold)
+{
+    for (u32 i=0;i<Z72_F2_BUTTONS;++i) z72_af_hold_key(hold,i,0,0);
+}
+
+static void snapshot(u32 bank,struct z72_af_selection *state)
+{
+    u32 id=current_target(bank);
+    state->id=id;
+    state->subject=extra[id] && extra[id]->read_subject ? extra[id]->read_subject(id) : ~0u;
+    state->area=z72_af_area(bank);
+    state->wide=z72_af_subject(bank,Z72_SUBJECT_AF_WIDE);
+    state->automatic=z72_af_subject(bank,Z72_SUBJECT_AF_AUTO);
+}
+
+static int same_area(const struct z72_af_selection *a,const struct z72_af_selection *b)
+{
+    return a->area==b->area && a->id==b->id && a->subject==b->subject;
+}
+
+static int still_owned(const struct z72_af_selection *now,const struct z72_af_selection *applied)
+{
+    if (now->area!=applied->area || now->wide!=applied->wide || now->automatic!=applied->automatic)
+        return 0;
+    /* On return from the other bank a suspended owner may not yet have
+     * reactivated. Its backing row alone is visible on the first frame. */
+    return same_area(now,applied) || (now->id<=Z72_AF_NATIVE &&
+        (applied->id>Z72_AF_NATIVE || applied->id==Z72_AF_WIDE_S));
+}
+
+static int can_select(u32 bank,u32 id)
+{
+    u32 focus=z72_af_focus(bank);
+    if (!id || id>Z72_AF_MAX || !z72_af_supported(bank,focus)) return 0;
+    if (id>Z72_AF_NATIVE) return extra[id] && extra[id]->available(bank);
+    return (id!=1 || focus==Z72_AF_SINGLE) && (id!=3 || focus==Z72_AF_CONTINUOUS) &&
+        !native_blocked(bank,id);
+}
+
+/* Use the regular selectors, including the movie menu's native setters.
+ * The extension owners still update geometry and detector state, but keep
+ * their saved selection and C1/C2 subjects intact. */
+static int temporary_select(u32 bank,u32 id,const struct z72_af_selection *original)
+{
+    if (z72_af_bank()!=bank) return 0;
+    /* Cycling the subject to Off keeps the extension's Wide S geometry.
+     * Its backing area distinguishes it from Nikon's plain Wide S. */
+    int extended_small=original && id==Z72_AF_WIDE_S && original->area==Z72_SUBJECT_AF_WIDE;
+    temporary_bank=bank;
+    int ok;
+    if (bank==Z72_AF_MOVIE && id<=Z72_AF_NATIVE && !extended_small) {
+        ok=z72_photo_af_leave_extensions(bank) && z72_af_bank()==bank;
+        if (ok) CALL(native[bank].confirm[native_row(bank,id)],void,void)();
+    } else ok=select_subject(bank,id,original ? original->subject : ~0u,extended_small);
+    temporary_bank=Z72_AF_SWITCHING;
+    return ok && z72_af_bank()==bank && current_target(bank)==id;
+}
+
+static void restore_hold(struct z72_af_hold *hold,u32 bank)
+{
+    const struct z72_af_selection *old=&hold->original;
+    hold->owner=0;
+    if (!can_select(bank,old->id)) {
+        /* A deliberate focus-mode change can make Pinpoint or Dynamic
+         * invalid. Never force the old mode or block future shortcuts. */
+        if (hold->focus!=z72_af_focus(bank)) hold->original.id=0;
+        return;
+    }
+    /* The temporary area may have changed a subject property which is
+     * inactive in the original area. Restore both, including for Tracking. */
+    if ((same_area(old,&hold->applied) || temporary_select(bank,old->id,old)) &&
+        z72_af_bank()==bank &&
+        z72_af_write(z72_af_subject_property(bank,Z72_SUBJECT_AF_WIDE),old->wide) &&
+        z72_af_bank()==bank &&
+        z72_af_write(z72_af_subject_property(bank,Z72_SUBJECT_AF_AUTO),old->automatic))
+        hold->original.id=0;
+    else if (z72_af_bank()==bank) snapshot(bank,&hold->applied);
+}
+
+int z72_af_hold_update(struct z72_af_hold *hold,u32 bank,u32 (*target)(u32))
+{
+    u32 newest=0,button=0;
+    for (u32 i=0;i<Z72_F2_BUTTONS;++i) {
+        u32 seq=__atomic_load_n(&hold->keys[i],__ATOMIC_ACQUIRE);
+        if (seq && (!newest || (int)(seq-newest)>0)) { newest=seq; button=i; }
+    }
+    int active=hold->original.id!=0;
+    if (!active && !newest) return 0;
+    if (z72_af_bank()!=bank) {
+        z72_af_hold_cancel(hold);
+        return 1;
+    }
+    if (active && newest && newest==hold->owner) return 0;
+    if (CALL(0x106355a1u,u32,void)()) return 1;
+    if (CALL(0x10580591u,u32,u32,u32)(bank ? 0x69 : 0x44,0)) {
+        if (!active) z72_af_hold_cancel(hold);
+        return 1;
+    }
+    u32 mode=z72_af_read(0),slot=mode>=7 && mode<=9 ? mode : 0;
+    struct z72_af_selection now;
+    snapshot(bank,&now);
+    if (z72_af_bank()!=bank) return 1;
+    if (active && (slot!=hold->slot || hold->revision!=selection_revision[bank] ||
+                   !still_owned(&now,&hold->applied))) {
+        /* A menu, dial or profile already chose another area. */
+        hold->original.id=hold->owner=0;
+        z72_af_hold_cancel(hold);
+        return 0;
+    }
+    if (!newest || (active && !hold->owner)) {
+        hold->applied=now;
+        restore_hold(hold,bank);
+        return 1;
+    }
+    u32 id=target(button);
+    if (!can_select(bank,id) || !can_select(bank,now.id) || now.wide>2 || now.automatic>2) {
+        __atomic_compare_exchange_n(&hold->keys[button],&newest,0,0,__ATOMIC_ACQ_REL,__ATOMIC_RELAXED);
+        return 1;
+    }
+    if (__atomic_load_n(&hold->keys[button],__ATOMIC_ACQUIRE)!=newest) return 1;
+    if (!active) {
+        hold->slot=slot;
+        hold->focus=z72_af_focus(bank);
+        hold->revision=selection_revision[bank];
+        hold->original=now;
+    }
+    hold->owner=newest;
+    int same=id==now.id && !(id==Z72_AF_WIDE_S && now.area==Z72_SUBJECT_AF_WIDE);
+    int ok=same || temporary_select(bank,id,0);
+    snapshot(bank,&hold->applied);
+    if (!ok) {
+        /* A selector can fail after leaving another extension. Roll back
+         * on the GUI task and retry a busy restore on a later frame. */
+        z72_af_hold_cancel(hold);
+        if (z72_af_bank()==bank) restore_hold(hold,bank);
+    }
+    return 1;
 }
 
 /* Bind both OK and touch to a specific page and row. A native area can

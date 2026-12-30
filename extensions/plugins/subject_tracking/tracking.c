@@ -50,6 +50,7 @@ static void hide_tracking_hints(int hide)
 
 static int remember(u32 bank,u32 enabled)
 {
+    if (z72_photo_af_temporary(bank)) return 1;
     u32 value=(stored&~(1u<<bank))|(enabled<<bank);
     if (stored==value) return 1;
     if (!extension_settings_save(&cfg,value)) return 0;

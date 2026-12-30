@@ -189,6 +189,7 @@ static int save(u32 bank,u32 value)
 
 static int save_selection(u32 bank,u32 preset,u32 subject,u32 next)
 {
+    if (z72_photo_af_temporary(bank)) return 1;
     u32 previous=configuration[bank],small=preset==SMALL ? subject : 0;
     if (bank==Z72_AF_PHOTO)
         next=(next&~SELECTION_MASK)|((small ? 0 : preset)<<SELECTION_SHIFT);

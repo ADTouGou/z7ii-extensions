@@ -34,6 +34,10 @@ int z72_subject_areas_restore(struct z72_subject_areas *pair,u32 value)
 
 static int save(struct z72_subject_areas *pair,u32 bank,u32 area)
 {
+    if (z72_photo_af_temporary(bank)) {
+        pair->pending[bank]=0;
+        return 1;
+    }
     u32 shift=bank*Z72_AF_MOVIE_SHIFT;
     u32 code=area==Z72_SUBJECT_AF_WIDE ? pair->wide : area==Z72_SUBJECT_AF_AUTO ? pair->automatic : 0;
     u32 value=(pair->saved&~(7u<<shift))|(code<<shift);
