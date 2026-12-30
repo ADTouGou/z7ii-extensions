@@ -73,6 +73,8 @@ CORE = (
 # Keep accepted features here and add only the group currently under camera test.
 FEATURES = {
     "z72_hplus": ("hplus/menu.c", "hplus/capture.c"),
+    # Shares the interval hook of z72_hplus.
+    "z72_mechanical_hplus": ("hplus/mechanical_menu.c", "hplus/mechanical.c"),
     "z72_iso_double_click": ("iso_double_click/iso.c",),
     "z72_movie_limit": ("movie_limit/movie_limit.c",),
     "z72_movie_rotation": ("movie_rotation/movie_rotation.c",),

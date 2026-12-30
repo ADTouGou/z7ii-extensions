@@ -30,13 +30,6 @@ static struct frame {
 } frames[SLOTS];
 #define FRAME(n) frames[(n)&(SLOTS-1)]
 
-static u32 micros(void)
-{
-    unsigned long long stamp;
-    CALL(0x103a30f1u,void,unsigned long long *)(&stamp);
-    return (u32)stamp;
-}
-
 static int ordinary(const struct timing_row *t)
 {
     /* The native integration time is rows - 2*SHS. Only accept the

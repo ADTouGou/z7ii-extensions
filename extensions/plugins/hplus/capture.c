@@ -39,11 +39,17 @@ void hplus_shutter(u32 event)
     }
 }
 
+/* FX RAW or RAW + JPEG in H+, and no other feature is taking the pictures. */
+int hplus_fx_raw_burst(void)
+{
+    return BYTE(DRIVE+0x22)==1 && BYTE(DRIVE+0x25)==2 &&
+        !WORD(0xb25519b8u) && !z72_photo_powering_off() && !z72_photo_capture_owned(0) &&
+        CALL(0x1034ffbfu,u32,u32)(0x161a)<=1 && z72_photo_property(0x169e)==0;
+}
+
 static u32 release_profile(u32 rate,u32 depth,u32 silent,u32 stock)
 {
-    if (silent!=1 || BYTE(DRIVE+0x22)!=1 || BYTE(DRIVE+0x25)!=2 ||
-        WORD(0xb25519b8u) || z72_photo_powering_off() || z72_photo_capture_owned(0) ||
-        CALL(0x1034ffbfu,u32,u32)(0x161a)>1 || z72_photo_property(0x169e)!=0) return 0;
+    if (silent!=1 || !hplus_fx_raw_burst()) return 0;
     if (rate==7 && stock==125 && depth==0) return RAW12;
     if (rate==6 && stock==154 && depth==1) return RAW14;
     return 0;
@@ -63,6 +69,7 @@ static u32 interval(u32 rate,u32 depth,u32 silent)
 {
     u32 caller=(u32)__builtin_return_address(0)&~1u;
     u32 stock=native_interval(rate,depth,silent);
+    if (!silent) return mechanical_hplus_interval(caller,rate,depth,stock);
     if (!LOAD(held) || !hplus_enabled()) return stock;
     if (!LOAD(fresh) && (!LOAD(active) || !LOAD(trim_rows))) return stock;
     if (caller==0x1022b576u || caller==0x1022b59cu ||
@@ -204,9 +211,18 @@ static const struct {
     u32 target;
 } entries[]={
     {{0x10328d36u,0x43fee92du,0x46892600u,0x100ff950u},(u32)request},
-    {{0x1031eabeu,0x43f8e92du,0x48904605u,0x100ff958u},(u32)arrival},
-    {{0x1035a7d2u,0x41f0e92du,0x46162400u,0x100ff960u},(u32)interval}
+    {{0x1031eabeu,0x43f8e92du,0x48904605u,0x100ff958u},(u32)arrival}
 };
+static const struct z72_inline_site interval_entry={0x1035a7d2u,0x41f0e92du,0x46162400u,0x100ff960u};
+
+/* The mechanical shutter boost needs this entry too, in either order. */
+int hplus_interval_install(void)
+{
+    static u32 installed;
+    if (!installed && z72_inline_entry_install(&interval_entry,(u32)interval)!=Z72_INLINE_READY) return 0;
+    installed=1;
+    return 1;
+}
 
 /* Install once, publishing the interval entry last. Partial installs and
  * disabled settings leave all wrappers on the unmodified native path. */
@@ -224,5 +240,5 @@ int hplus_install(void)
         if (z72_inline_entry_install(&entries[i].site,entries[i].target)!=Z72_INLINE_READY) return 0;
         ++installed_entries;
     }
-    return 1;
+    return hplus_interval_install();
 }
