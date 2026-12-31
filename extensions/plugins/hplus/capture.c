@@ -2,6 +2,7 @@
 /* Install the H+ hooks and schedule silent bursts on C 1.70-r5. */
 #include "hplus.h"
 #include "features.h"
+#include "subject_af_peer.h"
 #include "inline_call.h"
 #include "photo_capture_state.h"
 #include "shutter_input.h"
@@ -111,13 +112,12 @@ static u32 interval(u32 rate,u32 depth,u32 silent)
     /* FX JPEG uses the same 12-bit sensor input as RAW + JPEG. The
      * timing hooks still check the first full or split DMA and sensor mode
      * before advancing a later frame. Leave other layouts on native timing. */
-    u32 area=CALL(0x1063c7d5u,u32,u32)(0x56c);
+    int ready=z72_subject_af_reserve_for_burst();
     u32 quality=CALL(0x1034ffbfu,u32,u32)(0x161a);
     int jpeg12=quality==3 && format==RAW12;
-    if ((quality>1 && !jpeg12) || z72_photo_property(0x169e)!=0 ||
-        ((area==4 || area==6) && CALL(0x1063c7d5u,u32,u32)(0x58a+(area==6)))) {
+    if ((quality>1 && !jpeg12) || z72_photo_property(0x169e)!=0) {
         STORE(offered,0);
-        u32 target=LOAD(held) && hplus_room() ? (format==RAW12 ? 66u : 82u) : stock;
+        u32 target=ready && LOAD(held) && hplus_room() ? (format==RAW12 ? 66u : 82u) : stock;
         hplus_turns(LOAD(held));
         hplus_record(HPLUS_SILENT,stock,target);
         return target;
@@ -125,8 +125,10 @@ static u32 interval(u32 rate,u32 depth,u32 silent)
     /* With few free buffers the camera can give the second processor two
      * pictures in a row. Before that happens, go back to the stock pace
      * until the next press. */
-    if (!begins && !hplus_room()) format=0;
-    u32 target=format ? target_ms(format,begins ? 1u : LOAD(requests)+1u) : stock;
+    /* A stock first interval can still seed the timing history. If the peer
+     * is busy on a later frame, stop shortening for this press. */
+    if (!begins && (!ready || !hplus_room())) format=0;
+    u32 target=ready && format ? target_ms(format,begins ? 1u : LOAD(requests)+1u) : stock;
     STORE(offered,format ? format|target<<8 : 0);
     hplus_turns(format);
     hplus_record(HPLUS_SILENT,stock,target);

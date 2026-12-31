@@ -52,10 +52,32 @@ R3 在 1/50 秒、ISO 400、宽区域 AF（S）下另拍 21 张，平均 10.75 �
 
 作为历史参考，v0.48.0 的静音 RAW + JPEG Fine 使用机身快门实拍，条件为 1/50 秒、f/4、ISO 400、单点 AF-C。按照片时间戳计算，12 位从旧版的 7.06 提至 10.67 张/秒（44 张），14 位从 5.86 提至 8.87 张/秒（38 张）。这些数据使用不同的计时方式，未计入上表的增幅。
 
+<a id="af-burst"></a>
+
+### 开启主体识别后的 H+ 实测
+
+Z 7II，FX、M 档、AF-C 自动区域、JPEG Fine。通过共享 USB 队列模拟按住快门 1.15 至 1.35 秒，按首末两次机内帧尾时间计算平均速度。除电子前帘为 1/50 秒、ISO 400 外，其余均为 1/1000 秒、ISO 6400。每种组合各测一组。表中「—」表示本轮未测。
+
+| 快门与识别 | 提速 OFF（张/秒） | 提速 ON（张/秒） | ON 主核 / 副核张数 |
+| --- | ---: | ---: | ---: |
+| 静音，关闭识别 | — | 13.37 | 9 / 9 |
+| 静音，增强人物 | 7.99 | 13.01 | 10 / 9 |
+| 静音，原厂动物 | — | 13.02 | 8 / 8 |
+| 静音，增强动物 Gen4 r6 | 8.00 | 13.02 | 8 / 8 |
+| 机械，增强人物 | — | 13.64 | 8 / 8 |
+| 电子前帘，增强人物 | — | 10.54 | 6 / 7 |
+
+在相同的静音拍摄条件下，开启 H+ 提速后，增强人物和增强动物两组均提高了 5.02 张/秒，增幅约 63%。开启提速后，增强人物组比关闭识别组慢 0.36 张/秒，增强动物组慢 0.35 张/秒。
+
+两组关闭提速的对照各出现一次副 E6 连续处理两张照片。开启提速后，扩展暂停了 57 次全幅人脸搜索和 20 次猫狗识别请求。167 次副核状态检查中有 3 次仍忙，相机保留原厂间隔。
+
+8 组共 118 张，均能完整解码，未发现坏片或漏写。机内 DMA 完成数与成片数一致，未记录读出超时。提速的 98 张在各组内逐张交替，主、副 E6 各处理 49 张。场景中没有确认的人脸或猫狗目标，结果只反映识别任务运行时的短连拍表现，不能说明移动主体追踪或眼锁效果。
+
 ### 使用范围与排查
 
 - 普通照片 H+ 支持 JPEG、RAW 和 RAW + JPEG。机械和电子前帘可使用 12 位或 14 位 NEF，不要求快于 1/320 秒，也可使用单点以外的 AF 区域。实际速度取决于曝光、对焦、主体识别、缓冲和写卡速度。短连拍结果不能预测满缓存后的速度。
-- 静音拍摄使用裁切画幅，或在宽区域 AF（L）、自动区域 AF 及基于这两种区域的扩展模式下启用主体识别时，保留原厂传感器读出时序，提速可能较小。高负载主体识别和长时间满缓存连拍仍需更多验证。
+- [PR #91](https://github.com/JKWTCN/z7ii-extensions/pull/91) 让静音 FX 在开启主体识别时也能使用提速读出时序。裁切画幅仍保留原厂读出时序。副 E6 上一项识别尚未完成时，先使用原厂间隔。
+- 提速请求期间及最后一次请求后约 0.6 秒内，副 E6 优先处理照片。扩展的全幅人脸搜索和猫狗模型暂停，独立补眼、鸟类、飞机和车辆识别改用主 E6。自动识别选中的专用模型遵循相同规则。原厂识别继续工作，扩展识别框可能更新较慢或短暂消失。
 - 闪光、包围曝光、多重曝光、间隔拍摄、延时摄影、焦距变化拍摄及由其他扩展接管的拍摄沿用原厂节奏。缓冲余量不足时会降速。检测到读出超时或已知全幅布局的 DMA 末地址异常时，本组后续照片停止提速。
 - 如发现局部黑块、断层或取景未恢复，请停止连拍并保留原片。若菜单可用，在下一次按快门或关机前使用**设定菜单 → 导出日志**。`[hplus]` 中的 `first_64` 记录最多 64 张的实际分配，M 为主核，S 为副核。`min_request_ms` 是最短请求间隔，实际速度以时间戳为准。待写卡灯熄灭后再关机，重启后关闭对应开关。
 
@@ -109,9 +131,31 @@ These R2 measurements count each RAW + JPEG pair as one exposure. All 110 JPEGs 
 
 For historical context, the v0.48.0 silent RAW + JPEG Fine tests used the physical shutter button at 1/50 s, f/4, ISO 400 and single-point AF-C. Photo timestamps showed a change from 7.06 to 10.67 fps over 44 boosted shots at 12 bits and from 5.86 to 8.87 fps over 38 boosted shots at 14 bits. The gains above use separate measurements from the internal timer.
 
+<a id="af-burst-en"></a>
+
+### H+ measurements with subject detection
+
+Z 7II, FX, manual exposure, AF-C Auto-area and JPEG Fine. A USB test build simulated one 1.15–1.35 s shutter hold per setting. Rates use the first and last frame-end timestamps. The electronic front-curtain run used 1/50 s at ISO 400. All other runs used 1/1000 s at ISO 6400. A dash marks an untested setting.
+
+| Shutter and detection | Boost OFF (fps) | Boost ON (fps) | ON main / secondary frames |
+| --- | ---: | ---: | ---: |
+| Silent, detection off | — | 13.37 | 9 / 9 |
+| Silent, enhanced people | 7.99 | 13.01 | 10 / 9 |
+| Silent, native animal | — | 13.02 | 8 / 8 |
+| Silent, enhanced animal Gen4 r6 | 8.00 | 13.02 | 8 / 8 |
+| Mechanical, enhanced people | — | 13.64 | 8 / 8 |
+| Electronic front-curtain, enhanced people | — | 10.54 | 6 / 7 |
+
+In silent mode, enabling H+ boost added 5.02 fps (about 63%) with either enhanced people or enhanced animal detection. With boost on, these settings ran 0.36 and 0.35 fps slower, respectively, than with detection off.
+
+In each of the two unboosted bursts, the secondary E6 handled two consecutive frames once. During boosted bursts, the extension skipped 57 full-frame face searches and 20 pet detection requests. The secondary E6 was still busy on 3 of 167 checks, so the camera kept the stock interval on those requests.
+
+All 118 JPEGs across eight bursts decoded fully. No damaged or missing files were found. DMA completions matched the file count with no recorded timeouts. Both E6 processors handled 49 boosted photos each and alternated within each boosted burst. No faces or pets were confirmed in the scene. These short bursts measure throughput under detection load. Moving-subject tracking and eye lock remain untested.
+
 ### Scope and troubleshooting
 
 - Ordinary H+ photo bursts support JPEG, RAW and RAW + JPEG. Mechanical and front-curtain operation supports 12-bit and 14-bit NEF, shutter speeds slower than 1/320 s and AF areas beyond single-point. Exposure, focus, subject detection, buffer capacity and card speed affect throughput. Short bursts do not predict performance with a full buffer.
-- Silent photography keeps native sensor timing for cropped image areas and when subject detection is active in Wide-area AF (L), Auto-area AF or extensions based on them. Gains may be smaller. Long bursts and heavy subject detection workloads need further testing.
+- [PR #91](https://github.com/JKWTCN/z7ii-extensions/pull/91) enables faster silent FX readout with subject detection active. Cropped areas keep stock readout timing. The camera uses the stock interval while an earlier detection job finishes on the secondary E6.
+- During boosted requests and for about 0.6 seconds after the last request, the secondary E6 prioritizes image readout. The extension pauses full-frame face searches and pet detection. Supplementary eye, bird, aircraft and vehicle detection run on the main E6. The same rules apply to models selected by automatic recognition. Native detection remains active. Extension boxes may update more slowly or briefly disappear.
 - Flash, bracketing, multiple exposure, interval shooting, time-lapse, focus shift and captures controlled by another extension retain stock timing. Low buffer space reduces speed. A readout timeout or a DMA end address mismatch on a recognized full-frame layout disables the boost for the rest of the burst.
 - If an image has black blocks or discontinuities, or live view fails to return, stop shooting and keep the files. If the menu is available, use **Setup menu → Export log** before the next press or power-off. In `[hplus]`, `first_64` shows up to 64 processor assignments, M for main and S for secondary. `min_request_ms` is the shortest requested interval. Use timestamps to measure speed. Wait for the card access lamp to go out before switching off, then restart and disable the affected boost.

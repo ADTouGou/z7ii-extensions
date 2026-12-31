@@ -450,7 +450,8 @@ static u32 subject_apply(u32 job,u32 epoch)
         if (captured) subject_publish(0);
         if (z72_subject_af_current(epoch)) {
             unsigned subject=face_route(epoch);
-            if (subject==Z72_FACE_ANIMALS) WORD(job+Z72_FACE_COUNT)=0;
+            /* Keep native detections while the companion-only pet model pauses. */
+            if (subject==Z72_FACE_ANIMALS && !z72_subject_af_burst_active()) WORD(job+Z72_FACE_COUNT)=0;
             if (subject) z72_face_dispatch(job,z72_face_focus(),area,subject);
         }
         return 0;

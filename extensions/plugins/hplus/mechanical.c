@@ -4,6 +4,7 @@
  * Shutter, readout and saving stay stock. */
 #include "hplus.h"
 #include "features.h"
+#include "subject_af_peer.h"
 
 typedef z72_u32 u32;
 #define CALL(a,r,...) ((r (*)(__VA_ARGS__))(a))
@@ -45,8 +46,9 @@ u32 mechanical_hplus_interval(u32 caller,u32 rate,u32 depth,u32 stock)
     if (caller==0x1022b576u) {
         u32 type=shutter_type();
         u32 boost=type<=HPLUS_FRONT_CURTAIN && hplus_enabled(type) && hplus_burst();
+        int ready=boost && z72_subject_af_reserve_for_burst();
         hplus_turns(boost);
-        u32 target=boost && hplus_room() ? boost_ms(type) : stock;
+        u32 target=ready && hplus_room() ? boost_ms(type) : stock;
         STORE(period,target);
         if (boost) hplus_record(type,stock,target);
     } else if (caller!=0x1022b59cu && caller!=0x1031f0beu && caller!=0x10398e60u) {
