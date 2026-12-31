@@ -7,12 +7,16 @@ int hplus_install(void);
 int hplus_enabled(void);
 void hplus_shutter(z72_u32 event);
 
-/* Shared by the electronic and mechanical shutter boosts. */
-int hplus_interval_install(void);
+/* Shared by the silent boost (capture.c) and the one for the mechanical and
+ * front-curtain shutter (mechanical.c). The camera's shutter picks one of them. */
 int hplus_fx_raw_burst(void);
 
-int mechanical_hplus_install(void);
-int mechanical_hplus_enabled(void);
+/* turns.c. on: the next picture is boosted. */
+int hplus_turns_install(void);
+void hplus_turns(z72_u32 on,z72_u32 silent);
+int hplus_boosted(void);
+int hplus_room(void);
+
 z72_u32 mechanical_hplus_interval(z72_u32 caller,z72_u32 rate,z72_u32 depth,z72_u32 stock);
 
 static inline z72_u32 micros(void)

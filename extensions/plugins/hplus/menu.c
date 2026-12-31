@@ -64,14 +64,14 @@ static const struct setup_switch_menu *prepare(u32 text,u32 *cell,u32 row,z72_op
 static const unsigned short *help(u32 language,u32 offset)
 {
     (void)offset;
-    if (language==1) return u"开启静音拍摄并选择 H+。\n适用于 FX 大尺寸 RAW 或 RAW+JPEG。\n按住快门持续连拍，实际速度随\n曝光、对焦和写卡速度变化。";
-    if (language==2) return u"開啟靜音攝影並選擇 H+。\n適用於 FX 大尺寸 RAW 或 RAW+JPEG。\n按住快門持續連拍，實際速度隨\n曝光、對焦和寫卡速度變化。";
-    return u"Use silent photography and H+\nwith FX large RAW or RAW+JPEG.\nBurst speed varies with exposure,\nfocus and card write speed.";
+    if (language==1) return u"机械快门约 14 张/秒，电子前帘和\n静音约 13 张/秒。条件：1/320 秒\n或更快、FX、仅 RAW（大、12 位）、\n单点 AF 或手动对焦。";
+    if (language==2) return u"機械快門約 14 張/秒，電子前簾和\n靜音約 13 張/秒。條件：1/320 秒\n或更快、FX、僅 RAW（大、12 位元）、\n單點 AF 或手動對焦。";
+    return u"About 14 fps mechanical, 13 fps\nfront-curtain or silent, with\n1/320 s or faster, FX, RAW only\n(L, 12-bit), Single-point or MF.";
 }
 
 static const struct z72_feature_setup menu={
     .group=Z72_PHOTO_GROUP,
-    .labels={u"Electronic shutter H+ boost",u"电子快门 H+ 提速",u"電子快門 H+ 提速"},
+    .labels={u"H+ speed boost",u"H+ 提速",u"H+ 提速"},
     .open=open,.value=status,.prepare=prepare,.label_count=2,.label=help,.help=1
 };
 

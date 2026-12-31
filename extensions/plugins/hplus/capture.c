@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MIT */
-/* Silent FX H+ on C 1.70-r5. No synthetic releases or changes to camera settings. */
+/* Installs the H+ boost and speeds up silent FX H+ on C 1.70-r5. No synthetic releases or changes to camera settings. */
 #include "hplus.h"
 #include "features.h"
 #include "inline_call.h"
@@ -55,7 +55,23 @@ static u32 release_profile(u32 rate,u32 depth,u32 silent,u32 stock)
     return 0;
 }
 
-static u32 target_ms(u32 format) { return format==RAW12 ? 66u : 82u; }
+/* 1/250 s or faster. */
+static int fast_shutter(void)
+{
+    struct { short steps,unused; int value; } speed={0,0,0}; /* EV above 1 s, times steps */
+    CALL(0x101004cfu,u32,u32,void *,u32)(0x1608,&speed,sizeof(speed));
+    return speed.steps>0 && speed.value>0 && speed.value<0x10000 && speed.value*4>=speed.steps*31;
+}
+
+/* The interval for picture n. In 12-bit, 66 ms can plan picture 3 too late at the
+ * fastest shutter speeds, and less than that is too early at 1/30 s. The first
+ * three pictures get a little more than the others: if picture 2 cannot be
+ * shortened, picture 3 still has time for its settings. */
+static u32 target_ms(u32 format,u32 n)
+{
+    if (format==RAW14) return 82;
+    return !fast_shutter() ? 66 : n<=3 ? 65 : 62;
+}
 
 /* Both interval helpers tail-branch here. Keep the rate enum, native zero
  * result, and all non-release consumers (including metadata) intact. */
@@ -70,26 +86,33 @@ static u32 interval(u32 rate,u32 depth,u32 silent)
     u32 caller=(u32)__builtin_return_address(0)&~1u;
     u32 stock=native_interval(rate,depth,silent);
     if (!silent) return mechanical_hplus_interval(caller,rate,depth,stock);
-    if (!LOAD(held) || !hplus_enabled()) return stock;
-    if (!LOAD(fresh) && (!LOAD(active) || !LOAD(trim_rows))) return stock;
-    if (caller==0x1022b576u || caller==0x1022b59cu ||
-        caller==0x1022cd58u || caller==0x1022cd88u) {
-        u32 format=release_profile(rate,depth,silent,stock);
-        if (!LOAD(held)) return stock;
-        /* Detection can keep the peer busy even after a stock sensor
-         * program. Keep the native request, arrival and DMA schedule
-         * together for these modes, changing only the requested interval. */
-        if (format) {
-            u32 area=CALL(0x1063c7d5u,u32,u32)(0x56c);
-            if ((area==4 || area==6) && CALL(0x1063c7d5u,u32,u32)(0x58a+(area==6))) {
-                STORE(offered,0);
-                return LOAD(held) ? target_ms(format) : stock;
-            }
-        }
-        STORE(offered,format);
-        if (format) return target_ms(format);
+    if (caller!=0x1022b576u && caller!=0x1022b59cu &&
+        caller!=0x1022cd58u && caller!=0x1022cd88u) return stock;
+    u32 begins=LOAD(fresh),format=0;
+    if (LOAD(held) && hplus_enabled() && (begins || (LOAD(active) && LOAD(trim_rows))))
+        format=release_profile(rate,depth,silent,stock);
+    if (!format || !LOAD(held)) {
+        STORE(offered,0);
+        hplus_turns(0,1);
+        return stock;
     }
-    return stock;
+    /* Detection can keep the peer busy even after a stock sensor
+     * program. Keep the native request, arrival and DMA schedule
+     * together for these modes, changing only the requested interval. */
+    u32 area=CALL(0x1063c7d5u,u32,u32)(0x56c);
+    if ((area==4 || area==6) && CALL(0x1063c7d5u,u32,u32)(0x58a+(area==6))) {
+        STORE(offered,0);
+        hplus_turns(0,1);
+        return LOAD(held) ? (format==RAW12 ? 66u : 82u) : stock;
+    }
+    /* With few free buffers the camera can give the second processor two
+     * pictures in a row. Before that happens, go back to the stock pace
+     * until the next press. */
+    if (!begins && !hplus_room()) format=0;
+    u32 target=format ? target_ms(format,begins ? 1u : LOAD(requests)+1u) : stock;
+    STORE(offered,format ? format|target<<8 : 0);
+    hplus_turns(format,1);
+    return target;
 }
 
 /* The normal and alternate still request builders both supply this layout. */
@@ -104,8 +127,7 @@ static u32 request(u32 packet,u32 callback)
     u32 caller=(u32)__builtin_return_address(0)&~1u;
     if (caller==0x103eb408u || caller==0x103f10e0u) {
         u32 n=WORD(packet+8);
-        u32 format=__atomic_exchange_n(&offered,0,__ATOMIC_ACQ_REL);
-        u32 target=target_ms(format);
+        u32 offer=__atomic_exchange_n(&offered,0,__ATOMIC_ACQ_REL),format=offer&255u,target=offer>>8;
         int eligible=format && LOAD(held) && hplus_enabled() && n &&
             caller==0x103eb408u && callback==0x103e9d25u &&
             WORD(packet+0x34)==target && WORD(packet+0x38)==target &&
@@ -215,15 +237,6 @@ static const struct {
 };
 static const struct z72_inline_site interval_entry={0x1035a7d2u,0x41f0e92du,0x46162400u,0x100ff960u};
 
-/* The mechanical shutter boost needs this entry too, in either order. */
-int hplus_interval_install(void)
-{
-    static u32 installed;
-    if (!installed && z72_inline_entry_install(&interval_entry,(u32)interval)!=Z72_INLINE_READY) return 0;
-    installed=1;
-    return 1;
-}
-
 /* Install once, publishing the interval entry last. Partial installs and
  * disabled settings leave all wrappers on the unmodified native path. */
 int hplus_install(void)
@@ -240,5 +253,9 @@ int hplus_install(void)
         if (z72_inline_entry_install(&entries[i].site,entries[i].target)!=Z72_INLINE_READY) return 0;
         ++installed_entries;
     }
-    return hplus_interval_install();
+    static u32 installed_interval;
+    if (!hplus_turns_install()) return 0;
+    if (!installed_interval && z72_inline_entry_install(&interval_entry,(u32)interval)!=Z72_INLINE_READY) return 0;
+    installed_interval=1;
+    return 1;
 }
