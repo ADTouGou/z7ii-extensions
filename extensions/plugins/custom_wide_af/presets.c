@@ -371,6 +371,12 @@ static void update_presets(void)
 {
     if (changing) return;
     u32 bank=z72_af_bank();
+    static int borrowed;
+    if (borrowed) {
+        if (bank==Z72_AF_MOVIE && z72_c_photo_settings() && matches(bank)) return;
+        deactivate();
+        borrowed=0;
+    }
     if (active && bank!=active_bank) suspend();
     else if (active && !matches(bank) && bank==z72_af_bank()) {
         deactivate();
@@ -379,6 +385,15 @@ static void update_presets(void)
     if (geometry_pending || crop_for_bank(bank)!=applied_crop) {
         const u32 size=active ? preset_size(active_bank,active-1) : 0;
         if (apply_size(bank,size)) geometry_pending=0;
+    }
+    if (bank==Z72_AF_MOVIE && z72_c_photo_settings()) {
+        const u32 preset=pending[Z72_AF_PHOTO],saved=pending[bank];
+        if (!active && preset && z72_photo_af_live_ready() && !z72_photo_af_selected_target()) {
+            borrowed=activate(bank,preset,preset_size(Z72_AF_PHOTO,preset-1),
+                              preset_subject(Z72_AF_PHOTO,preset),RESTORE,0);
+            pending[bank]=saved;
+        }
+        return;
     }
     if (bank==Z72_AF_SWITCHING || !pending[bank] || !z72_photo_af_live_ready() ||
         z72_photo_af_selected_target()) return;

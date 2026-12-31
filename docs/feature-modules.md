@@ -8,6 +8,8 @@
 
 「自动识别 AF」可用时，照片和视频拍摄菜单中的「自动主体识别」仍需分别开启。 [自动主体识别](auto-subject-detection.md)
 
+[C 连拍](c-series.md)需要「释放模式」和「Open Gate」两项。加载这两项后，仍需在照片拍摄菜单单独开启「C 连拍」，默认关闭。
+
 1. 进入「功能列表」，选中功能后按 **OK** 勾选或取消勾选。保存成功后，复选框显示下次启动的选择。也可以在上一级用「开启全部」或「关闭全部」批量设置。
 2. 等待相机写卡结束，关机并取出电池，再装回电池并开机，使选择生效。
 
@@ -20,6 +22,8 @@
 Starting with v0.49.0, open **Setup Menu → Feature modules** to choose which extensions the camera loads at its next startup. All 62 switches in the release build are enabled by default.
 
 When the Auto detection AF module is available, turn on **Auto subject detection** separately in the Photo shooting or Video recording menu. [Auto subject detection](auto-subject-detection.md#english)
+
+[C-series bursts](c-series.md#english) require both **Release mode** and **Open Gate**. The separate switch in the photo shooting menu is off by default.
 
 1. Open **Feature list**, highlight a feature, and press **OK** to check or uncheck it. After saving, the checkbox shows the choice for the next startup. Use **Enable all** or **Disable all** on the previous screen to set all switches at once.
 2. Wait for card activity to finish, turn the camera off, remove and reinsert the battery, then power on to apply the choices.

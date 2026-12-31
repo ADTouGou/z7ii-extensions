@@ -82,6 +82,7 @@ macOS 用户可在本机[构建 Z7II Tools 和五个独立命令行工具](tools
 | [预拍摄](docs/jpeg-pre-capture.md)             | 半按快门或按 AF-ON 开始缓存，支持 JPEG、RAW＋JPEG 和 RAW，可选 0.3、0.5、0.7 或 1 秒                                                                        |
 | [数码增距](docs/digital-teleconverter.md) | 从照片拍摄菜单或 f2 快捷键选择 1.4×、2.0× 中央裁切。JPEG 按裁切尺寸保存，NEF 保留完整 RAW 像素和裁切框。 |
 | [释放模式](docs/user-settings.md#释放模式)     | AUTO、P、S、A、M 共用一份设置，开机时恢复单张、连拍档位或自拍及其延迟。可在「设定菜单 → 操作改进」开启「释放模式自动确认」，切换档位无需按 OK。 |
+| [C 连拍](docs/c-series.md) | 在照片拍摄菜单开启后可选 C30、C60 和 C120，默认关闭。C30 和 C60 保存 3:2 JPEG，C120 保存 16:9 JPEG。 |
 | [电子快门 H+ 提速](docs/hplus.md) | 开启静音拍摄后，提高 FX 大尺寸 12 位和 14 位 RAW、RAW + JPEG 的 H+ 连拍速度。默认关闭，开启主体识别时提速幅度可能较小。 |
 | [肩屏长曝光倒计时](docs/shoulder-countdown.md) | 使用 `1.70-r5` 或 `1.70-r5.1` 宿主时，1″–30″ 的普通定时曝光自动显示剩余秒数                                                                                           |
 | [自拍指示灯](docs/self-timer-lamp.md)          | 可关闭自拍倒计时期间的绿色指示灯，不影响 AF 辅助照明、防红眼或自拍提示音。默认开启。                                                                   |

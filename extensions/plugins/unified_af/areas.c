@@ -23,6 +23,7 @@ static struct extension_settings_file config[]={
 
 int unified_af_enabled(u32 bank)
 {
+    if (bank==Z72_AF_MOVIE && z72_c_photo_settings()) bank=Z72_AF_PHOTO;
     return bank<=Z72_AF_MOVIE && __atomic_load_n(&enabled[bank],__ATOMIC_ACQUIRE);
 }
 

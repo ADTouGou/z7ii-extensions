@@ -62,7 +62,7 @@ MODULES = (
     (56, "iso_double_click", "Double-press ISO", "按两次 ISO 切换", "按兩次 ISO 切換"),
     (57, "burst_playback", "Burst playback", "连拍分组回放", "連拍分組重播"),
     (58, "portrait_display", "Portrait display", "自动旋转信息显示", "自動旋轉資訊顯示"),
-    (59, "release_mode", "Release mode", "释放模式", "快門釋放模式"),
+    (59, "release_mode c_series_switch c_series", "Release mode", "释放模式", "快門釋放模式"),
     (60, "control_panel_battery", "Control panel battery", "控制面板电量", "控制面板電量"),
     (61, "menu_scroll", "Menu scrolling", "菜单滚动", "選單捲動"),
     (37, "wifi_settings", "Wi-Fi settings", "Wi-Fi 设定", "Wi-Fi 設定"),

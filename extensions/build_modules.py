@@ -114,6 +114,8 @@ FEATURES = {
                         "pixel_merge/core/ps_merge.c", "pixel_merge/core/ps_dng.c",
                         # lens table: MIT code + CC BY-SA 3.0 data (core/ps_lens_db.h, Lensfun)
                         "pixel_merge/core/ps_lens.c"),
+    "z72_c_series_switch": (),  # Shares the release picker and capture state.
+    "z72_c_series": ("c_series/burst.c",),
     "z72_release_mode": ("release_mode/settings.c",),
     "z72_shoulder_countdown": ("shoulder_countdown/countdown.c",),
     "z72_pixel_shift": ("pixel_shift/capture.c", "pixel_shift/menu.c", "pixel_shift/nef.c", "pixel_shift/settings.c"),
@@ -328,6 +330,7 @@ def build(*, defines=("Z72_BIRD_S4",), menu_scroll_trace=False):
         return module.build(*sources, registry, sdk_dir=SDK, include_dirs=includes,
                             defines=defines, check_sources=inline_hooks.check, max_memory=MAIN_CARD_MEMORY,
                             source_flags=((record_source, ("-mcpu=cortex-a7", "-O3")),
+                                          (EXTENSIONS / "plugins/c_series/burst.c", ("-mcpu=cortex-a7", "-O2")),
                                           # The Open Gate saturation loop uses r7 in its register list.
                                           (EXTENSIONS / "plugins/movie_open_gate/movie_open_gate.c",
                                            ("-fomit-frame-pointer",))))
