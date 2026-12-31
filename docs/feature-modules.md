@@ -10,6 +10,8 @@
 
 [C 连拍](c-series.md)需要「释放模式」和「Open Gate」两项。加载这两项后，仍需在照片拍摄菜单单独开启「C 连拍」，默认关闭。
 
+[H+ 提速](hplus.md)沿用原「电子快门 H+ 提速」的模块开关。加载该模块后，在照片拍摄菜单中分别设置机械、电子前帘和静音电子快门的提速开关。
+
 1. 进入「功能列表」，选中功能后按 **OK** 勾选或取消勾选。保存成功后，复选框显示下次启动的选择。也可以在上一级用「开启全部」或「关闭全部」批量设置。
 2. 等待相机写卡结束，关机并取出电池，再装回电池并开机，使选择生效。
 
@@ -24,6 +26,8 @@ Starting with v0.49.0, open **Setup Menu → Feature modules** to choose which e
 When the Auto detection AF module is available, turn on **Auto subject detection** separately in the Photo shooting or Video recording menu. [Auto subject detection](auto-subject-detection.md#english)
 
 [C-series bursts](c-series.md#english) require both **Release mode** and **Open Gate**. The separate switch in the photo shooting menu is off by default.
+
+[H+ speed boost](hplus.md#english) keeps the previous Electronic shutter H+ module selection. Once the module is loaded, the photo shooting menu provides individual switches for mechanical, electronic front-curtain and silent shooting.
 
 1. Open **Feature list**, highlight a feature, and press **OK** to check or uncheck it. After saving, the checkbox shows the choice for the next startup. Use **Enable all** or **Disable all** on the previous screen to set all switches at once.
 2. Wait for card activity to finish, turn the camera off, remove and reinsert the battery, then power on to apply the choices.

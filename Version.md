@@ -46,6 +46,7 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 
 ### 中文
 
+- **H+ 提速**　机械快门、电子前帘和静音电子快门可分别开启，支持 JPEG、RAW 和 RAW + JPEG。沿用已有的静音提速设置，另两项默认关闭。FX、单点 AF-C、1/50 秒、JPEG Fine 短连拍实测，机械快门从 8.71 提至 11.11 张/秒，电子前帘从 8.69 提至 10.63 张/秒，静音电子快门从 7.10 提至 10.46 张/秒。 [设置与对照数据](docs/hplus.md) · [PR #84](https://github.com/JKWTCN/z7ii-extensions/pull/84)
 - **像素变化拍摄**　机内合成 TIF、NEFX、JPEG 和普通 DNG 时，减轻移动主体和光线变化产生的网格。DNG 机型标识与 Adobe 配置文件一致，普通 DNG 可写入暗角和畸变校正数据。16 张和 32 张普通 DNG 实测分别耗时 105.746 秒和 132.784 秒，模拟副 E6 内存分配失败后，两组回退成片分别与正常输出完全一致。 [机内合成与实测](docs/pixel-shift.md#v0490)
 - **C 连拍**　在「照片拍摄菜单 → C 连拍」开启，默认关闭。C30、C60 保存 2058×1372 的 3:2 JPEG，C120 保存 1920×1080 的 16:9 JPEG。选档后自动开启静音拍摄并切换到 16:9 视频取景。待机亮灯时 C 连拍不读写卡，松开快门后逐张保存。Z 7II 连续三轮、每档每轮至少 10 秒，共保存 6292 张。 [操作、限制与实机截图](docs/c-series.md)
 - **卡载模块**　r5 与 r5.1 都可使用。卡载入口按 256 KiB 分块读取主、副模块。启动时分别索引普通配置和 U1–U3 目录，跳过不存在的 CFG 和 BAK。保留原有配置、备份恢复和校验流程。
@@ -64,6 +65,7 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 
 ### English
 
+- **H+ speed boost** — Enable faster JPEG, RAW and RAW + JPEG bursts separately for each shutter type. Upgrading preserves the silent setting. Both new switches default to off. In short FX JPEG Fine bursts at 1/50 s with single-point AF-C, rates rose from 8.71 to 11.11 fps with the mechanical shutter, 8.69 to 10.63 fps with electronic front-curtain and 7.10 to 10.46 fps in silent mode. [Setup and comparisons](docs/hplus.md#english) · [PR #84](https://github.com/JKWTCN/z7ii-extensions/pull/84)
 - **Pixel shift shooting** — In-camera TIF, NEFX, JPEG and standard DNG merges reduce grid artifacts from motion or lighting changes. DNGs use Adobe’s camera model identifier. Standard DNGs include available vignetting and distortion corrections. The 16- and 32-frame standard DNG merges took 105.746 and 132.784 seconds. Simulating a secondary E6 allocation failure produced identical files for both series. [In-camera merge and results](docs/pixel-shift.md#v0490)
 - **C-series bursts** — Enable **Photo shooting menu → C-series bursts** (off by default). C30 and C60 save 2058×1372 JPEGs at 3:2. C120 saves 1920×1080 JPEGs at 16:9. Selecting a C mode enables silent photography and 16:9 movie live view. The access lamp can stay lit without card activity in standby. Files are written after release. Three rounds of at least ten seconds per mode saved 6,292 photos on a Z 7II. [Instructions, limitations and screenshots](docs/c-series.md#english)
 - **Card modules** — Both r5 and r5.1 support 256 KiB reads for the main and secondary modules. Startup indexes the regular settings directory and U1–U3 separately to skip missing CFG and BAK files. Existing settings, validation and backup recovery are preserved.

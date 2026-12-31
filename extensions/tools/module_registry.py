@@ -5,7 +5,7 @@ REQUIRED = ("module_menu", "firmware_info", "diagnostics")
 # ID in MODULES.CFG (1..96), feature names without z72_, English, Simplified and Traditional Chinese.
 # Keep shared editors, callbacks and their providers in the same registration group.
 MODULES = (
-    (1, "hplus", "Electronic shutter H+", "电子快门 H+ 提速", "電子快門 H+ 提速"),
+    (1, "hplus", "H+ speed boost", "H+ 提速", "H+ 提速"),
     (2, "pre_capture", "Pre-capture", "预拍摄", "預拍攝"),
     (3, "pixel_shift pixel_merge", "Pixel shift and merge", "像素位移与合成", "像素位移與合成"),
     (4, "trap_focus", "Trap focus", "合焦拍摄", "合焦拍攝"),
