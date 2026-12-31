@@ -43,7 +43,7 @@ static struct merge_metadata_value merge_extra[META_X_FIELDS];
 
 /* The lens's own vignetting and distortion coefficients of the first frame (raw SubIFD tag
  * 0xc7d5 NikonNEFInfo), parsed by the core (core/ps_lens.h) exactly as the desktop reader
- * does; used for the advanced DNG's OpcodeList3. */
+ * does; used for the OpcodeList3 of both DNG types. */
 static ps_lens_shot merge_lens_shot;
 
 /* `offset`/`bytes`: the 0xc7d5 entry of the raw SubIFD, taken before nx_scan was reused.

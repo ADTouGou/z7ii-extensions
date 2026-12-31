@@ -374,7 +374,7 @@ static void adv_dng_meta(ps_dng_meta *meta,unsigned format,unsigned count,unsign
     if (!meta->make) meta->make="NIKON CORPORATION";
     meta->model=adv_text(metadata,META_MODEL);
     if (!meta->model) meta->model="NIKON Z 7_2";
-    meta->unique_model="Nikon Z 7II";
+    meta->unique_model="Nikon Z 7 2";
     meta->software=format==MERGE_DNG_FAST ? (scale==2 ? "z7ii-extensions ps_core fast x2" :
                                                          "z7ii-extensions ps_core fast x1") :
                                             (scale==2 ? "z7ii-extensions ps_core adaptive x2" :
@@ -423,12 +423,15 @@ static void adv_dng_meta(ps_dng_meta *meta,unsigned format,unsigned count,unsign
                        &merge_lens_shot,meta);
 }
 
-/* Legacy DNG (dng.h): only the normalised LensMake/LensModel of a lens in the table. */
-static void adv_lens_names(struct merge_metadata *metadata)
+static const ps_lens_entry *adv_lens(const struct merge_metadata *metadata)
 {
-    const ps_lens_entry *lens=ps_lens_find(adv_text(metadata,META_LENS_MODEL),0,
-                                           adv_urational(metadata,META_FOCAL),
-                                           adv_urational(metadata,META_APERTURE));
+    return ps_lens_find(adv_text(metadata,META_LENS_MODEL),0,adv_urational(metadata,META_FOCAL),
+                        adv_urational(metadata,META_APERTURE));
+}
+
+/* Legacy DNG (dng.h): the normalised LensMake/LensModel of a lens in the table. */
+static void adv_lens_names(struct merge_metadata *metadata,const ps_lens_entry *lens)
+{
     if (!lens) return;
     const char *names[2]={lens->make,lens->model};
     for (unsigned k=0;k<2;++k) {
