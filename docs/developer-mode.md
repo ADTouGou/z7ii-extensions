@@ -14,6 +14,23 @@
 
 支持从电脑读取和导出诊断快照、下载主副核异常记录，以及查看、下载和跟踪 A 卡或 B 卡上的文件和目录。见[命令和使用条件](usb-files.md)。
 
+## agent usb 开发者模式调试 skill
+
+v0.49.0 的源码仓库包含 [`$z72-dev`](../.agents/skills/z72-dev/SKILL.md)。在支持仓库 Skill 的编程助手中打开仓库，从项目根目录发起任务。Skill 和脚本留在电脑上。准备好候选包，开启开发者模式，接好 USB 并保持电源开关为 ON，后续无需手动关机。
+
+> $z72-dev 全自动试用 artifacts/candidate，把诊断下载到 artifacts/trial-01，完成后回到稳定组合。
+
+也可以从仓库根目录直接运行其中一条命令。用 `--deploy` 上传新功能组合，或用 `--package` 选择启动卡上已有的八位包号。将示例包号和路径替换为实际值。
+
+```sh
+python3 -B .agents/skills/z72-dev/scripts/trial.py --deploy artifacts/candidate --logs artifacts/trial-01
+python3 -B .agents/skills/z72-dev/scripts/trial.py --package A8FBB084 --logs artifacts/trial-02
+```
+
+工具排一次队，自动切包、等待 USB 重连和双 E6 就绪、采集，再自动重启回到稳定组合。已在运行目标包时跳过首次重启。即使开始时运行的是另一个试用包，收尾目标仍是稳定组合。要保留试用包，请用下文的 `usb-run`。
+
+`--logs` 需要试用包提供 [USB 日志服务](usb-files.md)，下载到电脑上的新目录。也可以把 `--logs 目录` 换成 `-- python3 -B measure.py`，运行自己的前台采集脚本。采集失败时，脚本仍会核对状态并在条件允许时回退。核对 `measurement_exit` 是否为 0，以及 `after_return` 是否显示双核就绪、`queued`、`trial` 和 `running` 均为空。若启动卡、运行包或待启动队列发生变化，工具会停止回退。重启超时先查 `boot-status`，不要重复发起重启。
+
 ## 自动换包和回退
 
 将同一次构建的两个功能镜像 `Z72APP.BIN` 和 `Z72SLV.BIN` 放在候选目录，例如 `extensions/build_modules.py` 的成对输出。**不要把含有四个 BIN 的卡载安装目录当作候选目录。** 停止拍摄和传输，等卡灯熄灭，松开快门。重启期间保持电源开关 ON 和 USB 连接。
@@ -102,6 +119,23 @@ Use Python 3.12 from the repository root. Windows can use `comtypes` with the bu
 For manual staging, use `stage` with `--card cfb` for A or `--card sd` for B. Use `activate PACKAGE_ID` to select the uploaded pair or a previously staged one. Run `restart` or cycle the power switch and use `wait-boot PACKAGE_ID` or `wait-boot stable` to verify startup.
 
 If the camera is busy, has a scheduled wake-up or times out, check `boot-status` before retrying. The loader consumes the trial selection before entering the candidate. If the trial hangs and USB becomes unavailable, wait for the card light to go out and cycle the power switch. [Dual E6 GDB checkpoint guide](../tools/usb_gdb/README.md)
+
+### Agent USB developer mode debugging skill
+
+The v0.49.0 source tree includes the [`$z72-dev` skill](../.agents/skills/z72-dev/SKILL.md). Open the repository in a coding agent that supports repository skills and enable Developer mode on the camera. Keep USB connected and the power switch ON. The trial requires no manual power cycle.
+
+> $z72-dev Run a fully automatic trial of artifacts/candidate, download diagnostics to artifacts/trial-01 and return to the stable pair.
+
+You can also run either command directly from the repository root. Use `--deploy` for a new feature pair or `--package` for an eight-digit trial ID already on the startup card. Replace the sample ID and paths with your own.
+
+```sh
+python3 -B .agents/skills/z72-dev/scripts/trial.py --deploy artifacts/candidate --logs artifacts/trial-01
+python3 -B .agents/skills/z72-dev/scripts/trial.py --package A8FBB084 --logs artifacts/trial-02
+```
+
+One USB reservation covers switching, reconnection, verification of both E6 processors, measurement and automatic return to stable. The first restart is skipped when the target is already running. The final target is always the stable pair, even if you started in another trial. To leave the trial running, use `usb-run` below.
+
+`--logs` downloads to a new PC directory and requires the trial's [USB diagnostics service](usb-files.md#english). Replace `--logs DIR` with `-- python3 -B measure.py` for a custom foreground measurement. A failed measurement still allows a safe return. Check for `measurement_exit` of 0 and an `after_return` record with both processors ready and empty `queued`, `trial` and `running` fields. A changed card, active trial or pending selection blocks the return. After a timeout, check `boot-status` before retrying.
 
 ### USB diagnostics and card files
 
