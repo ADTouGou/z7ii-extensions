@@ -31,18 +31,20 @@
 
 开启后，机械快门 H+ 连拍从原厂的 10 张/秒提高到约 14 张/秒。测试模块在 Z 7II 上以 1/1000 秒实拍，缓冲写满前平均 14.05 fps。
 
+使用电子前帘快门时提高到约 13 张/秒。这时相机要等上一张读出完成后才能准备好下一张，测试模块在 1/1000 秒下最高约 13.3 fps，请求更短的间隔也不会更快，节奏反而不均匀；请求 78 ms 时节奏均匀。因此间隔设为 77 ms，该数值本身尚未上机。
+
 <img src="images/hplus/mechanical-shutter-menu-zh.png" alt="照片拍摄菜单中的「机械快门 H+ 提速」和帮助页，简体中文与繁体中文" width="640">
 
 菜单截图来自模拟器（QEMU）。
 
 1. 在**照片拍摄菜单**中关闭**静音拍摄**，开启**机械快门 H+ 提速**。
-2. 在**自定义设定菜单**中将**快门类型**设为**机械快门**或**自动**，快门速度使用 1/320 秒或更快。
+2. 在**自定义设定菜单**中将**快门类型**设为**机械快门**、**电子前帘快门**或**自动**，快门速度使用 1/320 秒或更快。
 3. 选择 **H+** 释放模式和 **FX** 影像区域。画质选择 **RAW**（不含 JPEG），尺寸选择**大**，NEF 位深选择 **12 位**。AF 区域选择**单点**，也可使用手动对焦。
 4. 按住快门连拍，松开结束。选择**禁用**可恢复原厂连拍时序。
 
 - 使用 XQD 卡时，预计可全速连续拍摄约 40 张。缓冲将满时恢复原厂的 100 ms 间隔，写满后速度取决于写卡。
 - 每次连拍的第一个间隔也是 100 ms。
-- 其他设置保持原厂速度，包括慢于 1/320 秒的快门速度、RAW + JPEG、14 位、其他 AF 区域、主体识别、DX、电子前帘快门、闪光灯、包围、多重曝光和间隔拍摄。
+- 其他设置保持原厂速度，包括慢于 1/320 秒的快门速度、RAW + JPEG、14 位、其他 AF 区域、主体识别、DX、闪光灯、包围、多重曝光和间隔拍摄。
 
 相机有两个影像处理器。原厂顺序每七张会让副处理器连续处理两张，而它处理一张 12 位照片约需 78 ms。间隔缩短到 78 ms 以下时，下一张的读出会停顿约 0.3 秒，照片也可能损坏。开启提速后，两个处理器轮流各处理一张。
 
@@ -79,18 +81,20 @@ The setting is stored on the card that loaded the module in `EXTENSIONS/HPLUS.CF
 
 This raises H+ with the mechanical shutter from the stock 10 fps to about 14 fps. A test module on a Z 7II averaged 14.05 fps at 1/1000 s until the buffer was full.
 
+With the electronic front-curtain shutter it goes to about 13 fps. In this mode the camera is only ready for the next photo some time after the last one has been read out. A test module reached at most about 13.3 fps at 1/1000 s, and asking for shorter intervals did not make it faster, only less even. At 78 ms the pace was even. The interval is therefore set to 77 ms. That exact value has not been run on a camera yet.
+
 <img src="images/hplus/mechanical-shutter-menu-en.png" alt="Mechanical shutter H+ boost in the Photo Shooting Menu and its help page" width="640">
 
 The menu pictures come from an emulator (QEMU).
 
 1. In the **Photo Shooting Menu**, turn **Silent photography** off and **Mechanical shutter H+ boost** on.
-2. In the **Custom Settings Menu**, set **Shutter type** to **Mechanical shutter** or **Auto**. Use a shutter speed of 1/320 s or faster.
+2. In the **Custom Settings Menu**, set **Shutter type** to **Mechanical shutter**, **Electronic front-curtain shutter** or **Auto**. Use a shutter speed of 1/320 s or faster.
 3. Select **H+** and the **FX** image area. Choose **RAW** without JPEG, image size **Large** and **12-bit** NEF recording. Use **Single-point AF** or manual focus.
 4. Hold the shutter-release button to shoot a burst. Release it to stop. Select **Disable** to restore stock timing.
 
 - With an XQD card, expect about 40 shots in a row at full speed. Shortly before the buffer is full, the interval returns to the stock 100 ms. After that, the card write speed sets the pace.
 - The first interval of each burst is 100 ms too.
-- All other settings keep the stock speed. This includes shutter speeds slower than 1/320 s, RAW + JPEG, 14-bit, other AF areas, subject detection, DX, the electronic front-curtain shutter, flash, bracketing, multiple exposure and interval timer shooting.
+- All other settings keep the stock speed. This includes shutter speeds slower than 1/320 s, RAW + JPEG, 14-bit, other AF areas, subject detection, DX, flash, bracketing, multiple exposure and interval timer shooting.
 
 The camera has two image processors. In the stock order, the second one gets two shots in a row in every seven, and it needs about 78 ms for a 12-bit shot. At a shorter interval, the next readout stalls for about 0.3 s and the photo can be damaged. With the boost on, the two processors take turns.
 

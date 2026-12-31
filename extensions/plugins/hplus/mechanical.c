@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MIT */
-/* Mechanical shutter FX H+ on C 1.70-r5. Only the time between pictures and
- * the processor that takes each one change. Shutter, readout and saving stay stock. */
+/* FX H+ on C 1.70-r5 with the mechanical or electronic front-curtain shutter.
+ * Only the time between pictures and the processor that takes each one change.
+ * Shutter, readout and saving stay stock. */
 #include "hplus.h"
 #include "features.h"
 #include "inline_call.h"
@@ -12,7 +13,9 @@ typedef z72_u32 u32;
 #define STORE(x,v) __atomic_store_n(&(x),(v),__ATOMIC_RELEASE)
 
 enum {
-    RATE_12BIT=9, STOCK_MS=100, BOOST_MS=71, SAME_BURST_US=125000,
+    MECHANICAL=0, FRONT_CURTAIN=1,      /* 2 is silent photography */
+    RATE_12BIT=9, STOCK_MS=100, MECHANICAL_MS=71, FRONT_CURTAIN_MS=77,
+    SAME_BURST_US=125000,
     SECOND=0, MAIN=1, MAIN_BUFFERS=0, SECOND_BUFFERS=0x50,
     ROOM=1, ON_SECOND=2, FLAGS=3
 };
@@ -26,6 +29,18 @@ static u32 previous(void)
 {
     u32 last=LOAD(dealt);
     return micros()-(last&~(u32)FLAGS)<SAME_BURST_US ? last&FLAGS : 0;
+}
+
+/* The type chosen for the next picture. Auto is already resolved here. */
+static u32 shutter_type(void) { return CALL(0x1026bc61u,u32,void)(); }
+
+/* With the front curtain the sensor is ready again only some time after each
+ * readout. On a camera at 1/1000 s pictures came every 74 to 78 ms, however
+ * short the interval asked for, and evenly when asked for 78 ms. */
+static u32 boost_ms(void)
+{
+    u32 type=shutter_type();
+    return type==MECHANICAL ? MECHANICAL_MS : type==FRONT_CURTAIN ? FRONT_CURTAIN_MS : STOCK_MS;
 }
 
 static u32 setting(u32 id) { return CALL(0x1034ffbfu,u32,u32)(id); }
@@ -48,7 +63,7 @@ static int supported(void)
         setting(0x1617)==0 &&               /* RAW size L */
         setting(0x1669)==1 &&               /* Single-point AF or MF, so no subject detection */
         setting(0x1e01)==0 &&               /* no flash */
-        !CALL(0x1026bc61u,u32,void)() &&    /* no electronic front curtain */
+        shutter_type()<=FRONT_CURTAIN &&
         short_exposure() &&
         !BYTE(0xb23f7e84u) &&               /* no bracketing or multiple exposure */
         !CALL(0x10350d87u,u32,u32)(0xe2a0); /* no interval timer, time-lapse or focus shift */
@@ -63,7 +78,7 @@ u32 mechanical_hplus_interval(u32 caller,u32 rate,u32 depth,u32 stock)
     if (caller==0x1022b576u) {
         u32 now=micros(),boost=mechanical_hplus_enabled() && supported();
         STORE(released,boost ? now|1u : 0);
-        STORE(period,boost && (previous()&ROOM) ? BOOST_MS : STOCK_MS);
+        STORE(period,boost && (previous()&ROOM) ? boost_ms() : STOCK_MS);
     } else if (caller==0x1031f0beu || caller==0x10398e60u) {
         u32 start=LOAD(released);
         if (!start || micros()-start>=SAME_BURST_US) return stock;
@@ -72,7 +87,7 @@ u32 mechanical_hplus_interval(u32 caller,u32 rate,u32 depth,u32 stock)
 }
 
 /* The stock order of seven gives the second processor two pictures in a row.
- * It needs about 78 ms for each, so at 71 ms the next readout stalls and can
+ * It needs about 78 ms for each, so at 71 or 77 ms the next readout stalls and can
  * damage the picture. Take turns instead. The caller still picks the other side
  * if this one has fewer than two free buffers, which could again make it two in
  * a row. Go back to the stock interval while there is still room on both sides. */

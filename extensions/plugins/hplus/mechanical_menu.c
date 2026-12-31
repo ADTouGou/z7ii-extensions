@@ -64,9 +64,9 @@ static const struct setup_switch_menu *prepare(u32 text,u32 *cell,u32 row,z72_op
 static const unsigned short *help(u32 language,u32 offset)
 {
     (void)offset;
-    if (language==1) return u"机械快门 H+ 连拍约 14 张/秒。\n需使用 1/320 秒或更快的快门、\nFX、仅 RAW（大、12 位）以及\n单点 AF 或手动对焦。";
-    if (language==2) return u"機械快門 H+ 連拍約 14 張/秒。\n需使用 1/320 秒或更快的快門、\nFX、僅 RAW（大、12 位元）以及\n單點 AF 或手動對焦。";
-    return u"About 14 fps in H+. Needs the\nmechanical shutter at 1/320 s or\nfaster, FX, RAW only (L, 12-bit)\nand Single-point AF or MF.";
+    if (language==1) return u"机械快门约 14 张/秒，电子前帘约\n13 张/秒。需使用 1/320 秒或更快、\nFX、仅 RAW（大、12 位）以及\n单点 AF 或手动对焦。";
+    if (language==2) return u"機械快門約 14 張/秒，電子前簾約\n13 張/秒。需使用 1/320 秒或更快、\nFX、僅 RAW（大、12 位元）以及\n單點 AF 或手動對焦。";
+    return u"About 14 fps mechanical, 13 fps\nelectronic front-curtain. Needs\n1/320 s or faster, FX, RAW only\n(L, 12-bit), Single-point or MF.";
 }
 
 static const struct z72_feature_setup menu={
