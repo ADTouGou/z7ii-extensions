@@ -1,8 +1,19 @@
 # 开发者模式下查看日志和卡上文件
 
-在机身设定菜单开启「开发者模式」，用 MTP/PTP 连接电脑。当前运行的**功能组合**须包含 v0.49.0 新增的 USB 日志和文件服务。仅更新电脑脚本或切回不带服务的旧组合时，相机无法响应这两组命令。Windows 使用 Python 3.12 和 `comtypes`。从仓库根目录运行下列命令。
+在机身设定菜单开启「开发者模式」，用 MTP/PTP 连接电脑。ztools 的双卡文件管理由卡载入口提供，卸载正式模块后仍可使用。
+
+## 在 ztools 里管理双卡文件
+
+Windows 版 ztools v0.4.0 起可通过 v0.49.0 卡载入口管理两张卡。在「相机 USB 模块管理 → 相机卡上文件」选择 A 卡（CFexpress／XQD）或 B 卡（SD）。操作前核对卡槽和当前目录。 [首次安装与模块管理](developer-mode.md#在-ztools-里通过-usb-管理正式模块)
+
+- 打开目录后，可保存单个文件或整个文件夹到电脑。请选择新的本地名称。
+- 在当前目录上传文件或新建文件夹。普通文件可重命名、替换或删除，替换和删除需要确认。
+- 上传时先写入同目录的临时文件，回读校验通过后再改名。若提示保留了原文件备份，请按提示路径保存 `.BAK` 文件。
+- 根目录的模块 BIN、`Z72DEV` 和管理配置受保护。请在「正式模块」区升级、卸载或重装。
 
 ## 诊断日志
+
+下列 `log` 和 `file` 命令要求当前运行的功能组合包含 v0.49.0 新增的 USB 日志和文件服务。从仓库根目录运行命令，Windows 使用 Python 3.12 和 `comtypes`。
 
 | 命令 | 结果 |
 | --- | --- |
@@ -30,7 +41,7 @@
 
 ## A 卡和 B 卡
 
-路径以 `A:/` 或 `B:/` 开头，省略盘符时从启动卡根目录解析。目录路径以 `/` 结尾，或使用 `--list`。文件操作只读，不限定扩展名。文件和目录下载都使用不存在的电脑路径。
+路径以 `A:/` 或 `B:/` 开头，省略盘符时从启动卡根目录解析。目录路径以 `/` 结尾，或使用 `--list`。命令行的 `file` 操作只读，支持任意扩展名。文件和目录下载都使用不存在的电脑路径。
 
 ```sh
 python -B tools/z72_dev.py file A:/
@@ -47,9 +58,20 @@ python -B tools/z72_dev.py file B:/TEST/trace.txt --follow
 
 跟踪模式每次采样后释放 USB，再等待一秒。目录跟踪显示当前层的条目、大小等变化，文件跟踪显示尾部窗口的变化，无法保证捕获两次采样之间被覆盖的数据。切包或出现待启动记录时停止跟踪。排队情况用 `python -B tools/z72_dev.py usb-status` 查看。
 
-开发者模式下，已连接的电脑可以读取两张卡上的照片、设置和异常记录。仅连接可信电脑，使用结束后关闭开发者模式。
+开发者模式下，已连接的电脑可以读取两张卡上的照片、设置和异常记录，也可以修改或删除普通文件。仅连接可信电脑，使用结束后关闭开发者模式。
 
 ## English
+
+### Manage both cards in ztools
+
+With the v0.49.0 card loader, enable **Developer mode** and connect over USB. File management remains available after you uninstall the stable modules. In ztools v0.4.0 or later on Windows, open **Camera USB Modules → Camera Card Files**. Check the selected slot and folder before making changes. Card A takes CFexpress/XQD and card B takes SD. [Setup and module management](developer-mode.md#manage-stable-modules-in-ztools)
+
+- Save a file or a whole folder to a new destination on the computer.
+- Upload a file or create a folder in the current directory. You can rename, replace or delete ordinary files. Replacement and deletion require confirmation.
+- Uploads go to a temporary file in the same folder. The camera reads the file back and verifies it before renaming it. If ztools reports a retained backup, save the original from the displayed `.BAK` path.
+- Root module BIN files, `Z72DEV` and management settings are protected. Use the module controls for updates, removal and reinstallation.
+
+### Command-line tools
 
 With the v0.49.0 feature pair running, turn on **Developer mode** in the Setup Menu and connect one Z 7II over MTP/PTP. Run the commands below from the repository root with Python 3.12. Windows uses `comtypes` with the built-in MTP driver. Linux uses PyUSB. Both commands depend on the running feature pair, so switching to an older or standalone pair can make them unavailable.
 
@@ -72,8 +94,8 @@ Export promptly. The decimal `clock` and hexadecimal `time` fields count seconds
 
 ### Files on both cards
 
-**Files.** Prefix a path with `A:/` or `B:/`. Without a drive, the tool starts at the root of the startup card. End directory paths with a slash or pass `--list`. Use `--download` with a new local path to copy an entire file or directory tree. Files are read-only. The full card path must fit in 255 UTF-8 bytes. If a long name fails, try the short alias shown in the listing.
+**Files.** Prefix a path with `A:/` or `B:/`. Without a drive, the tool starts at the root of the startup card. End directory paths with a slash or pass `--list`. Use `--download` with a new local path to copy an entire file or directory tree. The `file` command is read-only. The full card path must fit in 255 UTF-8 bytes. If a long name fails, try the short alias shown in the listing.
 
 Previews default to 4096 bytes. Select 1 to 65536 bytes with `--length`. Use `--follow` to watch the tail of a file or changes to the immediate directory listing. The tool releases USB between samples and waits one second. It can miss changes overwritten between samples. Stop with Ctrl+C.
 
-**Privacy.** Developer mode gives the connected computer read access to both cards, including photos, settings and exception records. Use a trusted computer and switch the mode off when finished.
+**Privacy.** Developer mode gives the connected computer read access to both cards, including photos, settings and exception records. It also allows changes to ordinary files, including deletion. Use a trusted computer and switch the mode off when finished.

@@ -28,7 +28,7 @@
 
 **待机后可以直接按 MENU 吗？** r5.1 可以。若菜单已显示，加载完成后可重新打开。r5 请先半按快门回到取景，再按 MENU。
 
-**每次更新都要刷机吗？** 已安装 r5 或 r5.1 时，更新卡上的四个 BIN 即可。
+**每次更新都要刷机吗？** 已安装 r5 或 r5.1 时，可直接更新卡上的四个 BIN。使用 v0.49.0 卡载入口后，也可用 Windows 版 ztools v0.4.0 通过 USB 更新正式模块。
 
 **独立内存怎么分配？** v0.46.0 起，主模块镜像、BSS 和 [SDK 工作缓冲](../extensions/sdk/core/work_buffer.h)共用 `0xAC200000–0xAF0FFFFF`（47 MiB），读卡暂存使用 `0xAF100000–0xAF1FFFFF`（1 MiB）。副核模块使用 `0xC0100000–0xC0FFFFFF`（15 MiB）。主副核均沿用 r5 的原厂内存池容量。
 
@@ -38,7 +38,7 @@
 - 预拍沿用原厂影像池。Open Gate 录制时追加的帧和 64 MiB LUT 直查表也保留原有影像池分配方式。
 - 无线辅助程序、浏览器相册和 FTP 的大容量发送缓冲，以及机内合成的跨核回写缓冲，需要使用对应处理器都能访问的共享地址。
 
-**为什么没有显示扩展菜单，或者显示的还是旧版本？** 先检查四个 BIN 是否来自同一个版本、是否都在同一张卡的根目录。两张卡都可用且都有 `Z72APP.BIN` 时，r5 优先 SD，r5.1 优先 CFexpress／XQD。版本页的 `BIN: SD` 表示 SD 卡，`BIN: CFB` 表示 CFexpress／XQD 卡。
+**为什么没有显示扩展菜单，或者显示的还是旧版本？** 如果用过 USB 安装或卸载，先在 ztools 的「相机 USB 模块管理」里查看正式模块选择和当前运行版本。USB 卸载后可在此重装。手动安装时，请检查四个 BIN 是否来自同一版本、是否都在同一张卡的根目录。两张卡都可用且都有 `Z72APP.BIN` 时，r5 优先 SD，r5.1 优先 CFexpress／XQD。版本页的 `BIN: SD` 表示 SD 卡，`BIN: CFB` 表示 CFexpress／XQD 卡。
 
 **设置和日志保存在哪里？** 保存在实际加载模块的那张卡上。exFAT 卡使用 `EXTENSIONS/`，FAT32 卡使用 `Z72EXT/`。更新时保留这个目录。
 
@@ -46,7 +46,7 @@
 
 **如何启用开发者模式？** 从 v0.47.0 起，在设定菜单最下面选择「开发者模式」。v0.49.0 起，繁体中文界面显示「開發者模式」，非中文界面显示「Developer mode」。默认 OFF。开关和 USB 上传的试启动包保存在启动卡上。v0.48.0 起可用 `deploy` 直接换包，只需重启一次。试用结束后，确认 `boot-status` 中的 `queued` 为空，再用 `restart` 回到稳定组合。 [使用说明](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/developer-mode.md)
 
-v0.49.0 起，开启开发者模式会允许已连接的电脑读取两张卡的文件。请仅连接可信电脑，用完后关闭。 [USB 日志与文件](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/usb-files.md)
+v0.49.0 起，开启开发者模式会允许已连接的电脑读写两张卡上的普通文件并管理正式模块。请仅连接可信电脑，用完后关闭。 [USB 日志与文件](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/usb-files.md)
 
 **怎么退回上一个版本？** 等待写卡结束，关机并取出电池。移走这次安装的四个 BIN，再把备份的上一版文件恢复到卡根目录。
 
@@ -76,7 +76,7 @@ Starting with v0.46.0, if opening either main or secondary module file on SD fai
 
 **Can I wake the camera with MENU?** Yes on r5.1. Reopen the menu if it appeared before loading finished. On r5, half-press the shutter to enter live view before pressing MENU.
 
-**Do I need to flash the firmware for every update?** If r5 or r5.1 is already installed, just update the four BIN files on the card.
+**Do I need to flash the firmware for every update?** With r5 or r5.1 installed, update the four BIN files on the card. With the v0.49.0 loader, you can also update stable modules over USB in ztools v0.4.0 on Windows.
 
 **How is dedicated memory allocated?** Starting with v0.46.0, the main image, BSS and [SDK work buffers](../extensions/sdk/core/work_buffer.h) share `0xAC200000–0xAF0FFFFF` (47 MiB), and card read staging uses `0xAF100000–0xAF1FFFFF` (1 MiB). The secondary module uses `0xC0100000–0xC0FFFFFF` (15 MiB). Both processors keep their r5 factory pool sizes.
 
@@ -86,7 +86,7 @@ Starting with v0.46.0, if opening either main or secondary module file on SD fai
 - Pre-capture continues to use the factory image pool. Extra frames allocated during Open Gate recording and the 64 MiB direct lookup table also retain their original image pool allocations.
 - The wireless service, large TCP send buffers for the browser gallery and FTP, and direct write-back buffers for in-camera merging require shared addresses that both processors involved can access.
 
-**Why is the extension menu missing or the version still old?** Check that all four BIN files come from the same release and are in the root of the same card. When both cards are ready and contain `Z72APP.BIN`, r5 prefers SD and r5.1 prefers CFexpress/XQD. On the version screen, `BIN: SD` means SD and `BIN: CFB` means CFexpress or XQD.
+**Why is the extension menu missing or the version still old?** After a USB installation or removal, check the selected and running modules in **Camera USB Modules** in ztools. Reinstall there after USB removal. For manual installations, check that all four BIN files come from the same release and are in the root of the same card. When both cards are ready and contain `Z72APP.BIN`, r5 prefers SD and r5.1 prefers CFexpress/XQD. On the version screen, `BIN: SD` means SD and `BIN: CFB` means CFexpress or XQD.
 
 **Where are settings and logs stored?** They stay on the card that loaded the module, in `EXTENSIONS/` on exFAT cards or `Z72EXT/` on FAT32 cards. Keep that folder when updating.
 
@@ -94,6 +94,6 @@ Starting with v0.46.0, if opening either main or secondary module file on SD fai
 
 **How do I enable Developer mode?** Select **Developer mode** at the bottom of the Setup Menu. In v0.47.0 and v0.48.0, look for **开发者模式** in all languages. It defaults to OFF. The startup card holds the setting and trial pairs staged over USB. From v0.48.0, use `deploy` to switch directly between trials with one restart. To return to the stable pair, check that `boot-status` shows an empty `queued` field, then run `restart`. [Developer mode guide](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/developer-mode.md#english)
 
-In v0.49.0 and later, Developer mode lets a connected computer read files on both cards. Use a trusted computer and turn the mode off when finished. [USB logs and files](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/usb-files.md#english)
+In v0.49.0 and later, Developer mode lets a connected computer manage stable modules and read, write or delete ordinary files on either card. Use a trusted computer and turn the mode off when finished. [USB logs and files](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/usb-files.md#english)
 
 **How do I go back to the previous version?** Wait for card activity to stop, turn off the camera, and remove the battery. Remove the four BIN files you just installed and restore the previous files from your backup to the card root.

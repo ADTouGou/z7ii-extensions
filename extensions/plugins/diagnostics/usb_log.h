@@ -1,14 +1,7 @@
 /* SPDX-License-Identifier: MIT */
 /* Included by export.c. Numbered diagnostics stay on the module card. */
-enum { LOG_USB=0x94e6, LOG_SNAPSHOT=1, LOG_EXPORT, LOG_LIST, LOG_READ,
-       PATH_PART, FILE_RANGE, DIRECTORY, FILE_CHUNK=65536,
-       LOG_OK=0, LOG_ABSENT, LOG_IO, LOG_FULL, LOG_BUSY, LOG_CHUNK=16384 };
-struct log_reply {
-    u32 magic,version,status,action,index,kind,total,offset;
-    u32 total_high,offset_high,count,more,reserved[4];
-    unsigned char data[FILE_CHUNK+64];
-};
-
+#include "usb_file_protocol.h"
+enum { LOG_USB=0x94e6, LOG_SNAPSHOT=1, LOG_EXPORT, LOG_LIST, LOG_READ, LOG_CHUNK=16384 };
 #include "usb_files.h"
 
 /* The PTP task owns the scan until the synchronous file service returns. */

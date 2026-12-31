@@ -89,6 +89,10 @@ r5.1 支持按 MENU 唤醒并加载模块。请配合 v0.49.0 或更新的卡包
 
 > **从 SD 卡加载模块时**，相机从待机唤醒后，请等待读卡模块完成初始化。根据 SD 卡性能，通常需要 **1–10 秒**。若暂时看不到扩展菜单，稍后重新打开「设定菜单」查看。[常见问题](card-installation.md#快速问答)
 
+### 通过 USB 更新正式模块
+
+装好 v0.49.0 的四个 BIN 后，在「设定菜单」开启「开发者模式」，用 USB 连接 Windows 电脑，打开 ztools v0.4.0 或更新版本的「相机 USB 模块管理」。核对启动卡后即可更新、卸载或重新安装正式模块。USB 卸载保留卡载入口。若要管理照片和其他普通文件，在「相机卡上文件」中选择目标卡。 [操作说明](developer-mode.md#在-ztools-里通过-usb-管理正式模块)
+
 ### 配置目录
 
 在「自定义固件版本」中用 `BIN: SD` 或 `BIN: CFB` 确认本次加载卡。从 v0.33.2 起，配置目录由这张卡的文件系统决定。
@@ -207,6 +211,10 @@ Turn on the camera and open **Setup Menu → Custom firmware version** to check 
 Host r5.1 can load modules when you wake the camera with MENU. Use v0.49.0 or newer card modules. On r5, half-press the shutter to enter live view first.
 
 > **If you load modules from SD**, allow **1–10 seconds** after wake-up for the card reader to initialize. The time varies with SD card performance. If the extension menus are missing, reopen **Setup Menu** after the wait. [Quick Q&A](card-installation.md#quick-qa)
+
+### Update stable modules over USB
+
+After installing all four v0.49.0 BIN files, enable **Developer mode** in the Setup Menu. Connect the camera to a Windows PC and open **Camera USB Modules** in ztools v0.4.0 or later. Check the startup card before updating, uninstalling or reinstalling stable modules. USB removal keeps both loaders on the card. To manage photos and other files, choose the target slot under **Camera Card Files**. [Instructions](developer-mode.md#manage-stable-modules-in-ztools)
 
 ### Settings folder
 

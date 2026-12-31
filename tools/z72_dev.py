@@ -208,7 +208,7 @@ def stage(directory, card):
     main_image, slave_image, result = read_pair(directory)
     bundle = struct.pack('<4sIII', b'Z72P', 1, len(main_image), len(slave_image)) + main_image + slave_image
     checksum = crc32(bundle)
-    stage_id = secrets.randbelow(0xFFFFFFFF) + 1
+    stage_id = secrets.randbelow(0xFFFFFFFE) + 1  # 0xFFFFFFFF selects the root module pair.
     slot = int(card == 'sd')
     drive = 'B' if slot else 'A'
     intended = f'{drive}:\\Z72DEV\\{stage_id:08X}.PAK'

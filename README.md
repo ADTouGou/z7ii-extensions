@@ -152,7 +152,8 @@ macOS 用户可在本机[构建 Z7II Tools 和五个独立命令行工具](tools
 | [菜单本地化](docs/menu-localization.md)                   | 扩展设置支持简体中文、繁体中文和英文标签                                            |
 | [功能开关](docs/feature-modules.md)                       | 在设定菜单逐项勾选或批量启停 62 项扩展，拔插电池后应用                               |
 | [导出日志](docs/firmware-version.md#导出日志--export-log) | 将启动、对焦框和录像等诊断信息保存到模块加载卡                                      |
-| [开发者模式](docs/developer-mode.md) | 默认关闭。通过 USB 上传并校验主副 E6 模块，重启一次即可切换试用包。用 [agent usb 开发者模式调试 skill](docs/developer-mode.md#agent-usb-开发者模式调试-skill)自动排队、切包、采集并回到稳定组合。支持[查看诊断、下载异常记录和只读访问双卡文件](docs/usb-files.md)。 |
+| [相机 USB 模块管理](docs/developer-mode.md#在-ztools-里通过-usb-管理正式模块) | 开启开发者模式，用 Windows 版 [ztools](https://github.com/JKWTCN/ztools) 查看每张卡的模块版本，升级、卸载或重装启动卡上的正式模块，也可[读写双卡文件](docs/usb-files.md#在-ztools-里管理双卡文件)。 |
+| [开发者模式](docs/developer-mode.md) | 默认关闭。通过 USB 上传并校验主副 E6 模块，重启一次即可切换试用包。用 [agent usb 开发者模式调试 skill](docs/developer-mode.md#agent-usb-开发者模式调试-skill)自动排队、切包、采集并回到稳定组合。支持[查看诊断、下载异常记录和通过命令行读取双卡文件](docs/usb-files.md)。 |
 
 ### 回放与传输
 

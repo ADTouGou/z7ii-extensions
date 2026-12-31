@@ -8,6 +8,18 @@
 
 从 v0.49.0 起，设定菜单中的这一行和子菜单标题随相机语言切换。简体中文显示「开发者模式」，繁体中文显示「開發者模式」，其他语言显示「Developer mode」。切换语言后立即生效。v0.47.0 和 v0.48.0 始终显示简体中文。
 
+## 在 ztools 里通过 USB 管理正式模块
+
+首次使用请把 v0.49.0 发布包的四个 BIN 一起复制到实际启动卡的根目录。Windows 版 ztools v0.4.0 起内置 USB 通信，直接运行 `ztools.exe` 即可。开发脚本与 ztools 各自访问相机，使用 ztools 前请先结束其他 USB 任务。 [下载 ztools](https://github.com/JKWTCN/ztools/releases/latest)
+
+1. 开启「开发者模式」，用 USB 连接一台 Z 7II，打开「相机 USB 模块管理」。页面会标明启动卡、当前运行版本，以及 A 卡（CFexpress／XQD）和 B 卡（SD）各自的模块版本、文件大小和缺失文件。
+2. 在「正式模块」里从 GitHub、本地 ZIP 或四个 BIN 所在的文件夹更新。相机将主副核模块写入启动卡的 `Z72DEV` 目录，回读校验后保存选择并重启。请保持供电和 USB 连接，等待 ztools 确认双核就绪。
+3. 选择「卸载模块」并确认后，相机会清理正式包及根目录的 `Z72MAIN.BIN` 和 `Z72SMAIN.BIN`，保留 `Z72APP.BIN`、`Z72SLV.BIN` 和开发者模式设置。下次插线后即可在同一页面重装。
+
+如果操作中断，请重新连接并刷新相机状态，按页面提示选择「完成待处理变更」。USB 安装或卸载后，启动卡上的 `USBREL.CFG` 会记录正式模块选择，后续请在 ztools 中管理。切换「相机卡上文件」中的卡槽仅改变文件操作的目标。 [双卡文件管理](usb-files.md#在-ztools-里管理双卡文件)
+
+## 命令行工具
+
 从仓库根目录运行命令。Windows 使用 Python 3.12 和 `comtypes`，通过系统 MTP 驱动控制试启动，以下示例可将 `python3` 换成 `python`。Linux 使用 PyUSB。使用 WSL 时，确保重启后 USB 设备能重新接入同一环境。请只连接一台 Z 7II。
 
 ## USB 日志与文件
@@ -108,6 +120,18 @@ For automatic USB restarts on R5.1, use v0.49.0 or newer modules and matching to
 At the bottom of the Setup Menu, set **Developer mode** to ON and press OK. The switch defaults to OFF and is saved on the startup card. Connect one Z 7II over MTP/PTP.
 
 Starting with v0.49.0, the menu item and submenu title update as soon as you change the camera language. They read **开发者模式** in Simplified Chinese, **開發者模式** in Traditional Chinese and **Developer mode** in all other languages. In v0.47.0 and v0.48.0, the label is always **开发者模式**.
+
+### Manage stable modules in ztools
+
+For initial setup, copy all four BIN files from v0.49.0 to the root of the startup card. Windows builds of ztools v0.4.0 and later include USB support in `ztools.exe`. Finish any USB tasks in the developer tools before connecting from ztools. The app accesses the camera independently. [Download ztools](https://github.com/JKWTCN/ztools/releases/latest)
+
+1. Enable **Developer mode**, connect one Z 7II over USB and open **Camera USB Modules**. Check the startup card, running version, and the version, file sizes and missing files on cards A (CFexpress/XQD) and B (SD).
+2. Update from GitHub, a local ZIP or a folder containing all four BIN files. The camera writes the paired modules to `Z72DEV` on the startup card, verifies the copy and restarts. Keep power and USB connected until ztools verifies both processors.
+3. Confirm **Uninstall Modules** to remove the stable package and the root files `Z72MAIN.BIN` and `Z72SMAIN.BIN`. The camera retains `Z72APP.BIN`, `Z72SLV.BIN` and the Developer mode setting. Reconnect over USB to reinstall from the same page.
+
+After an interruption, reconnect and refresh the status. Choose **Finish Pending Change** if prompted. USB installation and removal store the module selection in `USBREL.CFG` on the startup card. Use ztools for subsequent changes. The slot selected under **Camera Card Files** applies only to file operations. [Manage both cards](usb-files.md#manage-both-cards-in-ztools)
+
+### Command-line tools
 
 Use Python 3.12 from the repository root. Windows can use `comtypes` with the built-in MTP driver for trial commands. Linux uses PyUSB. With WSL, make sure the device reconnects to the same environment after each restart. The `status`, `preview` and `capture` commands use PyUSB. The last two also require gphoto2.
 

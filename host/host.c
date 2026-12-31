@@ -506,6 +506,31 @@ static int retry_card_load(int slot,u32 status)
     return status==READ_FAILED || (slot==Z72_LOAD_SLOT_SD && status==NO_FILE);
 }
 
+#ifdef Z72_CARD_DEV_PAIR
+static u32 load_pair(int slot,const struct z72_dev_pair *pair,struct load_diagnostics *d,
+                     u32 retries,u32 retry_ms)
+{
+    u32 status=stage_slave(slot,pair->path,Z72_PAIR_HEADER+pair->main_bytes,pair->slave_bytes,d);
+    for (u32 retry=0;retry<retries && retry_card_load(slot,status);++retry) {
+        delay(retry_ms);
+        status=stage_slave(slot,pair->path,Z72_PAIR_HEADER+pair->main_bytes,pair->slave_bytes,d);
+    }
+    if (!status) {
+        card_api.slave=file_reads(d);
+        status=load(pair->path,d,Z72_PAIR_HEADER,pair->main_bytes);
+        for (u32 retry=0;retry<retries && retry_card_load(slot,status);++retry) {
+            delay(retry_ms);
+            status=load(pair->path,d,Z72_PAIR_HEADER,pair->main_bytes);
+        }
+    }
+    if (status!=LOADED) {
+        slave_file.bytes=0;
+        z72_clean_to_poc(&slave_file,sizeof(slave_file));
+    }
+    return status;
+}
+#endif
+
 u32 z72_main(const struct z72_api *parent_api)
 {
     if (parent_api->abi!=Z72_ABI || parent_api->size<sizeof(*parent_api) ||
@@ -525,31 +550,23 @@ u32 z72_main(const struct z72_api *parent_api)
     z72_dev_boot_init((u32)slot);
     struct z72_dev_pair pair;
     if (z72_dev_take_trial(&pair)) {
-        u32 trial=stage_slave(slot,pair.path,Z72_PAIR_HEADER+pair.main_bytes,pair.slave_bytes,&diagnostics);
-        for (u32 retry=0;retry<retries && retry_card_load(slot,trial);++retry) {
-            delay(retry_ms);
-            trial=stage_slave(slot,pair.path,Z72_PAIR_HEADER+pair.main_bytes,pair.slave_bytes,&diagnostics);
-        }
-        if (!trial) {
-            card_api.slave=file_reads(&diagnostics);
-            trial=load(pair.path,&diagnostics,Z72_PAIR_HEADER,pair.main_bytes);
-            for (u32 retry=0;retry<retries && retry_card_load(slot,trial);++retry) {
-                delay(retry_ms);
-                trial=load(pair.path,&diagnostics,Z72_PAIR_HEADER,pair.main_bytes);
-            }
-        }
+        u32 trial=load_pair(slot,&pair,&diagnostics,retries,retry_ms);
         if (trial==LOADED || trial==MODULE_FAILED) {
-            if (trial!=LOADED) {
-                slave_file.bytes=0;
-                z72_clean_to_poc(&slave_file,sizeof(slave_file));
-            }
             z72_dev_boot_result(pair.id,trial==LOADED ? pair.id : 0,trial);
             z72_dev_usb_start(0);
             return 0;
         }
-        slave_file.bytes=0;
-        z72_clean_to_poc(&slave_file,sizeof(slave_file));
         for (u32 i=0;i<sizeof(diagnostics)/4u;++i) ((volatile u32 *)&diagnostics)[i]=0;
+    }
+    u32 release=z72_dev_release_at_boot();
+    if (release!=Z72_DEV_RELEASE_LEGACY) {
+        u32 status=NO_FILE;
+        if (release && z72_dev_open_release(release,&pair))
+            status=load_pair(slot,&pair,&diagnostics,retries,retry_ms);
+        if (status!=LOADED) show_load_failure(release ? "USB: module load failed" : "USB: no modules installed");
+        z72_dev_boot_result(0,0,status);
+        z72_dev_usb_start(status==LOADED ? 0 : failure_menu.rows);
+        return 0;
     }
 #endif
     int aspec=0;
