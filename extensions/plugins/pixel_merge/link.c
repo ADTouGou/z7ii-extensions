@@ -20,7 +20,8 @@ typedef z72_u32 u32;
 
 enum {
     LINK_CAPACITY=128, LINK_RING=128, LINK_MAGIC=0x314b4c4du, LINK_MISSING=0x043a0084u,
-    LINK_BLOCK=0x10000, LINK_BLOCKS=5, PLAYBACK_TRIES=20
+    LINK_BLOCK=0x10000, LINK_BLOCKS=5, PLAYBACK_TRIES=20,
+    LINK_START_MS=2000          /* after power-up, before the worker looks at the cards */
 };
 _Static_assert(!(LINK_RING&(LINK_RING-1)),"The ring index is masked");
 _Static_assert(MERGE_LINK_PATH_SIZE==27,"The record layout is stored on the card");
@@ -52,6 +53,7 @@ static struct link_token pending,ring[LINK_RING];
 static u32 head,tail;
 static u32 table_lock,card_lock,ready,busy;
 static u32 deleting,delete_count;
+static u32 started;
 static u32 deleted,kept,dropped;
 static struct link_buffer buffers[2];
 static u32 active_bank;
@@ -623,6 +625,7 @@ static void link_step(void)
 static void link_worker(void *unused)
 {
     (void)unused;
+    link_sleep(LINK_START_MS);
     for (;;) {
         link_sleep(250);
         link_step();
@@ -634,6 +637,7 @@ void merge_link_collect(struct z72_diagnostic_log *log)
 {
     z72_diagnostics_u32(log,"ready",LOAD(ready));
     z72_diagnostics_u32(log,"watch",(u32)z72_card_watch_ready());
+    z72_diagnostics_u32(log,"started",started);
     z72_diagnostics_u32(log,"links",links);
     z72_diagnostics_u32(log,"queued",LOAD(head)-LOAD(tail));
     z72_diagnostics_u32(log,"unsaved",LOAD(owed));
@@ -643,17 +647,18 @@ void merge_link_collect(struct z72_diagnostic_log *log)
     merge_import_collect(log);
 }
 
-static void link_update(void)
+/* At startup, and again from the GUI task while the other core is busy. The camera may go
+ * straight to the menu or to playback, so this cannot wait for the first live view. */
+void merge_link_start(void)
 {
-    static int started;
     if (!LOAD(ready) || z72_card_watch_install()!=Z72_INLINE_READY || started) return;
     started=1;
-    link_start_task(link_worker); /* Without it the big files just stay. */
+    if (link_start_task(link_worker)) started=2; /* Without it the big files just stay. */
 }
 
 static const struct z72_delete_observer link_observer={link_before,link_after};
 static const struct z72_diagnostics_source link_diagnostics={"merge_link",merge_link_collect};
 __attribute__((visibility("hidden"))) const struct z72_feature z72_merge_link={
-    .load_settings=load_index,.update_live=link_update,.deletes=&link_observer,
+    .load_settings=load_index,.install_hooks=merge_link_start,.update_live=merge_link_start,.deletes=&link_observer,
     .observe_shutter=merge_import_touch,.diagnostics=&link_diagnostics
 };

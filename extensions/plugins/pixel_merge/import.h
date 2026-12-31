@@ -18,6 +18,8 @@ void merge_import_forget(const char *path);
 void merge_import_skip(const char *path);
 /* Merge worker, after a new link: look at the cards again. */
 void merge_import_wake(void);
+/* The link worker has seen the cards in their slots: merge_import_all may run. */
+int merge_import_ready(void);
 /* Merge worker, asked from the menu: the same for every such file at once, without waiting for
  * an idle camera. report: the number of the file, the files in all, percent of this file. */
 struct merge_import_total { unsigned shown,failed,total,stopped; };

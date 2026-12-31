@@ -368,7 +368,7 @@ static void forget_ram(void)
     deleting=delete_count=deleted=kept=dropped=0;
     /* import.c */
     memset(cards,0,sizeof(cards)); memset(skips,0,sizeof(skips));
-    skip_count=delay=finished=touched=halted=tries=tried_key=cancels=0;
+    looked=skip_count=delay=finished=touched=halted=tries=tried_key=cancels=0;
     found=imported=skipped=failure=camera=wanted=adopted=0;
 }
 static void reboot(void) { forget_ram(); load_index(); }
@@ -941,6 +941,18 @@ static void test_asked(void)
     t=ask();
     TOTAL(t,1,0,1); CHECK(saves==2); CHECK(cards[1].age>=IMPORT_CONFIRM);
     on_sleep=0;
+
+    reset("ready only when the link worker has seen the cards");
+    watch_ready=0;
+    ticks(3); CHECK(!merge_import_ready());
+    watch_ready=1; CHECK(!merge_import_ready());
+    ticks(1); CHECK(merge_import_ready());
+    ready_letter[1]=0; CHECK(!merge_import_ready());
+    ticks(1); CHECK(merge_import_ready());
+    reset("no card known yet is not the same as no card");
+    ready_letter[0]=ready_letter[1]=0;
+    CHECK(!merge_import_ready());
+    ticks(1); CHECK(merge_import_ready());
 
     reset("a save in the background keeps the camera awake");
     put_name("PS000001.DNG");

@@ -111,7 +111,7 @@ static void show_earlier(void)
     /* A deleted photo whose merge is still to be deleted must not come back. */
     int settled=0;
     for (unsigned i=0;i<SETTLE_TRIES && !merge_stop_requested();++i) {
-        settled=!merge_link_import_blocked() && !merge_link_busy();
+        settled=merge_import_ready() && !merge_link_import_blocked() && !merge_link_busy();
         if (settled) break;
         merge_sleep(50);
     }

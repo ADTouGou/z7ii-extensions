@@ -41,6 +41,8 @@ static inline int merge_tail_root(unsigned root,unsigned size)
 int merge_link_add(z72_u32 proxy_id,const struct merge_big_file *file);
 /* A linked delete is running. A merge waits for it before writing. */
 int merge_link_busy(void);
+/* Watch the cards and start the link worker, once. Startup and GUI task. */
+void merge_link_start(void);
 void merge_link_collect(struct z72_diagnostic_log *log);
 
 /* For the importer (import.c), which runs on the link worker. */

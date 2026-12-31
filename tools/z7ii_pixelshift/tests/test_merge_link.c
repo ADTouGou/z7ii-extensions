@@ -187,12 +187,14 @@ static char link_ready_drive(unsigned card) { return ready_letter[card]; }
 static int link_powering_off(void) { return power_off; }
 static int link_merge_active(void) { return merging; }
 static void link_sleep(unsigned milliseconds) { (void)milliseconds; }
-static int link_start_task(void (*worker)(void *)) { (void)worker; return 1; }
+static int workers;
+static int link_start_task(void (*worker)(void *)) { (void)worker; ++workers; return 1; }
 /* The importer has its own test (test_merge_import.c). */
 void merge_import_step(void) {}
 void merge_import_touch(z72_u32 event) { (void)event; }
 void merge_import_collect(struct z72_diagnostic_log *log) { (void)log; }
-enum z72_inline_result z72_card_watch_install(void) { return Z72_INLINE_READY; }
+static enum z72_inline_result watch_gives=Z72_INLINE_READY;
+enum z72_inline_result z72_card_watch_install(void) { return watch_gives; }
 int z72_card_watch_ready(void) { return watch_ready; }
 z72_u32 z72_card_handle(z72_u32 card) { return handles[card]; }
 z72_u32 z72_card_generation(z72_u32 card) { return generation[card]; }
@@ -739,8 +741,22 @@ static void test_worker(void)
     busy=1; CHECK(merge_link_busy()); busy=0;
 }
 
+/* The camera may go straight to the menu: no live view is needed to start. */
+static void test_start(void)
+{
+    reset("start");
+    CHECK(z72_merge_link.install_hooks==merge_link_start);
+    CHECK(z72_merge_link.update_live==merge_link_start);
+    started=0; workers=0; watch_gives=Z72_INLINE_BUSY;
+    merge_link_start(); CHECK(!workers);
+    watch_gives=Z72_INLINE_READY;
+    merge_link_start(); CHECK(workers==1);
+    merge_link_start(); CHECK(workers==1); CHECK(started==2);
+}
+
 int main(void)
 {
+    test_start();
     test_baseline();
     test_copy_mismatch();
     test_cards();

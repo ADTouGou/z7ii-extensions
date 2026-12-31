@@ -3,6 +3,7 @@
 #include "feature_labels.h"
 #include "features.h"
 #include "gallery.h"
+#include "link.h"
 #include "menu_font.h"
 #include "menu_input.h"
 #include "pixel_merge.h"
@@ -406,6 +407,7 @@ static void merge_menu_update(void)
     }
     if (view==MERGE_MENU_FORMAT) return;
     struct merge_status state=merge_get_status();
+    if (earlier && state.state==MERGE_SETTLING) merge_link_start();
     if (view==MERGE_MENU_PROGRESS && state.cancel && state.state==MERGE_IDLE) {
         /* A request that came too late leaves a saved file or an error to report. */
         if (state.result==MERGE_CANCELLED && !earlier) {

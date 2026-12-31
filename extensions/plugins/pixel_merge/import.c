@@ -15,6 +15,7 @@
 
 typedef z72_u32 u32;
 #define LOAD(x) __atomic_load_n(&(x),__ATOMIC_ACQUIRE)
+#define STORE(x,v) __atomic_store_n(&(x),v,__ATOMIC_RELEASE)
 
 /* One call of merge_import_step is one tick of the link worker, 250 ms. */
 enum {
@@ -50,6 +51,8 @@ static int (*asked_stop)(void);
 static void (*asked_report)(unsigned number,unsigned total,unsigned percent);
 static void (*asked_parallel)(void (*run)(void *,unsigned),void *arg);
 static u32 asked_number,asked_total;
+static struct merge_import_total asked_last;
+static u32 looked;          /* the link worker has looked at the slots */
 
 /* ---- the directory ---- */
 
@@ -399,6 +402,7 @@ void merge_import_step(void)
         delay=IMPORT_SETTLE;
         tried_key=~0u;
     }
+    STORE(looked,1);
     if (halted) return;
     if (finished!=merge_link_finished() || __atomic_exchange_n(&wanted,0,__ATOMIC_ACQUIRE)) {
         finished=merge_link_finished();
@@ -424,6 +428,14 @@ void merge_import_step(void)
 }
 
 /* ---- all at once ---- */
+
+int merge_import_ready(void)
+{
+    if (!merge_link_import_ready() || !LOAD(looked)) return 0;
+    for (u32 card=0;card<2;++card)
+        if (link_ready_drive(card)!=cards[card].drive) return 0;
+    return 1;
+}
 
 /* 1: work for merge_import_all. -1: it cannot be told. 0: playback shows it already. */
 static int asked_work(const char *path,u32 card,u32 key)
@@ -524,6 +536,7 @@ done:
     asked_stop=0;
     asked_report=0;
     asked_parallel=0;
+    asked_last=sum;
     return sum;
 }
 
@@ -538,6 +551,10 @@ void merge_import_collect(struct z72_diagnostic_log *log)
     z72_diagnostics_text(log,"import_failure",stages[failure]);
     z72_diagnostics_u32(log,"import_pending",cards[0].pending+2*cards[1].pending);
     z72_diagnostics_u32(log,"import_halted",halted);
+    z72_diagnostics_u32(log,"viewer",(u32)merge_adopt_ready());    /* playback accepts merged files */
+    z72_diagnostics_u32(log,"asked_total",asked_last.total);
+    z72_diagnostics_u32(log,"asked_shown",asked_last.shown);
+    z72_diagnostics_u32(log,"asked_failed",asked_last.failed);
     /* Why the last tick did not run (import_platform.h), and the raw USB state. */
     z72_diagnostics_u32(log,"import_busy",camera);
     z72_diagnostics_u32(log,"usb_state",import_usb_state());
