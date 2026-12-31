@@ -279,7 +279,12 @@ static const struct z72_menu_font font={
 
 static const struct z72_feature_setup film_menu={
     .group=Z72_PHOTO_GROUP,.menu_font=&font,.label_count=LABEL_COUNT,.label=text,
-    .open=open,.value=status,.bind_page=bind_page
+    .open=open,.value=status,.bind_page=bind_page,
+    .help_text={
+        u"Add grain to JPEGs. Works with\nstock Picture Controls and 3D LUTs.\nContinuous release switches to\nsingle frame. Self-timer takes\none shot per countdown.",
+        u"为 JPEG 添加颗粒。可搭配原厂优\n化校准或 3D LUT。开启后不能连拍，\n自拍每次倒计时只拍一张。",
+        u"為 JPEG 加上顆粒。可搭配原廠\nPicture Control 或 3D LUT。啟用後\n無法連拍，自拍每次倒數只拍一張。",
+    }
 };
 
 static void register_services(struct z72_services *services)

@@ -128,7 +128,12 @@ static const struct z72_feature_setup movie_menu={.open=open_movie,.value=movie_
 static const struct z72_feature_setup people_menu={
     .group=Z72_PHOTO_GROUP,.movie=&movie_menu,
     .labels={u"Enhanced face detection",u"增强人脸识别",u"增強人臉辨識"},
-    .open=open,.value=status,.prepare=prepare
+    .open=open,.value=status,.prepare=prepare,
+    .help_text={
+        u"Improve face and eye detection\nwhen using a people-detection\nAF area.",
+        u"使用支持人物识别的 AF 区域时，\n增强人脸和人眼识别。",
+        u"使用支援人物辨識的 AF 區域時，\n增強人臉和人眼辨識。",
+    }
 };
 
 __attribute__((visibility("hidden"))) const struct z72_feature z72_people_af={

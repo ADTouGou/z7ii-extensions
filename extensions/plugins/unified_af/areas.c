@@ -171,7 +171,12 @@ static const struct z72_feature_setup movie_menu={.open=open_movie,.value=movie_
 static const struct z72_feature_setup unified_menu={
     .group=Z72_PHOTO_GROUP,.movie=&movie_menu,
     .labels={u"Auto subject detection",u"自动主体识别",u"自動主體辨識"},
-    .open=open,.value=status,.prepare=prepare
+    .open=open,.value=status,.prepare=prepare,
+    .help_text={
+        u"Choose an auto-detect Wide-area\nor Auto-area AF mode to let the\ncamera identify the subject type.",
+        u"选择宽区域 AF 或自动区域 AF 的\n自动识别选项，让相机判断主体类型。",
+        u"選擇寬區域 AF 或自動區域 AF 的\n自動辨識選項，讓相機判斷主體類型。",
+    }
 };
 
 __attribute__((visibility("hidden"))) const struct z72_feature z72_unified_af={

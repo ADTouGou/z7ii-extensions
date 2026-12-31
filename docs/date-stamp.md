@@ -14,6 +14,8 @@
 
 从 v0.49.0 起，开启日期水印会自动将连拍切到单张 S。自拍沿用倒计时，每次拍一张。这些 JPEG 后期效果会增加处理耗时。需要连拍时，请关闭日期水印、柔光、胶片颗粒、皮肤柔和及照片 3D LUT。全部停用后，相机会在拍摄空闲时恢复原来的连拍档位和自拍张数。
 
+在「日期水印」一行按机身 `?` 键也可查看这项限制。 [功能互斥与连拍限制](feature-compatibility.md)
+
 ### 自定义样式
 
 将以下内容保存为模块加载卡上的 `EXTENSIONS/STAMPSTYLE.TXT`。exFAT 也接受 `EXTENSIONS/STAMPSTY.TXT`。FAT32 使用 `Z72EXT/STAMPSTY.TXT`。重新打开「水印样式」即可看到文件选项。
@@ -44,6 +46,8 @@ Stamps appear on newly captured JPEGs, including the separate JPG in NEF+JPEG, a
 Each stamp uses the capture time of its photo. Stamps are drawn one row at a time. At typical sizes with glow off, the renderer skips blank regions between strokes to reduce pixel backup and restoration around JPEG encoding. Glow retains the full stamp area.
 
 Starting in v0.49.0, enabling Date stamp automatically switches continuous release to single frame (S). The self-timer keeps its delay and takes one photo per countdown. These JPEG effects add processing time. For bursts, turn off Date stamp, Soft glow, film grain, Skin softening and photo 3D LUTs. When all are off, the camera restores the previous burst mode and self-timer shot count once shooting is idle.
+
+Highlight **Date stamp** and press `?` to see this limit on the camera. [Feature compatibility and burst limits](feature-compatibility.md#english)
 
 To use the [custom style example](#自定义样式), save it to `EXTENSIONS/STAMPSTYLE.TXT` on the module's loading card. exFAT also accepts `EXTENSIONS/STAMPSTY.TXT`. On FAT32 use `Z72EXT/STAMPSTY.TXT`. Reopen **Stamp style** to select it.
 

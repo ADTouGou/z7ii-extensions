@@ -319,7 +319,12 @@ static const struct z72_menu_font font={
 
 static const struct z72_feature_setup setup={
     .group=Z72_SETUP_BOTTOM_GROUP,.labels={u"Export log",u"导出日志",u"匯出記錄"},
-    .open=export_log,.value=status,.bind_page=bind,.menu_font=&font
+    .open=export_log,.value=status,.bind_page=bind,.menu_font=&font,
+    .help_text={
+        u"Save extension diagnostics to the\ncard that loaded the module.",
+        u"将扩展诊断日志保存到加载模块的\n存储卡。",
+        u"將擴充模組的診斷記錄儲存到載入\n模組的記憶卡。",
+    }
 };
 __attribute__((visibility("hidden"))) const struct z72_feature z72_diagnostics={
     .setup=&setup,.install_hooks=install_usb_log,.menu_input=&menu_input,.diagnostics=&z72_boot_diagnostics

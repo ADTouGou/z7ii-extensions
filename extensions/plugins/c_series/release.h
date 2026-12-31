@@ -483,7 +483,12 @@ static struct z72_menu_page bind_release(u32 first,z72_open_setup_choice open)
 
 static const struct z72_feature_setup photo_entry={
     .group=Z72_PHOTO_GROUP,.labels={u"Release mode",u"释放模式",u"釋放模式"},
-    .value=choice_value,.open=open_release,.bind_page=bind_release
+    .value=choice_value,.open=open_release,.bind_page=bind_release,
+    .help_text={
+        u"Choose how the shutter releases.\nTurn on C-series bursts to add\nC30, C60 and C120 to this list.",
+        u"选择快门释放方式。启用 C 连拍\n后，列表会加入 C30、C60、C120。",
+        u"選擇快門釋放方式。啟用 C 連拍\n後，清單會加入 C30、C60、C120。",
+    }
 };
 
 static int install_release(void)

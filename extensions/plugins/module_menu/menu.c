@@ -164,6 +164,11 @@ static const struct z72_menu_font font={
 static const struct z72_feature_setup setup={
     .group=Z72_SETUP_BOTTOM_GROUP,.labels={u"Feature modules",u"功能开关",u"功能開關"},
     .label_count=FIRST_MODULE+Z72_MODULE_COUNT,.label=label,.menu_font=&font,
-    .open=open,.value=status,.bind_page=bind_page
+    .open=open,.value=status,.bind_page=bind_page,
+    .help_text={
+        u"Choose which extensions load at\nstartup. Turn the camera off and\nreinsert the battery to apply\nchanges.",
+        u"选择开机时加载的扩展功能。\n保存后关机并重新装入电池，\n即可应用更改。",
+        u"選擇開機時載入的擴充功能。\n儲存後關機並重新裝入電池，\n即可套用變更。",
+    }
 };
 __attribute__((visibility("hidden"))) const struct z72_feature z72_module_menu={.setup=&setup};

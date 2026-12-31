@@ -324,7 +324,12 @@ static const unsigned short *text(u32 language,u32 offset)
 static u32 status(void) { return 0xd7u; }
 
 const struct z72_feature_setup wide_menu={
-    .group=Z72_PHOTO_GROUP,.label_count=TEXT_COUNT,.label=text,.open=wide_open,.value=status,.bind_page=prepare
+    .group=Z72_PHOTO_GROUP,.label_count=TEXT_COUNT,.label=text,.open=wide_open,.value=status,.bind_page=prepare,
+    .help_text={
+        u"Set the size and subject detection\nfor custom Wide-area AF presets\nC1 and C2.",
+        u"设置自定义宽区域 AF（C1、C2）\n的区域大小和主体识别。",
+        u"設定自訂寬區域 AF（C1、C2）的\n區域大小和主體辨識。",
+    }
 };
 
 /* The photo menu binds the common editor once during startup. */
@@ -335,5 +340,10 @@ static struct z72_menu_page movie_bind(u32 label,z72_open_setup_choice opener)
 }
 
 const struct z72_feature_setup wide_movie_menu={
-    .group=Z72_MOVIE_BOTTOM_GROUP,.label_count=1,.label=text,.open=wide_movie_open,.value=status,.bind_page=movie_bind
+    .group=Z72_MOVIE_BOTTOM_GROUP,.label_count=1,.label=text,.open=wide_movie_open,.value=status,.bind_page=movie_bind,
+    .help_text={
+        u"Set the size and subject detection\nfor custom Wide-area AF presets\nC1 and C2 in movie mode.",
+        u"设置视频模式的自定义宽区域 AF\n（C1、C2）的区域大小和主体识别。",
+        u"設定短片模式的自訂寬區域 AF\n（C1、C2）的區域大小和主體辨識。",
+    }
 };

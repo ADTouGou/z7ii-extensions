@@ -265,7 +265,8 @@ static const unsigned short *const help_text[][1]={
         u"series.\n"
         u"Subject movement or changing light\n"
         u"spoils the result. Merge the series\n"
-        u"with In-camera merge or in NX Studio.",
+        u"with In-camera merge or in NX Studio.\n"
+        u"Turn off Pre-capture before use.",
     },
     {
         u"在拍摄之间移动图像传感器，连续\n"
@@ -281,7 +282,7 @@ static const unsigned short *const help_text[][1]={
         u"开启(单组)：拍摄一组后结束。\n"
         u"主体移动或光线变化会影响效果。\n"
         u"可使用机内合成或在NX Studio中\n"
-        u"合成。",
+        u"合成。使用前请关闭预拍摄。",
     },
     {
         u"在拍攝之間移動影像感應器，連續\n"
@@ -297,7 +298,7 @@ static const unsigned short *const help_text[][1]={
         u"開啟(單組)：拍攝一組後結束。\n"
         u"主體移動或光線變化會影響效果。\n"
         u"可使用機內合成或在NX Studio中\n"
-        u"合成。",
+        u"合成。使用前請關閉預拍攝。",
     },
 };
 

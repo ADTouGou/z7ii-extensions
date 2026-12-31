@@ -301,7 +301,12 @@ static int visible(void) { return z72_feature_active(subject_boxes); }
 static const struct z72_feature_setup menu={
     .visible=visible,
     .group=Z72_MOVIE_BOTTOM_GROUP,.labels={u"Wide-area subject switching",u"宽区域主体切换",u"寬區域主體切換"},
-    .open=open_switch,.value=status,.prepare=prepare
+    .open=open_switch,.value=status,.prepare=prepare,
+    .help_text={
+        u"Switch between detected subjects\nin supported movie Wide-area AF\nmodes using the multi selector.",
+        u"在支持的视频宽区域 AF 模式下，\n用多重选择器切换已识别的主体。",
+        u"在支援的短片寬區域 AF 模式下，\n用多重選擇器切換已辨識的主體。",
+    }
 };
 
 static void install(void)

@@ -51,6 +51,7 @@ struct z72_feature_setup {
     /* Optional movie row for a photo page. Reuse the same setup for shared
      * settings or supply separate open/value callbacks for per-mode settings. */
     const struct z72_feature_setup *movie;
+    const unsigned short *help_text[3]; /* Appended help label: English, Simplified and Traditional Chinese. */
 };
 
 struct z72_icon_resource {
@@ -156,6 +157,7 @@ void z72_features_observe_input(z72_u32 packet);
 void z72_features_update_live(void);
 void z72_features_after_live(void);
 z72_u32 z72_feature_label_count(z72_u32 index);
+z72_u32 z72_feature_help_offset(z72_u32 index);
 const unsigned short *z72_feature_setup_label(z72_u32 index,z72_u32 language,z72_u32 offset);
 z72_u32 z72_features_menu_rows(enum z72_menu_group group,struct z72_menu_row *rows);
 struct z72_menu_page z72_features_menu_bind(enum z72_menu_group group,z72_u32 rows[][7],const z72_u32 *maps,

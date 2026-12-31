@@ -63,7 +63,15 @@ z72_u32 z72_feature_label_count(z72_u32 index)
 {
     const struct z72_feature_setup *setup=z72_feature_registry[index]->setup;
     const struct z72_menu_resources *r=z72_feature_registry[index]->resources;
-    return (setup ? (setup->label_count ? setup->label_count : 1u) : 0u)+(r ? r->labels : 0u);
+    return (setup ? (setup->label_count ? setup->label_count : 1u)+!!setup->help_text[0] : 0u)+
+           (r ? r->labels : 0u);
+}
+
+z72_u32 z72_feature_help_offset(z72_u32 index)
+{
+    const struct z72_feature_setup *setup=z72_feature_registry[index]->setup;
+    if (!setup) return 0;
+    return setup->help_text[0] ? z72_feature_label_count(index)-1u : setup->help;
 }
 
 const unsigned short *z72_feature_setup_label(z72_u32 index,z72_u32 language,z72_u32 offset)
@@ -71,7 +79,11 @@ const unsigned short *z72_feature_setup_label(z72_u32 index,z72_u32 language,z72
     const struct z72_feature_setup *setup=z72_feature_registry[index]->setup;
     const z72_u32 titles=setup ? (setup->label_count ? setup->label_count : 1u) : 0u;
     const z72_u32 translation=language==8 ? 1u : language==9 ? 2u : 0u;
-    if (setup && offset && offset==setup->help) {
+    if (offset && offset==z72_feature_help_offset(index)) {
+        if (setup->help_text[0]) {
+            const unsigned short *body=setup->help_text[translation];
+            return body && *body ? body : setup->help_text[0];
+        }
         const unsigned short *(*label)(z72_u32,z72_u32)=setup->label;
         if (offset>=titles) {
             label=z72_feature_registry[index]->resources->label;
@@ -132,8 +144,9 @@ struct z72_menu_page z72_features_menu_bind(enum z72_menu_group group,z72_u32 ro
         z72_u32 *row=rows[first];
         row[0]=label;
         row[4]=0x1001;
-        if (setup->help && setup->help<labels && *z72_feature_setup_label(i,1,setup->help))
-            z72_menu_root_help(row,(void *)maps[first],events,label+setup->help,label);
+        const z72_u32 help=z72_feature_help_offset(i);
+        if (help && help<labels && *z72_feature_setup_label(i,1,help))
+            z72_menu_root_help(row,(void *)maps[first],events,label+help,label);
         ++first;
         if (setup->value_text_slot) {
             z72_u32 slot=setup->value_text_slot();

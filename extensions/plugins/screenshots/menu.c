@@ -244,7 +244,12 @@ static const unsigned short *format_label(u32 language,u32 offset)
 
 static const struct z72_feature_setup setup={
     .group=Z72_SETUP_GROUP,.label_count=FORMAT_LABEL_COUNT,.label=format_label,
-    .open=format_open,.value=format_status,.bind_page=bind_formats,.value_text_slot=format_status_text
+    .open=format_open,.value=format_status,.bind_page=bind_formats,.value_text_slot=format_status_text,
+    .help_text={
+        u"Save an image of the camera screen\nto the card. Choose the file format\nand assign a button under f2 Custom\ncontrols.",
+        u"将相机屏幕保存到存储卡。选好文\n件格式后，可在 f2 自定义控制里\n分配截图按键。",
+        u"將相機螢幕儲存到記憶卡。選好檔\n案格式後，可在 f2 自訂控制中指\n定螢幕截圖按鍵。",
+    }
 };
 
 static void bind(u32 first,u32 icon_first) { (void)icon_first;first_label=first;action.title=first+TITLE; }

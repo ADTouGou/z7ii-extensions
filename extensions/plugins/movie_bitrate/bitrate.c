@@ -209,7 +209,12 @@ static void collect(struct z72_diagnostic_log *log)
 static const struct z72_diagnostics_source diagnostics={"video_bitrate",collect};
 static const struct z72_feature_setup menu={
     .group=Z72_MOVIE_BOTTOM_GROUP,.labels={u"Increase video bitrate",u"提升视频码率",u"提升視訊碼率"},
-    .open=open_choice,.value=status,.prepare=prepare
+    .open=open_choice,.value=status,.prepare=prepare,
+    .help_text={
+        u"Raise the target bitrate for\nsupported high-quality movie sizes\nand frame rates, including 1372P.",
+        u"提高受支持规格的高画质录像码率，\n包括 1372P Open Gate。",
+        u"提高支援規格的高品質短片位元率，\n包括 1372P Open Gate。",
+    }
 };
 
 __attribute__((visibility("hidden"))) const struct z72_feature z72_movie_bitrate={

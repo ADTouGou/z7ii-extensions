@@ -485,7 +485,12 @@ static const struct z72_menu_font font={
 
 static const struct z72_feature_setup menu={
     .group=Z72_PHOTO_GROUP,.label_count=LABEL_COUNT,.label=label,.open=open,
-    .label_styles=label_styles,.menu_font=&font,.value=status,.value_text_slot=status_slot,.bind_page=bind
+    .label_styles=label_styles,.menu_font=&font,.value=status,.value_text_slot=status_slot,.bind_page=bind,
+    .help_text={
+        u"Stamp new JPEGs and playback\npreviews. Turning this on switches\ncontinuous release to single frame.\nSelf-timer takes one shot per delay.",
+        u"为新拍 JPEG 和回放预览加水印。\n开启时连拍自动切为单张，自拍\n每次倒计时只拍一张。",
+        u"為新拍 JPEG 和重播預覽加浮水印。\n啟用後連拍自動切為單張，自拍\n每次倒數只拍一張。",
+    }
 };
 
 const struct z72_feature z72_date_stamp={
