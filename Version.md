@@ -108,6 +108,15 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 
 - **Photo effects and release mode** — The row-based date stamp renderer copies fewer pixels before and after JPEG encoding. Date stamp, Soft glow, film grain, Skin softening, and photo 3D LUTs add processing time. Enabling any of them automatically switches continuous release to single frame. The self-timer keeps its delay and takes one photo per countdown. Turn off these effects for bursts. The camera restores the previous burst mode and self-timer shot count once shooting is idle. [Date stamp](docs/date-stamp.md#english)
 
+### 感谢贡献 / Contributors
+
+感谢以下 PR 作者。 Thanks to the authors of these pull requests.
+
+- `ADTouGou` · 让相机能根据画面自动选择主体识别模型，同时改进鸟眼筛选和猫狗对焦 / Enabled automatic subject-model selection and improved bird-eye screening and cat and dog autofocus. [PR #72](https://github.com/JKWTCN/z7ii-extensions/pull/72) · [PR #86](https://github.com/JKWTCN/z7ii-extensions/pull/86) · [PR #87](https://github.com/JKWTCN/z7ii-extensions/pull/87)
+- `wilfredor` · 减轻移动主体在合成照片里留下的网格，改进 DNG 色彩与镜头校正，让合成成片可以直接在机身回放，也让开发者模式菜单跟随相机语言 / Reduced grid artifacts from moving subjects, improved merged DNG color and lens corrections, brought merged photos into camera playback, and localized the Developer mode menu. [PR #81](https://github.com/JKWTCN/z7ii-extensions/pull/81) · [PR #85](https://github.com/JKWTCN/z7ii-extensions/pull/85) · [PR #89](https://github.com/JKWTCN/z7ii-extensions/pull/89)
+- `FightInYoung` · 优化日期水印的按行绘制，减少 JPEG 编码前后需要备份和还原的像素，也让固定 AF 区域快捷键松开后回到原来的区域 / Reduced pixel backup and restoration for date stamps and restored the previous AF area when the fixed-area shortcut is released. [PR #83](https://github.com/JKWTCN/z7ii-extensions/pull/83)
+- `tylermcm` · 把 H+ 提速扩展到机械、电子前帘和静音电子快门，并调整两个 E6 的任务分工，让启用主体识别时也能提速 / Brought H+ boost to all three shutter types and coordinated work between both E6 processors so bursts can still speed up with subject detection enabled. [PR #84](https://github.com/JKWTCN/z7ii-extensions/pull/84) · [PR #91](https://github.com/JKWTCN/z7ii-extensions/pull/91)
+
 ## v0.48.0
 
 ### 电子快门 H+ 提速 / Electronic shutter H+ boost
