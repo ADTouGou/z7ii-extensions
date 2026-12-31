@@ -42,13 +42,14 @@
 
 ### 实拍结果
 
-在 Z 7II 上使用带计时日志的测试版实拍，9 次连拍共 198 张，没有读出失败。以下为第 4 张起的平均速度，不含最后一张。
+在 Z 7II 上使用带计时日志的测试版实拍，10 次连拍共 232 张，没有读出失败。以下为第 4 张起的平均速度，不含最后一张。
 
 | 快门 | 设置 | 速度 |
 | --- | --- | ---: |
 | 机械快门 | 12 位 RAW，1/1000 秒 | 14.1 fps |
 | 电子前帘快门 | 12 位 RAW，1/1000 秒 | 13.0 fps |
 | 静音拍摄 | 12 位 RAW，1/1000 秒 | 13.4 fps |
+| 静音拍摄 | 12 位 RAW + JPEG，1/1000 秒 | 13.5 fps |
 | 静音拍摄 | 12 位 RAW，1/50 秒 | 10.8 fps |
 | 静音拍摄 | 14 位 RAW，1/1000 秒 | 10.7 fps |
 | 静音拍摄 | 14 位 RAW + JPEG，1/1000 秒 | 10.7 fps |
@@ -105,13 +106,14 @@ Otherwise the camera keeps its stock speed. DX, image sizes Medium and Small, JP
 
 ### Results on a camera
 
-A test build with a timing log was run on a Z 7II: nine bursts, 198 photos, no failed readouts. The speeds are averages from the fourth photo on, without the last one.
+A test build with a timing log was run on a Z 7II: ten bursts, 232 photos, no failed readouts. The speeds are averages from the fourth photo on, without the last one.
 
 | Shutter | Settings | Speed |
 | --- | --- | ---: |
 | Mechanical | 12-bit RAW, 1/1000 s | 14.1 fps |
 | Electronic front-curtain | 12-bit RAW, 1/1000 s | 13.0 fps |
 | Silent | 12-bit RAW, 1/1000 s | 13.4 fps |
+| Silent | 12-bit RAW + JPEG, 1/1000 s | 13.5 fps |
 | Silent | 12-bit RAW, 1/50 s | 10.8 fps |
 | Silent | 14-bit RAW, 1/1000 s | 10.7 fps |
 | Silent | 14-bit RAW + JPEG, 1/1000 s | 10.7 fps |
