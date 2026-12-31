@@ -11,6 +11,15 @@
 3. **复制到卡上。** 等待相机写卡结束，关机并取出电池。备份卡上的同名文件，再将同一个包里的 `Z72APP.BIN`、`Z72MAIN.BIN`、`Z72SLV.BIN` 和 `Z72SMAIN.BIN` 一起复制到**同一张卡的根目录**。使用风味灵活颜色时，同时复制 `Z72NPCAL.BIN`。自定义快门音文件按需复制。
 4. **开机确认。** 装回卡和电池，开机后打开「设定菜单 → 自定义固件版本」，核对宿主版本、模块版本和加载卡。
 
+### ASPEC 备用路径
+
+从 v0.49.0 起，卡载入口 `Z72APP.BIN` 支持 ASPEC。已安装 r5.1 的机身无需为此重刷固件。使用标准四个 BIN 的用户可沿用原来的安装方式。
+
+1. 关机断电后，保留卡根目录的 `Z72APP.BIN` 和 `Z72SLV.BIN`。将 `Z72MAIN.BIN` 和 `Z72SMAIN.BIN` 都移出根目录并备份。
+2. 在同一张卡上创建 `ASPEC` 目录，将主模块放在 `ASPEC/COREM.APM`（Z72M），副模块放在 `ASPEC/CORES.APM`（Z72S）。镜像格式和校验规则不变。只放主模块也能启动，依赖副核的功能可能不可用。
+
+常规启动优先读取根目录的功能镜像。确认两者都不存在后，加载器立即检查 ASPEC，跳过 SD 卡上 10 次、每次 50 毫秒的重试等待。若根目录只缺一个文件，或出现读取、校验错误，加载器不会切换到 ASPEC，也不会从另一张卡补文件。
+
 ### 快速问答
 
 **为什么从待机唤醒后暂时看不到扩展菜单？** 如果从 SD 卡加载模块，唤醒后请等待读卡模块完成初始化。通常需要 **1–10 秒**，具体取决于 SD 卡性能。稍后重新打开「设定菜单」，查看是否出现「自定义固件版本」。
@@ -49,6 +58,15 @@ v0.49.0 起，开启开发者模式会允许已连接的电脑读取两张卡的
 2. **Extract and verify the files.** Download the card package from [GitHub Releases](https://github.com/JKWTCN/z7ii-extensions/releases) and verify the files with the included `SHA256SUMS`.
 3. **Copy the files to the card.** Wait for card activity to stop, turn off the camera, and remove the battery. Back up existing files with the same names. Copy `Z72APP.BIN`, `Z72MAIN.BIN`, `Z72SLV.BIN`, and `Z72SMAIN.BIN` from the same package to the **root of the same card**. Include `Z72NPCAL.BIN` if you use Flexible Color. Copy any custom shutter sounds you want to use.
 4. **Check the installation.** Reinsert the card and battery, turn on the camera, and open **Setup Menu → Custom firmware version** to check the host firmware, module version, and active card.
+
+### ASPEC fallback
+
+Starting with v0.49.0, the card loader `Z72APP.BIN` supports ASPEC. Cameras running r5.1 need no firmware update for this feature. Standard four-file installations can stay as they are.
+
+1. With the camera off and the battery removed, keep `Z72APP.BIN` and `Z72SLV.BIN` in the card root. Move both `Z72MAIN.BIN` and `Z72SMAIN.BIN` out of the root and back them up.
+2. Create an `ASPEC` folder on the same card. Place the main image at `ASPEC/COREM.APM` (Z72M) and the optional secondary image at `ASPEC/CORES.APM` (Z72S). Image formats and validation rules stay the same. The main module can run alone, though features that need the secondary processor may be unavailable.
+
+Normal startup checks the root first. Once the loader confirms both feature images are absent, it checks ASPEC immediately, skipping the 500 ms SD retry delay. A single missing root file or a read or validation error does not trigger fallback. The loader never combines files from different cards.
 
 ### Quick Q&A
 

@@ -35,7 +35,7 @@ Check the module card under **Setup Menu → Custom firmware version**, regardle
 ### Copy the module files
 
 1. Wait for card activity to stop. Turn off the camera, remove the battery, then remove the card. Always power down completely before replacing or removing modules.
-2. Extract the ZIP and copy `Z72APP.BIN`, `Z72MAIN.BIN`, `Z72SLV.BIN`, and `Z72SMAIN.BIN` to the **root of the same card**. Use the included `SHA256SUMS` to verify the files. [Card file guide](docs/quick-start.md#copy-the-module)
+2. Extract the ZIP and copy `Z72APP.BIN`, `Z72MAIN.BIN`, `Z72SLV.BIN`, and `Z72SMAIN.BIN` to the **root of the same card**. Use the included `SHA256SUMS` to verify the files. [Card file guide](docs/quick-start.md#copy-the-module) · [ASPEC fallback](docs/card-installation.md#aspec-fallback)
 3. Reinsert the card and battery. Wait for the card access lamp next to the **i** button to go out before turning on the camera.
 
 | File                                        | Purpose                                                                                                                               |

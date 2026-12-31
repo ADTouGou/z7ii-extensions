@@ -35,7 +35,7 @@ macOS 用户可在本机[构建 Z7II Tools 和五个独立命令行工具](tools
 ### 复制模块
 
 1. 等待写卡结束，关机并取出电池，再取出存储卡。更换或移除模块前都要完整断电。
-2. 解压发布包，将 `Z72APP.BIN`、`Z72MAIN.BIN`、`Z72SLV.BIN` 和 `Z72SMAIN.BIN` 一起放到**同一张卡的根目录**。包内的 `SHA256SUMS` 可用于核对文件。 [卡上文件说明](docs/quick-start.md#复制模块)
+2. 解压发布包，将 `Z72APP.BIN`、`Z72MAIN.BIN`、`Z72SLV.BIN` 和 `Z72SMAIN.BIN` 一起放到**同一张卡的根目录**。包内的 `SHA256SUMS` 可用于核对文件。 [卡上文件说明](docs/quick-start.md#复制模块) · [ASPEC 备用路径](docs/card-installation.md#aspec-备用路径)
 3. 装回卡和电池，等 i 键旁的存储卡访问指示灯熄灭后再开机。
 
 | 文件                                        | 用途                                                                                      |

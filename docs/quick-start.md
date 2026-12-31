@@ -81,6 +81,8 @@ flowchart TD
 | `Z72NPCAL.BIN` | 风味灵活颜色校准文件 |
 | `SHUTTER1.WAV` 至 `SHUTTER5.WAV` | 五个自定义快门声样例 |
 
+使用 [ASPEC 备用路径](card-installation.md#aspec-备用路径) 时，根目录保留两个卡载入口。只有 `Z72MAIN.BIN` 和 `Z72SMAIN.BIN` 都不在根目录时，加载器才会读取同卡的 `ASPEC/COREM.APM` 和可选的 `ASPEC/CORES.APM`。
+
 开机后在「设定菜单 → 自定义固件版本」查看宿主版本、模块版本和本次加载模块的卡。 [双卡加载顺序和配置目录](#配置目录)
 
 r5.1 支持按 MENU 唤醒并加载模块。请配合 v0.49.0 或更新的卡包。使用 r5 时，请先半按快门进入取景。
@@ -197,6 +199,8 @@ Wait for card activity to stop, turn off the camera, and remove the battery. Bac
 | `LUT/` | Matching `.LUT` and `.Y3D` files for [photo 3D LUTs](3d-lut.md#english) |
 | `Z72NPCAL.BIN` | Flexible Color calibration file |
 | `SHUTTER1.WAV` through `SHUTTER5.WAV` | Five sample custom shutter sounds |
+
+For [ASPEC fallback](card-installation.md#aspec-fallback), keep both card entry points in the root. The loader reads `ASPEC/COREM.APM` and the optional `ASPEC/CORES.APM` on the same card only when both `Z72MAIN.BIN` and `Z72SMAIN.BIN` are absent from the root.
 
 Turn on the camera and open **Setup Menu → Custom firmware version** to check the host firmware, module version, and which card loaded the module. [Card priority and settings folder](#settings-folder)
 

@@ -409,6 +409,31 @@ static struct z72_menu_storage failure_menu;
 __attribute__((used,section(".z72_peer"),aligned(64)))
 static struct z72_card_slave_file slave_file={.magic=Z72_CARD_SLAVE_MAGIC};
 
+enum { FS_MISSING=0x043a0084u };
+
+static u32 open_card_file(u32 *file,const char *path)
+{
+    for (u32 i=0;i<10;++i) ((volatile u32 *)file)[i]=0;
+    FN(0x104d3c01,void,u32 *,const char *)(file,path);
+    return FN(0x104d3c05,u32,u32 *,u32,u32)(file,0,0);
+}
+
+static int card_file_missing(const char *path)
+{
+    u32 file[10];
+    u32 result=open_card_file(file,path);
+    if (result==FS_OK) FN(0x104d3c91,u32,u32 *)(file);
+    return result==FS_MISSING;
+}
+
+static int root_slave_missing(u32 status,const char *path,const struct load_diagnostics *d)
+{
+    if (d->read_calls) return 0;
+    if (status==NO_FILE) return d->open_rc==FS_MISSING;
+    /* A main-only core can run even if the peer was unavailable before open. */
+    return (status==NO_CARD || status==ALLOC_FAILED) && card_file_missing(path);
+}
+
 static u32 stage_slave(u32 slot,const char *path,u32 start,u32 span,struct load_diagnostics *d)
 {
     u8 *scratch=private_scratch();
@@ -426,9 +451,8 @@ static u32 stage_slave(u32 slot,const char *path,u32 start,u32 span,struct load_
     if (!z72_card_slave_sections(slave_table,Z72_SLAVE_PRIVATE_BASE)) return ALLOC_FAILED;
 
     u32 file[10];
-    for (u32 i=0;i<10;++i) ((volatile u32 *)file)[i]=0;
-    FN(0x104d3c01,void,u32 *,const char *)(file,path);
-    if (FN(0x104d3c05,u32,u32 *,u32,u32)(file,0,0)!=FS_OK) return NO_FILE;
+    d->open_rc=open_card_file(file,path);
+    if (d->open_rc!=FS_OK) return NO_FILE;
     const u32 total=file[6],size=span ? span : total;
     u32 status=BAD_SIZE,position=~0u;
     if (!file[7] && size>=HEADER+64u && size<=MAX_FILE && start<=total && size<=total-start) {
@@ -528,15 +552,34 @@ u32 z72_main(const struct z72_api *parent_api)
         for (u32 i=0;i<sizeof(diagnostics)/4u;++i) ((volatile u32 *)&diagnostics)[i]=0;
     }
 #endif
+    int aspec=0;
 #ifdef Z72_CARD_DUAL_PRIVATE
     const char *slave_path=slot==SD_SLOT ? "B:\\Z72SMAIN.BIN" : "A:\\Z72SMAIN.BIN";
-    u32 slave_status=stage_slave(slot,slave_path,0,0,&diagnostics);
-    for (u32 retry=0;retry<retries && retry_card_load(slot,slave_status);++retry) {
-        delay(retry_ms);
+    u32 slave_status,retry=0;
+    for (;;) {
         slave_status=stage_slave(slot,slave_path,0,0,&diagnostics);
+        if (!slave_status) break;
+        /* Check for an absent root pair before the SD retry delay. */
+        if (!aspec && root_slave_missing(slave_status,slave_path,&diagnostics) && card_file_missing(path)) {
+            aspec=1;
+            path=slot==SD_SLOT ? "B:\\ASPEC\\COREM.APM" : "A:\\ASPEC\\COREM.APM";
+            slave_path=slot==SD_SLOT ? "B:\\ASPEC\\CORES.APM" : "A:\\ASPEC\\CORES.APM";
+            if (card_file_missing(slave_path)) {
+                /* R5.1 may still start Z72SLV.BIN. Publish no secondary payload. */
+                slave_file.bytes=0;
+                z72_clean_to_poc(&slave_file,sizeof(slave_file));
+                slave_status=0;
+                break;
+            }
+            retry=0;
+            continue;
+        }
+        if (retry>=retries || !retry_card_load(slot,slave_status)) break;
+        ++retry;
+        delay(retry_ms);
     }
     if (slave_status) {
-        const char *label=slave_status==NO_FILE ? "Dual RAM: need Z72SMAIN.BIN" :
+        const char *label=slave_status==NO_FILE ? (aspec ? "ASPEC: CORES.APM open failed" : "Dual RAM: need Z72SMAIN.BIN") :
             slave_status==NO_CARD ? "Dual RAM: slave loader not ready" :
             slave_status==ALLOC_FAILED ? "Dual RAM: mapping mismatch" : "Dual RAM: slave file failed";
         show_load_failure(label);
@@ -564,7 +607,8 @@ u32 z72_main(const struct z72_api *parent_api)
         return 0;
     }
     if (status!=MODULE_FAILED) {
-        const char *label=status==NO_FILE ? "AD loader: need Z72MAIN.BIN" :
+        const char *label=status==NO_FILE ? (aspec ? "ASPEC: need COREM.APM" : "AD loader: need Z72MAIN.BIN") :
+            aspec && status!=ALLOC_FAILED ? "ASPEC: COREM.APM invalid" :
             status==ALLOC_FAILED ? "AD loader: mapping mismatch" : "AD loader: file invalid";
         show_load_failure(label);
     }
