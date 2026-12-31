@@ -3,6 +3,11 @@
 #include "host_version.h"
 #include "slave_peer.h"
 #include "subject_af.h"
+#ifdef Z72_HPLUS
+#include "../../plugins/hplus/hplus.h"
+#else
+static inline int hplus_burst(void) { return 0; }
+#endif
 
 typedef z72_u32 u32;
 #define CALL(a,r,...) ((r (*)(__VA_ARGS__))(a))
@@ -199,6 +204,16 @@ static enum peer_result peer_detect(enum z72_subject_af_model model,const unsign
     }
 }
 
+/* A boosted H+ burst needs the second processor for every other picture. On a
+ * camera, readouts failed when it also ran our detection. The main processor
+ * takes over what it can. Its face search is too slow for the results to be used
+ * (120 to 370 ms) and it has no pet model, so those two wait. */
+static enum peer_result burst_route(enum z72_subject_af_model model)
+{
+    if (!hplus_burst()) return PEER_HIT;
+    return model==Z72_SUBJECT_AF_PEOPLE || model==Z72_SUBJECT_AF_PET ? PEER_CANCELLED : PEER_LOCAL;
+}
+
 static enum peer_result try_peer(enum z72_subject_af_model model,const unsigned char *frame,
                                  const struct z72_subject_af_roi *roi,u32 epoch,u32 source_tick,int (*current)(u32),
                                  struct z72_subject_af_hit *hit,struct af_peer_sample *sample)
@@ -207,6 +222,8 @@ static enum peer_result try_peer(enum z72_subject_af_model model,const unsigned 
     if (model==Z72_SUBJECT_AF_PEOPLE) people_work.tag=0;
 #endif
     if (!current(epoch)) return PEER_CANCELLED;
+    enum peer_result route=burst_route(model);
+    if (route!=PEER_HIT) return route;
     u32 owner=0;
     if (!__atomic_compare_exchange_n(&peer_busy,&owner,PEER_JOB,0,__ATOMIC_ACQUIRE,__ATOMIC_RELAXED))
         return owner==PEER_EYE_JOB && model==Z72_SUBJECT_AF_PEOPLE ? PEER_CANCELLED : PEER_LOCAL;
@@ -221,6 +238,7 @@ enum z72_eye_route z72_people_eye_try(const struct z72_people_eye_input *input,
                                     int (*current)(u32),struct z72_subject_af_work *eyes)
 {
     if (!current(epoch)) return Z72_EYE_CANCELLED;
+    if (hplus_burst()) return Z72_EYE_LOCAL;
     u32 owner=0;
     if (!__atomic_compare_exchange_n(&peer_busy,&owner,PEER_EYE_JOB,0,__ATOMIC_ACQUIRE,__ATOMIC_RELAXED))
         return Z72_EYE_LOCAL;

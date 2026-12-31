@@ -13,7 +13,9 @@ typedef z72_u32 u32;
 
 enum {
     MECHANICAL=0, FRONT_CURTAIN=1,      /* 2 is silent photography */
-    RATE_12BIT=9, STOCK_MS=100, MECHANICAL_MS=71, FRONT_CURTAIN_MS=77
+    RATE_12BIT=9, STOCK_MS=100,
+    RATE_AFC_AREA=8, STOCK_AFC_AREA_MS=111,     /* AF-C in any area but Single-point */
+    MECHANICAL_MS=71, FRONT_CURTAIN_MS=77
 };
 
 static u32 period=STOCK_MS;
@@ -42,13 +44,12 @@ static int short_exposure(void)
     return speed.steps>0 && speed.value>0 && speed.value<0x10000 && speed.value*6>=speed.steps*50;
 }
 
-/* The stock 10 fps rate covers many more cases than the one that was tested. */
+/* The stock rates cover many more cases than the ones that were tested. */
 static int supported(void)
 {
     return hplus_fx_raw_burst() &&
         setting(0x161a)==1 &&               /* RAW without a JPEG */
         setting(0x1617)==0 &&               /* RAW size L */
-        setting(0x1669)==1 &&               /* Single-point AF or MF, so no subject detection */
         setting(0x1e01)==0 &&               /* no flash */
         shutter_type()<=FRONT_CURTAIN &&
         short_exposure() &&
@@ -61,11 +62,13 @@ static int supported(void)
  * describe that picture. */
 u32 mechanical_hplus_interval(u32 caller,u32 rate,u32 depth,u32 stock)
 {
-    if (rate!=RATE_12BIT || stock!=STOCK_MS || depth) return stock;
+    if (depth || !((rate==RATE_12BIT && stock==STOCK_MS) ||
+                   (rate==RATE_AFC_AREA && stock==STOCK_AFC_AREA_MS))) return stock;
     if (caller==0x1022b576u) {
         u32 boost=hplus_enabled() && supported();
+        if (boost) hplus_burst_asked();
         hplus_turns(boost,0);
-        STORE(period,boost && hplus_room() ? boost_ms() : STOCK_MS);
+        STORE(period,boost && hplus_room() ? boost_ms() : stock);
     } else if (caller==0x1031f0beu || caller==0x10398e60u) {
         if (!hplus_boosted()) return stock;
     } else if (caller!=0x1022b59cu) return stock;

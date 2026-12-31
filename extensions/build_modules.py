@@ -261,6 +261,8 @@ def build(*, defines=("Z72_BIRD_S4",), menu_scroll_trace=False):
         defines = (*defines, "Z72_PIXEL_MERGE_PEER")
     if menu_scroll_trace:
         defines = (*defines, "Z72_MENU_SCROLL_TRACE=1")
+    if "z72_hplus" in FEATURES:
+        defines = (*defines, "Z72_HPLUS")
     if "z72_photo_xpan" in FEATURES:
         defines = (*defines, "Z72_PHOTO_XPAN")
     if "z72_date_stamp" in FEATURES:

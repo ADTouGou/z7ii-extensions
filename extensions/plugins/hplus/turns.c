@@ -12,7 +12,8 @@ typedef z72_u32 u32;
 #define STORE(x,v) __atomic_store_n(&(x),(v),__ATOMIC_RELEASE)
 
 enum {
-    SAME_BURST_US=125000, SAME_SILENT_US=250000, /* the first gaps of a silent burst are longer */
+    SAME_BURST_US=180000, SAME_SILENT_US=250000, /* the first gaps of a silent burst are longer */
+    DETECTION_US=600000,    /* a lost readout delays the next request by 0.3 s; the longest gap seen was 0.42 s */
     SECOND=0, MAIN=1, MAIN_BUFFERS=0, SECOND_BUFFERS=0x50,
     ROOM=1, ON_SECOND=2, FLAGS=3
 };
@@ -20,6 +21,16 @@ enum {
 /* boosted: when a boosted picture was last asked for, or 0. dealt: when a
  * picture got its processor, with the flags above in its low bits. */
 static u32 boosted,dealt,reach=SAME_BURST_US;
+
+/* When a boosted interval was last asked for. It runs out by itself: if the boost
+ * ends within a burst, a readout may still be waiting. Never 0 or in the future. */
+static u32 asked;
+void hplus_burst_asked(void) { STORE(asked,(micros()-1u)|1u); }
+int hplus_burst(void)
+{
+    u32 last=LOAD(asked);
+    return last && micros()-last<DETECTION_US;
+}
 
 void hplus_turns(u32 on,u32 silent)
 {
@@ -40,6 +51,9 @@ static u32 previous(void)
 }
 
 int hplus_room(void) { return previous()&ROOM; }
+
+/* The first interval is the stock one, however soon after the last burst. */
+void hplus_new_press(void) { __atomic_fetch_and(&dealt,~(u32)ROOM,__ATOMIC_ACQ_REL); }
 
 /* The caller still picks the other side if this one has fewer than two free
  * buffers. That could again make it two in a row, so both boosts go back to the

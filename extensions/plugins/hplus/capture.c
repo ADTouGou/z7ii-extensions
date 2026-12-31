@@ -28,6 +28,7 @@ static u32 requests,candidate,selected,last_owner,last_seq,confirmed;
  * handoffs, never the timing or receiver callbacks of an exposure in flight. */
 void hplus_shutter(u32 event)
 {
+    if (event==FULL_DOWN) hplus_new_press();
     if (event==FULL_UP) {
         STORE(held,0);
         STORE(candidate,0);
@@ -96,15 +97,7 @@ static u32 interval(u32 rate,u32 depth,u32 silent)
         hplus_turns(0,1);
         return stock;
     }
-    /* Detection can keep the peer busy even after a stock sensor
-     * program. Keep the native request, arrival and DMA schedule
-     * together for these modes, changing only the requested interval. */
-    u32 area=CALL(0x1063c7d5u,u32,u32)(0x56c);
-    if ((area==4 || area==6) && CALL(0x1063c7d5u,u32,u32)(0x58a+(area==6))) {
-        STORE(offered,0);
-        hplus_turns(0,1);
-        return LOAD(held) ? (format==RAW12 ? 66u : 82u) : stock;
-    }
+    hplus_burst_asked();
     /* With few free buffers the camera can give the second processor two
      * pictures in a row. Before that happens, go back to the stock pace
      * until the next press. */
