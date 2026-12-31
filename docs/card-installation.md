@@ -44,7 +44,7 @@
 
 **某项扩展严重影响拍摄怎么办？** 在「设定菜单 → 功能开关 → 功能列表」取消勾选该项，等写卡结束后关机，拔插电池后开机复查。[功能开关使用说明](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/feature-modules.md)
 
-**如何启用开发者模式？** 从 v0.47.0 起，在设定菜单最下面选择「开发者模式」。默认 OFF。开关和 USB 上传的试启动包保存在启动卡上。v0.48.0 起可用 `deploy` 直接换包，只需重启一次。试用结束后，确认 `boot-status` 中的 `queued` 为空，再用 `restart` 回到稳定组合。 [使用说明](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/developer-mode.md)
+**如何启用开发者模式？** 从 v0.47.0 起，在设定菜单最下面选择「开发者模式」。v0.49.0 起，繁体中文界面显示「開發者模式」，非中文界面显示「Developer mode」。默认 OFF。开关和 USB 上传的试启动包保存在启动卡上。v0.48.0 起可用 `deploy` 直接换包，只需重启一次。试用结束后，确认 `boot-status` 中的 `queued` 为空，再用 `restart` 回到稳定组合。 [使用说明](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/developer-mode.md)
 
 v0.49.0 起，开启开发者模式会允许已连接的电脑读取两张卡的文件。请仅连接可信电脑，用完后关闭。 [USB 日志与文件](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/usb-files.md)
 
@@ -92,7 +92,7 @@ Starting with v0.46.0, if opening either main or secondary module file on SD fai
 
 **What if one extension causes a serious problem during shooting?** Uncheck it under **Setup Menu → Feature modules → Feature list**. Wait for card activity to finish, turn the camera off, remove and reinsert the battery, then power on and try again. [Feature modules guide](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/feature-modules.md#english)
 
-**How do I enable Developer mode?** Starting with v0.47.0, select **开发者模式** at the bottom of the Setup Menu. It defaults to OFF. The startup card holds the setting and trial pairs staged over USB. From v0.48.0, use `deploy` to switch directly between trials with one restart. To return to the stable pair, check that `boot-status` shows an empty `queued` field, then run `restart`. [Developer mode guide](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/developer-mode.md#english)
+**How do I enable Developer mode?** Select **Developer mode** at the bottom of the Setup Menu. In v0.47.0 and v0.48.0, look for **开发者模式** in all languages. It defaults to OFF. The startup card holds the setting and trial pairs staged over USB. From v0.48.0, use `deploy` to switch directly between trials with one restart. To return to the stable pair, check that `boot-status` shows an empty `queued` field, then run `restart`. [Developer mode guide](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/developer-mode.md#english)
 
 In v0.49.0 and later, Developer mode lets a connected computer read files on both cards. Use a trusted computer and turn the mode off when finished. [USB logs and files](https://github.com/JKWTCN/z7ii-extensions/blob/main/docs/usb-files.md#english)
 
