@@ -27,6 +27,7 @@ CORE = (
     "core/wide_subject.c",
     "core/card_peer.c",
     "core/photo_capture_hooks.c",
+    "storage/dcf_jpeg.c",
     "core/subject_af.c",
     "core/subject_af_face.c",
     "core/subject_af_peer.c",
@@ -49,6 +50,7 @@ CORE = (
     "menu/setup_switch.c",
     "playback/playback.c",
     "playback/playback_catalog.c",
+    "playback/delete_hooks.c",
     "menu/feature_labels.c",
     "menu/value_pictures.c",
     "menu/value_picture_codec.c",
@@ -109,6 +111,7 @@ FEATURES = {
     "z72_skin_softening": ("skin_softening/menu.c", "skin_softening/skin.c", "skin_softening/filter.c"),
     "z72_starlight_view": ("starlight_view/boost.c", "starlight_view/menu.c"),
     "z72_pixel_merge": ("pixel_merge/job.c", "pixel_merge/gallery.c", "pixel_merge/menu.c", "pixel_merge/output.c",
+                        "pixel_merge/proxy.c",
                         # ps_core (advanced DNG formats, see docs/advanced-pixel-shift/CAMERA_INTEGRATION.md)
                         "pixel_merge/core/ps_common.c", "pixel_merge/core/ps_align.c",
                         "pixel_merge/core/ps_merge.c", "pixel_merge/core/ps_dng.c",
@@ -116,6 +119,10 @@ FEATURES = {
                         "pixel_merge/core/ps_lens.c"),
     "z72_c_series_switch": (),  # Shares the release picker and capture state.
     "z72_c_series": ("c_series/burst.c",),
+    # Merged-picture links: deleting the DCIM copy of a merge deletes the file in Synthesis.
+    "z72_merge_link": ("pixel_merge/link.c", "pixel_merge/import.c", "pixel_merge/adopt.c", "pixel_merge/merged_file.c"),
+    # The stock catalogue and playback accept DNG files in DCIM.
+    "z72_dng_playback": ("dng_playback/dng.c",),
     "z72_release_mode": ("release_mode/settings.c",),
     "z72_shoulder_countdown": ("shoulder_countdown/countdown.c",),
     "z72_pixel_shift": ("pixel_shift/capture.c", "pixel_shift/menu.c", "pixel_shift/nef.c", "pixel_shift/settings.c"),
@@ -330,6 +337,9 @@ def build(*, defines=("Z72_BIRD_S4",), menu_scroll_trace=False):
         return module.build(*sources, registry, sdk_dir=SDK, include_dirs=includes,
                             defines=defines, check_sources=inline_hooks.check, max_memory=MAIN_CARD_MEMORY,
                             source_flags=((record_source, ("-mcpu=cortex-a7", "-O3")),
+                                          # The full-size playback copy of a merge encodes 45 MP.
+                                          *((unit, ("-O3",)) for unit in sources
+                                            if Path(unit).name in ("proxy.c", "dcf_jpeg.c")),
                                           (EXTENSIONS / "plugins/c_series/burst.c", ("-mcpu=cortex-a7", "-O2")),
                                           # The Open Gate saturation loop uses r7 in its register list.
                                           (EXTENSIONS / "plugins/movie_open_gate/movie_open_gate.c",

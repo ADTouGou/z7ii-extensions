@@ -7,7 +7,7 @@ REQUIRED = ("module_menu", "firmware_info", "diagnostics")
 MODULES = (
     (1, "hplus", "H+ speed boost", "H+ 提速", "H+ 提速"),
     (2, "pre_capture", "Pre-capture", "预拍摄", "預拍攝"),
-    (3, "pixel_shift pixel_merge", "Pixel shift and merge", "像素位移与合成", "像素位移與合成"),
+    (3, "pixel_shift pixel_merge merge_link dng_playback", "Pixel shift and merge", "像素位移与合成", "像素位移與合成"),
     (4, "trap_focus", "Trap focus", "合焦拍摄", "合焦拍攝"),
     (39, "auto_capture", "Auto capture", "自动拍摄", "自動拍攝"),
     (5, "self_timer_lamp", "Self-timer lamp", "自拍指示灯", "自拍指示燈"),

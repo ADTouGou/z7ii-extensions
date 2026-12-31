@@ -60,6 +60,42 @@ void z72_diagnostics_u32(struct z72_diagnostic_log *out,const char *key,u32 valu
     z72_diagnostics_text(out,key,digit);
 }
 
+/* C 1.70: ErrorInformationService loads property 0x4000 at 0x103d26a0.
+ * 0x103d281e prepends a 32-byte record and shifts the previous four down.
+ * Sample only the RAM mirror; never lock the service or read the card here. */
+static void collect_error_history(void)
+{
+    static u32 history[5][8];
+    const volatile u32 *source=(const volatile u32 *)0xb25d8fe8u;
+    append(&log,"\r\n[error_history]\r\n");
+    for (u32 i=0;i<5;++i)
+        for (u32 j=0;j<8;++j) history[i][j]=source[8*i+j];
+    for (u32 i=0;i<5;++i)
+        for (u32 j=0;j<8;++j)
+            if (history[i][j]!=source[8*i+j]) {
+                append(&log,"status=changing\r\n");
+                return;
+            }
+    /* Same camera clock as the writer (0x103dc25a). */
+    z72_diagnostics_u32(&log,"clock",*(const volatile u32 *)0xb1810624u);
+    append(&log,"fields=type,code,time,value,arg0,arg1,arg2,arg3,arg4\r\n");
+    for (u32 i=0;i<5;++i) {
+        char key[]="entry0";
+        char row[72];
+        u32 n=0;
+        key[5]+=(char)i;
+        for (u32 j=0;j<9;++j) {
+            u32 value=j ? history[i][j-1] : history[i][0];
+            if (j==1) value>>=16;
+            if (j) row[n++]=',';
+            for (u32 k=j==0 ? 2 : j==1 ? 4 : 8;k;--k)
+                row[n++]="0123456789ABCDEF"[(value>>(4*(k-1)))&15u];
+        }
+        row[n]=0;
+        z72_diagnostics_text(&log,key,row);
+    }
+}
+
 static void collect_log(char drive)
 {
     log.size=0;
@@ -167,6 +203,7 @@ static u32 collecting;
 static void snapshot(char drive,struct export_file files[3])
 {
     collect_log(drive);
+    collect_error_history();
     append(&log,"\r\n[exception]\r\n");
     collect_exception(&files[1],"master",(const volatile unsigned char *)0x12960000u);
     collect_exception(&files[2],"slave",slave_exception());

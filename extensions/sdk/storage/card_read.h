@@ -4,7 +4,9 @@
 
 #include "z72.h"
 #define FS_OK 0x043a0080u
+#ifndef Z72_CARD_CALL /* Host tests redirect firmware calls. */
 #define Z72_CARD_CALL(a,r,...) ((r (*)(__VA_ARGS__))(a))
+#endif
 
 /* C 1.70 directory scan records, as used by the native Picture Control list. */
 struct settings_directory_entry {

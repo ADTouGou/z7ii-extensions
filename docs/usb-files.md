@@ -18,6 +18,16 @@
 
 编号文件在启动卡的 `EXTENSIONS` 或短目录 `Z72EXT` 下。主日志为 `Z72DGnnn.LOG`，主副 E6 异常附件分别为 `EXMASnnn.LOG`、`EXSLAnnn.LOG`。没有可读记录时不生成相应附件。异常记录可能来自之前的启动，查看时核对时间。下载保留原始字节，终端预览转义控制字符。实时查看每次读取快照，内容有变化时输出。
 
+### 原厂错误履历
+
+机身「导出日志」、USB 快照和 USB 导出共用 `[error_history]` 段。它读取 C 1.70 的错误履历内存副本，不会清除或改写原厂记录。启动后仍可能看到之前的错误。`entry0` 最新，`entry4` 最早。同一次故障可能写入多条记录，5 个槽位不一定对应 5 次故障。
+
+- `clock` 是采集时的机身时钟，以十进制秒表示。每个 `entry` 中的字段按 `fields` 顺序以十六进制列出。
+- `type` 是原厂记录的错误类型。`code` 为附加的 16 位字段。`time` 和 `clock` 共用 2000-01-01 00:00:00 UTC 起点。用 `clock - int(time, 16)` 计算相对采集时间的秒数，核对期间是否调过机身时钟。
+- `value` 保留写入时的原厂属性 `0x3C05` 值，`arg0` 至 `arg4` 保留其余五个参数。`status=changing` 表示两次采样间记录有变化，本次不输出混合数据，稍后可重新读取。
+
+故障后应尽早导出，避免新错误挤掉旧记录。先比对时间，再结合 `EXMAS`、`EXSLA` 附件判断。错误履历可能记录的是重新启动时的检查结果，不能仅凭该记录认定复位原因。
+
 ## A 卡和 B 卡
 
 路径以 `A:/` 或 `B:/` 开头，省略盘符时从启动卡根目录解析。目录路径以 `/` 结尾，或使用 `--list`。文件操作只读，不限定扩展名。文件和目录下载都使用不存在的电脑路径。
@@ -53,6 +63,14 @@ python -B tools/z72_dev.py file B:/DCIM/ --follow
 python -B tools/z72_dev.py file A:/Z72APP.BIN --hex --offset 64 --length 128
 python -B tools/z72_dev.py file B:/EXTENSIONS/ --download artifacts/settings
 ```
+
+### Camera error history
+
+The camera’s **Export log**, USB snapshots and USB exports share the read-only `[error_history]` section. On C 1.70, `entry0` is the newest of five slots. Several entries can come from one incident, and older records can survive a restart.
+
+Export promptly. The decimal `clock` and hexadecimal `time` fields count seconds since 2000-01-01 00:00:00 UTC. Subtract `int(time, 16)` from `clock` to estimate the age of a record, allowing for clock adjustments. The `fields` line lists entry values in order. If `status=changing` appears, read again once the records settle. Compare timestamps with the `EXMAS` and `EXSLA` attachments. A record may reflect checks at startup and cannot by itself establish why the camera restarted.
+
+### Files on both cards
 
 **Files.** Prefix a path with `A:/` or `B:/`. Without a drive, the tool starts at the root of the startup card. End directory paths with a slash or pass `--list`. Use `--download` with a new local path to copy an entire file or directory tree. Files are read-only. The full card path must fit in 255 UTF-8 bytes. If a long name fails, try the short alias shown in the listing.
 

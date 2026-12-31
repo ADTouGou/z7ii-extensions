@@ -20,6 +20,7 @@ struct z72_menu_input_client;
 struct setup_switch_menu;
 struct z72_movie_options;
 struct z72_diagnostics_source;
+struct z72_delete_observer;
 struct z72_menu_dynamic_text;
 struct extension_settings_profile;
 struct z72_menu_page {
@@ -127,6 +128,7 @@ struct z72_feature {
     z72_u32 (*photo_status_left_icon)(z72_u32 output);
     z72_u32 (*movie_status_icon)(void);
     const struct extension_settings_profile *settings_profiles; /* File-terminated list for native U modes. */
+    const struct z72_delete_observer *deletes; /* Stock photo deletions, see delete_hooks.h. */
 };
 
 extern __attribute__((visibility("hidden"))) const unsigned short z72_feature_start_order[Z72_FEATURE_COUNT];

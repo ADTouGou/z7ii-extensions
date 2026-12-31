@@ -185,7 +185,7 @@ static int adv_write(void *ctx,const void *data,uint32_t bytes)
 }
 
 #ifdef Z72_PIXEL_MERGE_PEER
-enum { ADV_PEER_SCRATCH=8*MERGE_RAW_WIDTH*2, ADV_RETRY_LOCAL=MERGE_SERIES_ERROR+2 };
+enum { ADV_PEER_SCRATCH=8*MERGE_RAW_WIDTH*2, ADV_RETRY_LOCAL=MERGE_EXISTS+2 };
 
 static int adv_write_rows(void *ctx,uint32_t y0,uint32_t rows,const uint16_t *rgb)
 {
@@ -698,7 +698,10 @@ static unsigned merge_write_advanced_mode(unsigned count,unsigned format,const s
         if (!status) progress(98);
         if (CALL(0x105be9ddu,z72_u32,int)(adv.file) && !status) status=MERGE_OUTPUT_ERROR;
         if (!status && stop_requested()) status=MERGE_CANCELLED;
-        if (!status) status=merge_commit_output(temp,final);
+        if (!status) {
+            merge_picture_layout(format,meta->width,meta->height,header_bytes,color);
+            status=merge_commit_output(temp,final);
+        }
         if (status) CALL(0x105beb81u,z72_u32,const char *)(temp);
         if (!status) progress(100);
     }

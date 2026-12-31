@@ -32,6 +32,10 @@ With Developer mode in v0.49.0, read a snapshot from the computer or run `log --
 
 In the Setup Menu, select **Export log** below **Custom firmware version**. The result appears on the right. Each successful export creates a new `Z72DGnnn.LOG` in the same settings folder on the module card with version, startup timing, focus-area box diagnostics, and movie diagnostics.
 
+从 v0.49.0 起，`[error_history]` 只读采集最近五条[原厂错误履历](usb-files.md#原厂错误履历)。如遇异常，请尽早导出。排查[合成照片回放](pixel-shift.md#合成照片回放)时，可在 `[merge_link]` 中查看自动导入开关 `auto_import`、手动导入的显示数 `asked_shown` 和失败数 `asked_failed`，以及关联删除数 `deleted`。
+
+From v0.49.0, `[error_history]` reads up to five recent [camera error records](usb-files.md#camera-error-history). Export promptly after a fault. For [merged photo playback](pixel-shift.md#playing-back-merged-photos), check `[merge_link]` for the automatic import setting (`auto_import`), manual import counts (`asked_shown` and `asked_failed`) and linked deletions (`deleted`).
+
 v0.45.0 的[机内合成](pixel-shift.md#机内合成)仅在内存中保留最近一次任务的统计。若要保存，请在待机或下一次合成前手动导出。查看 `[pixel_merge]` 中的 `format`（格式）、`frames`（张数）、`elapsed_ms`（总耗时，毫秒）、`result`（结果）和 `output_path`（输出路径）。合成结束不会自动生成日志。
 
 In v0.45.0, [in-camera merge](pixel-shift.md#in-camera-merge) keeps the latest statistics in memory. To save them, export manually before standby or the next merge. The `[pixel_merge]` section includes the format, frame count, elapsed time in milliseconds, result and output path. Finishing a merge does not create a log automatically.

@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MIT */
 /* This product includes DNG technology under license by Adobe. */
-enum { MERGE_DNG_HEADER=2048, MERGE_DNG_EXIF=352, MERGE_DNG_VALUES=608, MERGE_DNG_ROWS=128 };
+enum { MERGE_DNG_HEADER=2048, MERGE_DNG_EXIF=320, MERGE_DNG_VALUES=608, MERGE_DNG_ROWS=128 };
 
 /* `lens`: the table entry of the lens, or 0. OpcodeList3 carries the vignetting and distortion
  * corrections of the advanced DNG (advanced.h). Lateral CA is already corrected in the pixels. */
@@ -9,7 +9,7 @@ static void merge_dng_header(unsigned char *header,unsigned scale,const struct m
 {
     enum { MAX_STRIPS=(2*MERGE_HEIGHT+MERGE_DNG_ROWS-1)/MERGE_DNG_ROWS };
     _Static_assert(14+24*12<=MERGE_DNG_EXIF &&
-                   MERGE_DNG_EXIF+6+META_FIELDS*12<=MERGE_DNG_VALUES,
+                   MERGE_DNG_EXIF+6+(META_FIELDS-2+3)*12<=MERGE_DNG_VALUES,
                    "DNG directories fit");
     /* Tag values without the opcodes: at most 400 bytes. */
     _Static_assert(MERGE_DNG_VALUES+MAX_STRIPS*8+400+4+PS_LENS_VIGNETTE_BYTES+PS_LENS_WARP2_BYTES_1<=
@@ -67,7 +67,7 @@ static void merge_dng_header(unsigned char *header,unsigned scale,const struct m
         nx_put(header+values+4,color->wb[c],4);
     }
     merge_tiff_tag(&image,50778,3,1,21); /* D65 */
-    merge_exif(&exif,metadata,0,0,0);
+    merge_exif(&exif,metadata,0,width,height);
     const struct merge_metadata_value *aperture=&metadata->fields[META_APERTURE];
     ps_urational fnumber={0,0};
     if (aperture->size==8) fnumber=(ps_urational){nx_u32(aperture->data),nx_u32(aperture->data+4)};
