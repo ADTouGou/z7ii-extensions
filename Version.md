@@ -63,6 +63,8 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 
 - **鸟类 AF**　调整鸟头和眼点筛选门槛。在作者的离线盲测中，翅羽图像被误判为眼点候选的比例从 6.12% 降至 1.63%，3 像素内的端到端眼点命中率从 40.49% 升至 41.26%。 [PR #86](https://github.com/JKWTCN/z7ii-extensions/pull/86) · [数据对比与机内回放](docs/bird-af.md#v0490)
 
+- **增强动物识别**　猫狗识别更新至 Gen4 r6。首选位置得分不足时可复查第二个候选，最短采样间隔从 65 ms 缩短到 38 ms。作者离线对比中，第一阶段检测的 AP50 从 0.5155 升至 0.5447。 [PR #87](https://github.com/JKWTCN/z7ii-extensions/pull/87) · [数据对比与机内回放](docs/enhanced-animal-detection.md#v0490-猫狗识别-gen4-r6)
+
 - **照片后期与释放模式**　优化日期水印的按行渲染，减少 JPEG 编码前后的像素备份和还原。启用日期水印、柔光、胶片颗粒、皮肤柔和或照片 3D LUT 时，相机会将连拍自动切到单张，自拍保留倒计时、每次拍一张。需要连拍时请先关闭这些高耗时效果，拍摄空闲时会恢复原来的连拍档位和自拍张数。 [日期水印](docs/date-stamp.md)
 
 ### English
@@ -83,6 +85,8 @@ For USB external recognition, install ZBridge. [Download and setup](https://gith
 - **Auto subject detection** — Separate switches in the Photo shooting and Video recording menus default to off. When enabled, Wide-area S/L, C1/C2 and Auto-area AF can select among people, cats and dogs, birds, vehicles, and aircraft. R5 adds rate-limited aircraft confirmation. [Use and testing](docs/auto-subject-detection.md#english)
 
 - **Bird AF** — Updated the head and eye detection thresholds. In the author’s offline blind test, the share of feather crops crossing the eye threshold fell from 6.12% to 1.63%. The end-to-end eye hit rate within 3 pixels rose from 40.49% to 41.26%. [PR #86](https://github.com/JKWTCN/z7ii-extensions/pull/86) · [Comparison and camera replay](docs/bird-af.md#v0490)
+
+- **Enhanced animal detection** — Gen4 r6 can check a second cat or dog candidate when the first scores too low. The minimum sampling interval drops from 65 ms to 38 ms. First-stage AP50 rose from 0.5155 to 0.5447 in the author’s offline comparison. [PR #87](https://github.com/JKWTCN/z7ii-extensions/pull/87) · [Comparison and camera replay](docs/enhanced-animal-detection.md#v0490-gen4-r6)
 
 - **Photo effects and release mode** — The row-based date stamp renderer copies fewer pixels before and after JPEG encoding. Date stamp, Soft glow, film grain, Skin softening, and photo 3D LUTs add processing time. Enabling any of them automatically switches continuous release to single frame. The self-timer keeps its delay and takes one photo per countdown. Turn off these effects for bursts. The camera restores the previous burst mode and self-timer shot count once shooting is idle. [Date stamp](docs/date-stamp.md#english)
 
