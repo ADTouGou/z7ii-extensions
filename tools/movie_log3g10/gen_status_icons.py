@@ -153,6 +153,39 @@ def render_value_mask(text: str) -> bytes:
     return buf.getvalue()
 
 
+def render_guide_pill(width: int, height: int, kind: str) -> bytes:
+    """Render a Nikon ZR-style dark rounded guide pill with crisp white border + left icon."""
+    im = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(im)
+    draw.rounded_rectangle(
+        (0, 0, width - 1, height - 1),
+        radius=5,
+        fill=(22, 22, 22, 235),
+        outline=(245, 245, 245, 255),
+        width=2,
+    )
+    cx, cy, r = 23, height // 2, 14
+    if kind == "dpad_right":
+        draw.ellipse((cx - r, cy - r, cx + r, cy + r), outline=(255, 255, 255, 255), width=2)
+        draw.polygon([(cx, cy - r + 3), (cx - 3, cy - r + 7), (cx + 3, cy - r + 7)], fill=(255, 255, 255, 255))
+        draw.polygon([(cx, cy + r - 3), (cx - 3, cy + r - 7), (cx + 3, cy + r - 7)], fill=(255, 255, 255, 255))
+        draw.polygon([(cx - r + 3, cy), (cx - r + 7, cy - 3), (cx - r + 7, cy + 3)], fill=(255, 255, 255, 255))
+        draw.polygon([(cx + r - 2, cy), (cx + 1, cy - 7), (cx + 1, cy + 7)], fill=(255, 255, 255, 255))
+    elif kind == "ok":
+        draw.ellipse((cx - r, cy - r, cx + r, cy + r), outline=(255, 255, 255, 255), width=3)
+        ir = 8
+        draw.ellipse((cx - ir, cy - ir, cx + ir, cy + ir), fill=(235, 235, 235, 255))
+        px = im.load()
+        for y in range(cy - ir, cy + ir + 1):
+            for x in range(cx - ir, cx + ir + 1):
+                if (x - cx) ** 2 + (y - cy) ** 2 <= ir * ir:
+                    if (x + y) % 4 == 0 or (x - y) % 4 == 0:
+                        px[x, y] = (150, 150, 150, 255)
+    buf = io.BytesIO()
+    im.save(buf, format="PNG", optimize=True)
+    return buf.getvalue()
+
+
 def format_c_array(name: str, data: bytes) -> str:
     lines = [f"static const unsigned char {name}[]={{"]
     for i in range(0, len(data), 16):
@@ -191,10 +224,16 @@ def main() -> None:
     sections.append(
         "/* 72 x 36 grayscale value masks (MASK=0x100) for parent/sub menu display. */"
     )
+    sections.append(format_c_array("tone_val_sdr", render_value_mask("SDR")))
     sections.append(format_c_array("tone_val_nlog", extract_existing(old_txt, "tone_val_nlog")))
     sections.append(format_c_array("tone_val_3g10", extract_existing(old_txt, "tone_val_3g10")))
     sections.append(format_c_array("tone_val_slog", render_value_mask("SLOG")))
     sections.append(format_c_array("tone_val_flog", render_value_mask("FLOG")))
+    sections.append(
+        "/* ZR-style bottom guide pills (RGBA) for Movie file type menu. */"
+    )
+    sections.append(format_c_array("guide_tone_pill", render_guide_pill(216, 42, "dpad_right")))
+    sections.append(format_c_array("guide_ok_pill", render_guide_pill(124, 42, "ok")))
     sections.append("")
 
     out.write_text("\n".join(sections), encoding="ascii")

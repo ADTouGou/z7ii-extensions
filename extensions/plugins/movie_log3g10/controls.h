@@ -5,28 +5,32 @@ static u32 label_base,icon_base,claimed_key;
 
 enum {
     LBL_LOG12=0, LBL_MOV8, LBL_MP48,
-    LBL_TONE, LBL_NLOG, LBL_L3G10, LBL_SLOG3, LBL_FLOG2,
+    LBL_TONE, LBL_SDR, LBL_NLOG, LBL_L3G10, LBL_SLOG3, LBL_FLOG2,
     LBL_SPLIT, LBL_SINGLE, LBL_GB4, LBL_GB8, LBL_GB16, LBL_GB32,
+    LBL_OK_CONFIRM,
     LBL_HELP_LOG,
     LABEL_COUNT
 };
-enum { SPLIT_COUNT=5u, CURVE_COUNT=4u };
+enum { SPLIT_COUNT=5u, CURVE_COUNT=4u, TONE_CHOICES=5u };
 
 static const unsigned short *menu_label(u32 language,u32 label)
 {
     static const unsigned short *const names[3][LABEL_COUNT]={
         {u"12-bit Log (NLC)",u"H.264 8-bit (MOV)",u"H.264 8-bit (MP4)",
-         u"Tone mode",u"N-Log",u"Log3G10",u"S-Log3",u"F-Log2",
+         u"Tone mode",u"SDR",u"N-Log",u"Log3G10",u"S-Log3",u"F-Log2",
          u"File splitting (GiB)",u"No splitting",u"4 GiB",u"8 GiB",u"16 GiB",u"32 GiB",
-         u"Press right for Tone mode (N-Log, Log3G10, S-Log3, F-Log2) and file splitting. Press OK to enable 12-bit Log (NLC)."},
+         u"OK",
+         u"Press right for Tone mode (SDR, N-Log, Log3G10, S-Log3, F-Log2). Press OK to enable 12-bit Log (NLC)."},
         {u"12\u4f4d Log (NLC)",u"H.264 8\u4f4d (MOV)",u"H.264 8\u4f4d (MP4)",
-         u"\u8272\u8c03\u6a21\u5f0f",u"N-Log",u"Log3G10",u"S-Log3",u"F-Log2",
+         u"\u8272\u8c03\u6a21\u5f0f",u"SDR",u"N-Log",u"Log3G10",u"S-Log3",u"F-Log2",
          u"\u6587\u4ef6\u5206\u6bb5 (GiB)",u"\u4e0d\u5206\u6bb5",u"4 GiB",u"8 GiB",u"16 GiB",u"32 GiB",
-         u"\u6309\u53f3\u65b9\u5411\u952e\u9009\u62e9\u8272\u8c03\u6a21\u5f0f\u4e0e\u6587\u4ef6\u5206\u6bb5\uff0c\u6309 OK \u542f\u7528 12\u4f4d Log (NLC) \u5f55\u5236\u3002"},
+         u"\u786e\u5b9a",
+         u"\u6309\u53f3\u65b9\u5411\u952e\u9009\u62e9\u8272\u8c03\u6a21\u5f0f\uff0c\u6309 OK \u542f\u7528 12\u4f4d Log (NLC) \u5f55\u5236\u3002"},
         {u"12\u4f4d\u5143 Log (NLC)",u"H.264 8\u4f4d\u5143 (MOV)",u"H.264 8\u4f4d\u5143 (MP4)",
-         u"\u8272\u8abf\u6a21\u5f0f",u"N-Log",u"Log3G10",u"S-Log3",u"F-Log2",
+         u"\u8272\u8abf\u6a21\u5f0f",u"SDR",u"N-Log",u"Log3G10",u"S-Log3",u"F-Log2",
          u"\u6a94\u6848\u5206\u6bb5 (GiB)",u"\u4e0d\u5206\u6bb5",u"4 GiB",u"8 GiB",u"16 GiB",u"32 GiB",
-         u"\u6309\u53f3\u65b9\u5411\u9375\u9078\u64c7\u8272\u8abf\u6a21\u5f0f\u8207\u6a94\u6848\u5206\u6bb5\uff0c\u6309 OK \u555f\u7528 12\u4f4d\u5143 Log (NLC) \u9304\u88fd\u3002"},
+         u"\u78ba\u5b9a",
+         u"\u6309\u53f3\u65b9\u5411\u9375\u9078\u64c7\u8272\u8abf\u6a21\u5f0f\uff0c\u6309 OK \u555f\u7528 12\u4f4d\u5143 Log (NLC) \u9304\u88fd\u3002"},
     };
     return names[language][label];
 }
@@ -221,10 +225,17 @@ static void input(u32 packet)
     z72_f2_clear_key((u32 *)packet,REC);
 }
 
+enum {
+    ICON_VAL_SDR=12u, ICON_VAL_NLOG=13u,
+    ICON_GUIDE_TONE=17u, ICON_GUIDE_OK=18u,
+    TOTAL_ICONS=19u
+};
+
 static u32 curve_badge(void)
 {
+    if (!enabled() || !log_mode_allowed()) return icon_base+ICON_VAL_SDR;
     const u32 curve=load(&lut_override);
-    return icon_base+12u+(curve<CURVE_COUNT ? curve : 0u);
+    return icon_base+ICON_VAL_NLOG+(curve<CURVE_COUNT ? curve : 0u);
 }
 
 static u32 split_status(void)
@@ -237,28 +248,30 @@ static u32 split_status(void)
     return image ? image : Z72_VALUE_NONE;
 }
 
-/* ZR-style Movie file type (page 0x104) + right-key Tone mode submenu. */
+/* ZR-style Movie file type (page 0x104) + right-key Tone mode & File splitting. */
 enum {
     FT_MOVIE_PAGE=0xb2bb9d88u, FT_MOVIE_CALLBACKS=0x1096824cu,
     FT_PAGE=0xb2bb9ebcu, FT_HEADER=0xb18527ccu, FT_CALLBACKS=0x109682b0u,
     FT_STOCK_ROWS=0x11767534u, FT_STOCK_MAPS=0x1178a480u,
     FT_CHOICE_HEADER=0xb18545fcu, FT_CHOICE_CALLBACKS=0x10969c14u,
-    FT_EVENTS=16u, FT_ROWS=3u, TONE_ROWS=5u,
-    FT_LOG_ID=0x3290u, FT_MOV_ID=0x1b05u, FT_MP4_ID=0x1b06u,
-    TONE_FIRST_ID=0x3291u, SPLIT_FIRST_ID=0x3296u
+    FT_EVENTS=16u, FT_ROWS=4u, SUB_ROWS=5u,
+    FT_LOG_ID=0x3290u, FT_MOV_ID=0x1b05u, FT_MP4_ID=0x1b06u, FT_SPLIT_ID=0x329au,
+    TONE_FIRST_ID=0x3291u, SPLIT_FIRST_ID=0x329bu
 };
 
 struct zr_subpage {
-    u32 header[6], title[24], rows[TONE_ROWS][7], maps[TONE_ROWS], events[TONE_ROWS][FT_EVENTS][4];
+    u32 header[6], title[24], rows[SUB_ROWS][7], maps[SUB_ROWS], events[SUB_ROWS][FT_EVENTS][4];
 };
 
 static struct {
+    u32 ft_layout[4], sub_layout[4];
+    u32 ft_title[7][8];
     u32 rows[FT_ROWS][7], maps[FT_ROWS], events[FT_ROWS][FT_EVENTS][4];
     u32 callbacks[5], movie_callbacks[5];
     void (*prev_movie_value)(const u32 *);
     struct zr_subpage tone, split;
     u32 sub_callbacks[5];
-    int in_split, from_split;
+    int in_split;
 } zr_menu;
 
 static void copy_mem(void *dst,const void *src,u32 bytes)
@@ -282,10 +295,14 @@ static void ft_page_init(const u32 *page)
     disable_if_unsupported();
     const int allowed=log_mode_allowed();
     const u32 badge=curve_badge();
+    const u32 split_val=split_status();
     zr_menu.rows[0][5]=badge;
+    zr_menu.rows[3][5]=split_val;
     if (page[9]) {
-        const u32 widget=CALL(0x1063466du,u32,u32,u32,u32)(page[9],0u,0u);
-        if (widget) CALL(0x106361cdu,void,u32,u32)(widget,badge);
+        const u32 w0=CALL(0x1063466du,u32,u32,u32,u32)(page[9],0u,0u);
+        if (w0) CALL(0x106361cdu,void,u32,u32)(w0,badge);
+        const u32 w3=CALL(0x1063466du,u32,u32,u32,u32)(page[9],3u,0u);
+        if (w3) CALL(0x106361cdu,void,u32,u32)(w3,split_val);
     }
     /* Native grey-out/unselectable flag: r2=1 disables row, r2=0 enables row. */
     CALL(0x1063ad1bu,void,const u32 *,u32,u32)(page,FT_LOG_ID,allowed ? 0u : 1u);
@@ -298,68 +315,40 @@ static void ft_page_init(const u32 *page)
     CALL(0x1063ac0du,void,const u32 *,u32,u32)(page,FT_MP4_ID,active_id==FT_MP4_ID);
 }
 
-static void tone_page_init(const u32 *page)
+static void sub_page_init(const u32 *page)
 {
     if (zr_menu.in_split) {
         const u32 split=load(&split_choice);
         const u32 id=SPLIT_FIRST_ID+(split<SPLIT_COUNT ? split : 0u);
         if (CALL(0x1063bf77u,u32,void)()!=1u)
             CALL(0x10638983u,void,const u32 *,u32)(page,id);
-        CALL(0x1063ac0du,void,const u32 *,u32,u32)(page,id,1u);
+        for (u32 i=0;i<SPLIT_COUNT;++i)
+            CALL(0x1063ac0du,void,const u32 *,u32,u32)(page,SPLIT_FIRST_ID+i,SPLIT_FIRST_ID+i==id);
         return;
     }
-    const u32 split_val=split_status();
-    zr_menu.tone.rows[CURVE_COUNT][5]=split_val;
-    if (page[9]) {
-        const u32 widget=CALL(0x1063466du,u32,u32,u32,u32)(page[9],CURVE_COUNT,0u);
-        if (widget) CALL(0x106361cdu,void,u32,u32)(widget,split_val);
-    }
     const u32 curve=load(&lut_override);
-    const u32 active_id=TONE_FIRST_ID+(curve<CURVE_COUNT ? curve : 0u);
-    const u32 cursor_id=zr_menu.from_split ? (TONE_FIRST_ID+CURVE_COUNT) : active_id;
-    zr_menu.from_split=0;
+    const u32 sel=enabled() ? (1u+(curve<CURVE_COUNT ? curve : 0u)) : 0u;
+    const u32 active_id=TONE_FIRST_ID+sel;
     if (CALL(0x1063bf77u,u32,void)()!=1u)
-        CALL(0x10638983u,void,const u32 *,u32)(page,cursor_id);
-    for (u32 i=0;i<CURVE_COUNT;++i)
+        CALL(0x10638983u,void,const u32 *,u32)(page,active_id);
+    for (u32 i=0;i<TONE_CHOICES;++i)
         CALL(0x1063ac0du,void,const u32 *,u32,u32)(page,TONE_FIRST_ID+i,TONE_FIRST_ID+i==active_id);
 }
 
 static u32 open_tone_mode(u32 a,u32 b,u32 c,u32 d)
 {
     (void)a; (void)b; (void)c; (void)d;
-    if (!log_mode_allowed() || !z72_setup_menu_can_open()) return 1;
+    if (!log_mode_allowed() || !z72_setup_menu_can_open()) return 1u;
     zr_menu.in_split=0;
-    zr_menu.from_split=0;
-    zr_menu.tone.rows[CURVE_COUNT][5]=split_status();
     return z72_setup_menu_open(zr_menu.tone.header,zr_menu.sub_callbacks);
-}
-
-static u32 show_tone_from_split(void)
-{
-    zr_menu.tone.rows[CURVE_COUNT][5]=split_status();
-    zr_menu.in_split=0;
-    zr_menu.from_split=1;
-    const u32 res=z72_setup_menu_show_child(zr_menu.split.header,zr_menu.tone.header,zr_menu.sub_callbacks);
-    if (res) {
-        zr_menu.in_split=1;
-        zr_menu.from_split=0;
-    }
-    return res;
 }
 
 static u32 open_split_page(u32 a,u32 b,u32 c,u32 d)
 {
     (void)a; (void)b; (void)c; (void)d;
+    if (!z72_setup_menu_can_open()) return 1u;
     zr_menu.in_split=1;
-    const u32 res=z72_setup_menu_show_child(zr_menu.tone.header,zr_menu.split.header,zr_menu.sub_callbacks);
-    if (res) zr_menu.in_split=0;
-    return res;
-}
-
-static u32 back_to_tone(u32 a,u32 b,u32 c,u32 d)
-{
-    (void)a; (void)b; (void)c; (void)d;
-    return show_tone_from_split();
+    return z72_setup_menu_open(zr_menu.split.header,zr_menu.sub_callbacks);
 }
 
 static u32 pick_log(u32 a,u32 b,u32 c,u32 d)
@@ -381,16 +370,21 @@ static u32 pick_mp4(u32 a,u32 b,u32 c,u32 d)
     return CALL(0x1059424fu,u32,u32,u32,u32,u32)(a,b,c,d);
 }
 
+static u32 pick_sdr(u32 a,u32 b,u32 c,u32 d)
+{
+    (void)a; (void)b; (void)c; (void)d;
+    return save_state(0,load(&lut_override),load(&split_choice)) ? 0u : 1u;
+}
+
 static u32 pick_curve(u32 curve)
 {
     if (!log_mode_allowed()) return 1u;
-    return save_state(enabled(),curve,load(&split_choice)) ? 0u : 1u;
+    return save_state(1,curve,load(&split_choice)) ? 0u : 1u;
 }
 
 static u32 pick_split(u32 split)
 {
-    if (!save_state(enabled(),load(&lut_override),split)) return 1u;
-    return show_tone_from_split();
+    return save_state(enabled(),load(&lut_override),split) ? 0u : 1u;
 }
 
 #define PICK_CURVE(n) static u32 pick_curve_##n(u32 a,u32 b,u32 c,u32 d) \
@@ -403,49 +397,44 @@ PICK_CURVE(0) PICK_CURVE(1) PICK_CURVE(2) PICK_CURVE(3)
 PICK_SPLIT(0) PICK_SPLIT(1) PICK_SPLIT(2) PICK_SPLIT(3) PICK_SPLIT(4)
 #undef PICK_SPLIT
 
-static void build_subpage(struct zr_subpage *page,u32 title_offset,const u32 labels[TONE_ROWS],
-                          const z72_menu_callback actions[TONE_ROWS],int is_split)
+static void build_subpage(struct zr_subpage *page,u32 title_offset,const u32 labels[SUB_ROWS],
+                          const z72_menu_callback actions[SUB_ROWS],u32 first_id)
 {
     const u32 *stock=(const u32 *)FT_CHOICE_HEADER;
     copy_mem(page->header,stock,sizeof(page->header));
     copy_mem(page->title,(const void *)stock[2],sizeof(page->title));
     page->title[0]=label_base+title_offset;
     page->title[1]=1u;
-    page->header[1]=0x1187c540u; /* 5-row choice layout. */
+    page->header[1]=(u32)zr_menu.sub_layout; /* Top-aligned, left-text layout. */
     page->header[2]=(u32)page->title;
     page->header[3]=(u32)page->rows;
     page->header[4]=(u32)page->maps;
-    page->header[5]=(TONE_ROWS<<16)|TONE_ROWS;
+    page->header[5]=(SUB_ROWS<<16)|SUB_ROWS;
     const void *ev_tpl=(const void *)WORD(stock[4]);
-    for (u32 i=0;i<TONE_ROWS;++i) {
+    for (u32 i=0;i<SUB_ROWS;++i) {
         u32 *row=page->rows[i];
-        const int is_split_entry=!is_split && i==CURVE_COUNT;
         row[0]=label_base+labels[i];
         row[1]=row[2]=0xffffu;
         row[3]=0u;
-        row[4]=is_split_entry ? 0x1001u : 0x1000u;
+        row[4]=0x1000u;
         row[5]=0xffffu;
-        row[6]=(is_split ? SPLIT_FIRST_ID : TONE_FIRST_ID)+i;
+        row[6]=first_id+i;
         page->maps[i]=(u32)page->events[i];
         copy_mem(page->events[i],ev_tpl,sizeof(page->events[i]));
         for (u32 n=0;n<FT_EVENTS;++n) {
             u32 *e=page->events[i][n];
-            if (e[0]==0x257u || e[0]==0x25cu || e[0]==0x27du || (is_split_entry && e[0]==0x270u)) {
-                e[1]=(u32)actions[i];
-                e[2]=0u;
-                e[3]=(is_split || is_split_entry) ? 0x430u : 0x431u;
+            if (e[0]==0x257u || e[0]==0x25cu || e[0]==0x27du) {
+                e[1]=(u32)actions[i]; e[2]=0u; e[3]=0x431u;
             } else if (e[0]==0x256u || e[0]==0x271u || e[0]==0x2cfu) {
-                e[1]=is_split ? (u32)back_to_tone : 0u;
-                e[2]=0u;
-                e[3]=is_split ? 0x430u : 0x431u;
+                e[1]=0u; e[2]=0u; e[3]=0x431u;
             } else if (e[0]==0x252u || e[0]==0x27fu) {
-                e[1]=0u;
-                e[2]=0u;
-                e[3]=0x430u;
+                e[1]=0u; e[2]=0u; e[3]=0x430u;
             }
         }
     }
 }
+
+static u32 menu_xy(u32 x,u32 y) { return (y<<16)|x; }
 
 static int ft_prepare_hooks(void)
 {
@@ -466,7 +455,48 @@ static int ft_prepare_hooks(void)
     if (stock_rows[0][6]!=FT_MOV_ID || stock_rows[1][6]!=FT_MP4_ID ||
         ev_mov[FT_EVENTS-1u][0]!=0x31au || ev_mp4[FT_EVENTS-1u][0]!=0x31au) return 0;
 
-    /* Row 0: 12-bit Log (NLC) with right-side Tone Mode badge & Right-key submenu. */
+    /* Top-aligned left-text + right-value-badge layout (cloned from Movie Shooting Menu 0x1187c3d0). */
+    copy_mem(zr_menu.ft_layout,(const void *)WORD(0xb1852724u+4u),sizeof(zr_menu.ft_layout));
+    zr_menu.ft_layout[0]=FT_ROWS;
+    copy_mem(zr_menu.sub_layout,zr_menu.ft_layout,sizeof(zr_menu.sub_layout));
+    zr_menu.sub_layout[0]=SUB_ROWS;
+
+    /* Movie file type chrome: stock heading + back icon + ZR-style bottom guide pills
+     * ([► Tone mode] and [OK]) over the original black bottom area. */
+    const u32 (*stock_title)[8]=(const u32 (*)[8])0x11765208u;
+    copy_mem(zr_menu.ft_title[0],stock_title[0],sizeof(zr_menu.ft_title[0]));
+    copy_mem(zr_menu.ft_title[1],stock_title[1],sizeof(zr_menu.ft_title[1]));
+    /* Pill 1: [► Tone mode] background+icon (216x42) + native text */
+    zr_menu.ft_title[2][0]=icon_base+ICON_GUIDE_TONE;
+    zr_menu.ft_title[2][1]=4u;
+    zr_menu.ft_title[2][4]=menu_xy(348u,430u);
+    zr_menu.ft_title[2][5]=menu_xy(564u,472u);
+    zr_menu.ft_title[2][6]=1u;
+    zr_menu.ft_title[2][7]=0x06700000u;
+    copy_mem(zr_menu.ft_title[3],stock_title[0],sizeof(zr_menu.ft_title[3]));
+    zr_menu.ft_title[3][0]=label_base+LBL_TONE;
+    zr_menu.ft_title[3][1]=1u;
+    zr_menu.ft_title[3][4]=menu_xy(392u,432u);
+    zr_menu.ft_title[3][5]=menu_xy(560u,470u);
+    zr_menu.ft_title[3][7]=0x06710000u;
+    /* Pill 2: [OK] background+icon (124x42) + native text */
+    zr_menu.ft_title[4][0]=icon_base+ICON_GUIDE_OK;
+    zr_menu.ft_title[4][1]=4u;
+    zr_menu.ft_title[4][4]=menu_xy(576u,430u);
+    zr_menu.ft_title[4][5]=menu_xy(700u,472u);
+    zr_menu.ft_title[4][6]=1u;
+    zr_menu.ft_title[4][7]=0x06720000u;
+    copy_mem(zr_menu.ft_title[5],stock_title[0],sizeof(zr_menu.ft_title[5]));
+    zr_menu.ft_title[5][0]=label_base+LBL_OK_CONFIRM;
+    zr_menu.ft_title[5][1]=1u;
+    zr_menu.ft_title[5][4]=menu_xy(620u,432u);
+    zr_menu.ft_title[5][5]=menu_xy(696u,470u);
+    zr_menu.ft_title[5][7]=0x06730000u;
+    /* Terminator */
+    zr_menu.ft_title[6][6]=1u;
+    zr_menu.ft_title[6][7]=1u;
+
+    /* Row 0: 12-bit Log (NLC) with right-side Tone mode badge & Right-key submenu. */
     copy_mem(zr_menu.rows[0],stock_rows[0],sizeof(zr_menu.rows[0]));
     zr_menu.rows[0][0]=label_base+LBL_LOG12;
     zr_menu.rows[0][1]=label_base+LBL_HELP_LOG;
@@ -509,27 +539,45 @@ static int ft_prepare_hooks(void)
     }
     zr_menu.maps[2]=(u32)zr_menu.events[2];
 
+    /* Row 3: File splitting (GiB) directly in Movie file type menu. */
+    copy_mem(zr_menu.rows[3],stock_rows[0],sizeof(zr_menu.rows[3]));
+    zr_menu.rows[3][0]=label_base+LBL_SPLIT;
+    zr_menu.rows[3][1]=zr_menu.rows[3][2]=0xffffu;
+    zr_menu.rows[3][4]=0x1001u;
+    zr_menu.rows[3][5]=Z72_VALUE_OFF;
+    zr_menu.rows[3][6]=FT_SPLIT_ID;
+    copy_mem(zr_menu.events[3],ev_mov,sizeof(zr_menu.events[3]));
+    for (u32 n=0;n<FT_EVENTS;++n) {
+        u32 *e=zr_menu.events[3][n];
+        if (e[0]==0x257u || e[0]==0x25cu || e[0]==0x270u || e[0]==0x27du) {
+            e[1]=(u32)open_split_page; e[2]=0u; e[3]=0x430u;
+        }
+    }
+    zr_menu.maps[3]=(u32)zr_menu.events[3];
+
     copy_mem(zr_menu.callbacks,(const void *)FT_CALLBACKS,sizeof(zr_menu.callbacks));
     zr_menu.callbacks[0]=(u32)ft_page_init;
 
-    static const u32 tone_labels[TONE_ROWS]={LBL_NLOG,LBL_L3G10,LBL_SLOG3,LBL_FLOG2,LBL_SPLIT};
-    static const z72_menu_callback tone_actions[TONE_ROWS]={
-        pick_curve_0,pick_curve_1,pick_curve_2,pick_curve_3,open_split_page
+    /* Tone mode sequence: SDR / N-Log / Log3G10 / S-Log3 / F-Log2 */
+    static const u32 tone_labels[SUB_ROWS]={LBL_SDR,LBL_NLOG,LBL_L3G10,LBL_SLOG3,LBL_FLOG2};
+    static const z72_menu_callback tone_actions[SUB_ROWS]={
+        pick_sdr,pick_curve_0,pick_curve_1,pick_curve_2,pick_curve_3
     };
-    static const u32 split_labels[TONE_ROWS]={LBL_SINGLE,LBL_GB4,LBL_GB8,LBL_GB16,LBL_GB32};
-    static const z72_menu_callback split_actions[TONE_ROWS]={
+    static const u32 split_labels[SUB_ROWS]={LBL_SINGLE,LBL_GB4,LBL_GB8,LBL_GB16,LBL_GB32};
+    static const z72_menu_callback split_actions[SUB_ROWS]={
         pick_split_0,pick_split_1,pick_split_2,pick_split_3,pick_split_4
     };
-    build_subpage(&zr_menu.tone,LBL_TONE,tone_labels,tone_actions,0);
-    build_subpage(&zr_menu.split,LBL_SPLIT,split_labels,split_actions,1);
+    build_subpage(&zr_menu.tone,LBL_TONE,tone_labels,tone_actions,TONE_FIRST_ID);
+    build_subpage(&zr_menu.split,LBL_SPLIT,split_labels,split_actions,SPLIT_FIRST_ID);
     copy_mem(zr_menu.sub_callbacks,(const void *)FT_CHOICE_CALLBACKS,sizeof(zr_menu.sub_callbacks));
-    zr_menu.sub_callbacks[0]=(u32)tone_page_init;
+    zr_menu.sub_callbacks[0]=(u32)sub_page_init;
     return 1;
 }
 
 static void ft_install_hooks(void)
 {
-    WORD(FT_HEADER+4u)=0x1187c510u; /* 3-row choice layout. */
+    WORD(FT_HEADER+4u)=(u32)zr_menu.ft_layout;
+    WORD(FT_HEADER+8u)=(u32)zr_menu.ft_title;
     WORD(FT_HEADER+12u)=(u32)zr_menu.rows;
     WORD(FT_HEADER+16u)=(u32)zr_menu.maps;
     __asm__ volatile("dmb sy" ::: "memory");
@@ -563,7 +611,7 @@ static u32 icon(void)
     return load(&range_active) && load(&stage)==WARM && bound() ? base : 0;
 }
 
-static const struct z72_icon_resource images[]={
+static const struct z72_icon_resource images[TOTAL_ICONS]={
     {0,sizeof(nlg_white),{0,0},nlg_white},
     {0,sizeof(nlg_red),{0,0},nlg_red},
     {0,sizeof(nlg_amber),{0,0},nlg_amber},
@@ -576,13 +624,16 @@ static const struct z72_icon_resource images[]={
     {0,sizeof(flg_white),{0,0},flg_white},
     {0,sizeof(flg_red),{0,0},flg_red},
     {0,sizeof(flg_amber),{0,0},flg_amber},
+    {0x100,sizeof(tone_val_sdr),{0,0},tone_val_sdr},
     {0x100,sizeof(tone_val_nlog),{0,0},tone_val_nlog},
     {0x100,sizeof(tone_val_3g10),{0,0},tone_val_3g10},
     {0x100,sizeof(tone_val_slog),{0,0},tone_val_slog},
-    {0x100,sizeof(tone_val_flog),{0,0},tone_val_flog}
+    {0x100,sizeof(tone_val_flog),{0,0},tone_val_flog},
+    {0,sizeof(guide_tone_pill),{0,0},guide_tone_pill},
+    {0,sizeof(guide_ok_pill),{0,0},guide_ok_pill},
 };
 static const struct z72_menu_resources resources={
-    .labels=LABEL_COUNT,.icons=16,.label=menu_label,.images=images,
+    .labels=LABEL_COUNT,.icons=TOTAL_ICONS,.label=menu_label,.images=images,
     .bind=bind_resources,.help=LBL_HELP_LOG,
 };
 

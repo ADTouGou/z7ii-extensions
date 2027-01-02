@@ -16,8 +16,9 @@
 
 1. 进入视频模式，断开 HDMI，确保 RAW 视频录制与 Open Gate 均已关闭。
 2. 打开 **视频拍摄菜单 → 视频文件类型（Movie file type）**（采用 Nikon ZR 风格菜单层级）：
-   - **12位 Log (NLC)**：右侧显示当前色调模式图标（`N-Log`、`3G10`、`S-Log`、`F-Log`）。按 **右方向键** 进入 **色调模式（Tone mode）** 子菜单，可选 **N-Log**、**Log3G10**、**S-Log3**、**F-Log2** 以及 **文件分段 (GiB)**（不分段 / 4 / 8 / 16 / 32 GiB，FAT32 卡请选 4 GiB）；按 **OK** 启用 12 位 Log (NLC) 录制。当「画面尺寸/帧频」高于 `1920×1080 30p`（如 4K、1080p 50p/60p/100p/120p、慢动作或 Open Gate）时，该选项会置灰不可选，且会自动关闭所有 Log 录制功能。
+   - **12位 Log (NLC)**：右侧显示当前色调模式图标（`SDR`、`N-Log`、`3G10`、`SLOG`、`FLOG`）。按 **右方向键** 进入 **色调模式（Tone mode）** 子菜单，按顺序可选 **SDR**（关闭 Log）、**N-Log**、**Log3G10**、**S-Log3**、**F-Log2**；按 **OK** 启用 12 位 Log (NLC) 录制。当「画面尺寸/帧频」高于 `1920×1080 30p`（如 4K、1080p 50p/60p/100p/120p、慢动作或 Open Gate）时，该选项会置灰不可选，且会自动关闭所有 Log 录制功能。
    - **H.264 8位 (MOV)** / **H.264 8位 (MP4)**：按 **OK** 切回原厂 8 位视频录制并关闭 12 位 Log 内录。
+   - **文件分段 (GiB)**：可选不分段、4、8、16、32 GiB（FAT32 卡请选 4 GiB）。
 3. 退出菜单，等待白色 **LOG** 图标出现后按实体 **REC** 开始或停止录制。录制完成后，等图标恢复白色且写卡灯熄灭再关机或取卡。
 4. 录像文件保存在可用卡（主卡优先）的 `LOG3G10/` 目录下，命名为 `Z72LG000.NLC`、`Z72LG001.NLC` 等；模块配置保存于 `LOG3G10.CFG`。
 
@@ -70,7 +71,8 @@ python tools/movie_log3g10/gamut_matrix.py --target sgamut3cine --cube z72_ngamu
 
 1. Enter movie mode, disconnect HDMI, and turn off RAW video and Open Gate recording.
 2. Open **Movie Shooting Menu → Movie file type** (Nikon ZR-style hierarchy):
-   - **12-bit Log (NLC)**: displays the active Tone mode badge on the right (`N-Log`, `3G10`, `S-Log`, `F-Log`). Press **Right** to open **Tone mode** (`N-Log`, `Log3G10`, `S-Log3`, `F-Log2`) and **File splitting (GiB)** (`No splitting`, `4`, `8`, `16`, `32 GiB`; use `4 GiB` on FAT32). Press **OK** to enable 12-bit Log (NLC). When **Frame size/frame rate** is higher than `1920×1080 30p` (4K, 1080p 50/60/100/120p, slow-motion, or Open Gate), this option is greyed out and unselectable, and all Log recording functions are automatically disabled.
+   - **12-bit Log (NLC)**: displays the active Tone mode badge on the right (`SDR`, `N-Log`, `3G10`, `SLOG`, `FLOG`). Press **Right** to open **Tone mode** (`SDR` = Off, `N-Log`, `Log3G10`, `S-Log3`, `F-Log2`). Press **OK** to enable 12-bit Log (NLC). When **Frame size/frame rate** is higher than `1920×1080 30p` (4K, 1080p 50/60/100/120p, slow-motion, or Open Gate), this option is greyed out and unselectable, and all Log recording functions are automatically disabled.
    - **H.264 8-bit (MOV)** / **H.264 8-bit (MP4)**: press **OK** to switch back to stock 8-bit recording and disable 12-bit Log.
+   - **File splitting (GiB)**: choose `No splitting`, `4`, `8`, `16`, or `32 GiB` (use `4 GiB` on FAT32).
 3. Exit the menu, wait for the white **LOG** icon, and press **REC** to start or stop. Clips are written to `LOG3G10/Z72LG000.NLC` and settings are stored in `LOG3G10.CFG`.
 4. Use `tools/movie_log3g10/gamut_matrix.py` to export JSON constants for `ztools` or generate 65³ `.cube` 3D LUTs (`--target rwg` or `--target sgamut3cine`) for DaVinci Resolve workflows.
