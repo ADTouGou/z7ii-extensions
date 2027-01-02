@@ -5,7 +5,7 @@ static u32 label_base,icon_base,claimed_key;
 
 enum {
     LBL_LOG12=0, LBL_MOV8, LBL_MP48,
-    LBL_TONE, LBL_SDR, LBL_NLOG, LBL_L3G10, LBL_SLOG3, LBL_FLOG2,
+    LBL_TONE, LBL_OFF, LBL_NLOG, LBL_L3G10, LBL_SLOG3, LBL_FLOG2,
     LBL_SPLIT, LBL_SINGLE, LBL_GB4, LBL_GB8, LBL_GB16, LBL_GB32,
     LBL_OK_CONFIRM,
     LBL_HELP_LOG,
@@ -17,17 +17,17 @@ static const unsigned short *menu_label(u32 language,u32 label)
 {
     static const unsigned short *const names[3][LABEL_COUNT]={
         {u"12-bit Log (NLC)",u"H.264 8-bit (MOV)",u"H.264 8-bit (MP4)",
-         u"Tone mode",u"SDR",u"N-Log",u"Log3G10",u"S-Log3",u"F-Log2",
+         u"Tone mode",u"OFF",u"N-Log",u"Log3G10",u"S-Log3",u"F-Log2",
          u"File splitting (GiB)",u"No splitting",u"4 GiB",u"8 GiB",u"16 GiB",u"32 GiB",
          u"OK",
-         u"Press right for Tone mode (SDR, N-Log, Log3G10, S-Log3, F-Log2). Press OK to enable 12-bit Log (NLC)."},
+         u"Press right for Tone mode (OFF, N-Log, Log3G10, S-Log3, F-Log2). Press OK to enable 12-bit Log (NLC)."},
         {u"12\u4f4d Log (NLC)",u"H.264 8\u4f4d (MOV)",u"H.264 8\u4f4d (MP4)",
-         u"\u8272\u8c03\u6a21\u5f0f",u"SDR",u"N-Log",u"Log3G10",u"S-Log3",u"F-Log2",
+         u"\u8272\u8c03\u6a21\u5f0f",u"OFF",u"N-Log",u"Log3G10",u"S-Log3",u"F-Log2",
          u"\u6587\u4ef6\u5206\u6bb5 (GiB)",u"\u4e0d\u5206\u6bb5",u"4 GiB",u"8 GiB",u"16 GiB",u"32 GiB",
          u"\u786e\u5b9a",
          u"\u6309\u53f3\u65b9\u5411\u952e\u9009\u62e9\u8272\u8c03\u6a21\u5f0f\uff0c\u6309 OK \u542f\u7528 12\u4f4d Log (NLC) \u5f55\u5236\u3002"},
         {u"12\u4f4d\u5143 Log (NLC)",u"H.264 8\u4f4d\u5143 (MOV)",u"H.264 8\u4f4d\u5143 (MP4)",
-         u"\u8272\u8abf\u6a21\u5f0f",u"SDR",u"N-Log",u"Log3G10",u"S-Log3",u"F-Log2",
+         u"\u8272\u8abf\u6a21\u5f0f",u"OFF",u"N-Log",u"Log3G10",u"S-Log3",u"F-Log2",
          u"\u6a94\u6848\u5206\u6bb5 (GiB)",u"\u4e0d\u5206\u6bb5",u"4 GiB",u"8 GiB",u"16 GiB",u"32 GiB",
          u"\u78ba\u5b9a",
          u"\u6309\u53f3\u65b9\u5411\u9375\u9078\u64c7\u8272\u8abf\u6a21\u5f0f\uff0c\u6309 OK \u555f\u7528 12\u4f4d\u5143 Log (NLC) \u9304\u88fd\u3002"},
@@ -226,14 +226,14 @@ static void input(u32 packet)
 }
 
 enum {
-    ICON_VAL_SDR=12u, ICON_VAL_NLOG=13u,
-    ICON_GUIDE_TONE=17u, ICON_GUIDE_OK=18u,
-    TOTAL_ICONS=19u
+    ICON_VAL_NLOG=12u,
+    ICON_GUIDE_TONE=16u, ICON_GUIDE_OK=17u,
+    TOTAL_ICONS=18u
 };
 
 static u32 curve_badge(void)
 {
-    if (!enabled() || !log_mode_allowed()) return icon_base+ICON_VAL_SDR;
+    if (!enabled() || !log_mode_allowed()) return Z72_VALUE_OFF;
     const u32 curve=load(&lut_override);
     return icon_base+ICON_VAL_NLOG+(curve<CURVE_COUNT ? curve : 0u);
 }
@@ -370,7 +370,7 @@ static u32 pick_mp4(u32 a,u32 b,u32 c,u32 d)
     return CALL(0x1059424fu,u32,u32,u32,u32,u32)(a,b,c,d);
 }
 
-static u32 pick_sdr(u32 a,u32 b,u32 c,u32 d)
+static u32 pick_off(u32 a,u32 b,u32 c,u32 d)
 {
     (void)a; (void)b; (void)c; (void)d;
     return save_state(0,load(&lut_override),load(&split_choice)) ? 0u : 1u;
@@ -558,10 +558,10 @@ static int ft_prepare_hooks(void)
     copy_mem(zr_menu.callbacks,(const void *)FT_CALLBACKS,sizeof(zr_menu.callbacks));
     zr_menu.callbacks[0]=(u32)ft_page_init;
 
-    /* Tone mode sequence: SDR / N-Log / Log3G10 / S-Log3 / F-Log2 */
-    static const u32 tone_labels[SUB_ROWS]={LBL_SDR,LBL_NLOG,LBL_L3G10,LBL_SLOG3,LBL_FLOG2};
+    /* Tone mode sequence: OFF / N-Log / Log3G10 / S-Log3 / F-Log2 */
+    static const u32 tone_labels[SUB_ROWS]={LBL_OFF,LBL_NLOG,LBL_L3G10,LBL_SLOG3,LBL_FLOG2};
     static const z72_menu_callback tone_actions[SUB_ROWS]={
-        pick_sdr,pick_curve_0,pick_curve_1,pick_curve_2,pick_curve_3
+        pick_off,pick_curve_0,pick_curve_1,pick_curve_2,pick_curve_3
     };
     static const u32 split_labels[SUB_ROWS]={LBL_SINGLE,LBL_GB4,LBL_GB8,LBL_GB16,LBL_GB32};
     static const z72_menu_callback split_actions[SUB_ROWS]={
@@ -624,7 +624,6 @@ static const struct z72_icon_resource images[TOTAL_ICONS]={
     {0,sizeof(flg_white),{0,0},flg_white},
     {0,sizeof(flg_red),{0,0},flg_red},
     {0,sizeof(flg_amber),{0,0},flg_amber},
-    {0x100,sizeof(tone_val_sdr),{0,0},tone_val_sdr},
     {0x100,sizeof(tone_val_nlog),{0,0},tone_val_nlog},
     {0x100,sizeof(tone_val_3g10),{0,0},tone_val_3g10},
     {0x100,sizeof(tone_val_slog),{0,0},tone_val_slog},

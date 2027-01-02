@@ -224,7 +224,6 @@ def main() -> None:
     sections.append(
         "/* 72 x 36 grayscale value masks (MASK=0x100) for parent/sub menu display. */"
     )
-    sections.append(format_c_array("tone_val_sdr", render_value_mask("SDR")))
     sections.append(format_c_array("tone_val_nlog", extract_existing(old_txt, "tone_val_nlog")))
     sections.append(format_c_array("tone_val_3g10", extract_existing(old_txt, "tone_val_3g10")))
     sections.append(format_c_array("tone_val_slog", render_value_mask("SLOG")))
