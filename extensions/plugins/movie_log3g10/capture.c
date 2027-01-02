@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MIT */
 #include "features.h"
-#include "movie_options.h"
+#include "setup_switch.h"
 #include "movie_capture.h"
 #include "photo_capture_state.h"
 #include "value_images.h"
